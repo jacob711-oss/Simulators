@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interstellar Hop</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{    --space-0:#070B1F; --space-1:#10173A; --space-2:#1B2452;
+    --ink:#F3EFFF; --ink-dim:#9AA3D0;
+    --coral:#FF6B6B; --teal:#2EE6A8; --gold:#FFC94D; --lav:#8E7CFF; --sky:#5AC8FF; --leaf:#9BE564; --volt:#FFDD57;
+    --panel:rgba(16,23,58,.88); --line:rgba(142,124,255,.25);
+    --r:18px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--space-0);font-family:'Nunito',sans-serif;color:var(--ink)}
+  canvas#space{position:fixed;inset:0;display:block;cursor:grab}
+  canvas#space.dragging{cursor:grabbing}
+ 
+  .hud-top{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:7px;z-index:10;flex-wrap:wrap;justify-content:center;max-width:96vw}
+  .pill{display:flex;align-items:center;gap:6px;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:5px 11px 5px 7px;backdrop-filter:blur(8px);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  .pill .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+  .pill b{font-family:'Fredoka';font-weight:600;font-size:13.5px;min-width:30px;text-align:right}
+  .pill small{color:var(--ink-dim);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .pill .rate{font-size:9px;color:var(--teal);font-weight:800}
+ 
+  .galaxy-tag{position:fixed;top:12px;left:12px;z-index:10;background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r);padding:9px 14px;backdrop-filter:blur(8px);max-width:230px}
+  .brand{font-family:'Fredoka';font-weight:700;font-size:10px;letter-spacing:.28em;color:var(--gold)}
+  .galaxy-tag h1{font-family:'Fredoka';font-weight:600;font-size:16px;letter-spacing:.02em;margin:1px 0}
+  .galaxy-tag span{font-size:10.5px;color:var(--ink-dim);font-weight:700;display:block}
+  .sys-row{margin-top:7px}
+  select#sysSelect{width:100%;background:var(--space-2);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-family:'Fredoka';font-weight:500;font-size:12.5px;cursor:pointer}
+  select#sysSelect:focus-visible{outline:3px solid var(--sky)}
+ 
+  .dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:10;flex-wrap:wrap;justify-content:center;max-width:96vw}
+  .btn{font-family:'Fredoka';font-weight:600;font-size:13px;color:var(--space-0);background:var(--gold);border:none;border-radius:13px;padding:9px 14px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.4);transition:transform .08s,filter .15s;display:flex;align-items:center;gap:7px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+  .btn.lav{background:var(--lav);color:#fff}
+  .btn.leaf{background:var(--leaf);color:#12300A}
+  .btn.volt{background:var(--volt);color:#3A2E00}
+  .btn.dark{background:#241A3F;color:#E8D9FF;border:1.5px solid rgba(142,124,255,.5)}
+  .btn.ghost{background:var(--space-2);color:var(--ink);border:1.5px solid var(--line)}
+  .btn.danger{background:#3A2140;color:#FFB7C9;border:1.5px solid rgba(255,107,107,.4)}
+  .btn:disabled{filter:grayscale(.7) brightness(.75);cursor:not-allowed;transform:none}
+  .btn .cost{font-size:10px;font-weight:700;opacity:.85;background:rgba(0,0,0,.18);border-radius:8px;padding:2px 6px}
+ 
+  .panel{position:fixed;right:12px;top:70px;width:274px;max-height:calc(100vh - 170px);overflow-y:auto;background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r);padding:16px;z-index:10;backdrop-filter:blur(10px);display:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .panel.open{display:block;animation:pop .18s ease-out}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .panel h2{font-family:'Fredoka';font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .panel .close{background:none;border:none;color:var(--ink-dim);font-size:20px;cursor:pointer;line-height:1}
+  .panel .sub{font-size:11px;color:var(--ink-dim);font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 10px}
+  .stat{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px dashed rgba(154,163,208,.2);gap:10px}
+  .stat b{font-family:'Fredoka';font-weight:500;text-align:right}
+  .panel .btn{width:100%;justify-content:center;margin-top:9px;font-size:12px;padding:9px 10px}
+  .meter{height:8px;border-radius:99px;background:var(--space-2);margin:8px 0 2px;overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:99px;background:var(--teal);transition:width .3s}
+  .meter i.leaf{background:var(--leaf)} .meter i.volt{background:var(--volt)}
+ 
+  .overlay{position:fixed;inset:0;background:rgba(4,7,20,.72);z-index:20;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .overlay.open{display:flex}
+  .modal{width:min(730px,94vw);max-height:92vh;overflow-y:auto;background:var(--space-1);border:1.5px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .2s ease-out}
+  .modal h2{font-family:'Fredoka';font-weight:600;font-size:22px}
+  .modal .sub{color:var(--ink-dim);font-size:13px;margin:4px 0 16px}
+  .designer{display:grid;grid-template-columns:250px 1fr;gap:20px}
+  @media(max-width:620px){.designer{grid-template-columns:1fr}}
+  .preview-wrap{background:radial-gradient(circle at 50% 40%,#1B2452,#0A0F2B 75%);border-radius:18px;display:flex;align-items:center;justify-content:center;min-height:250px;border:1.5px solid var(--line)}
+  .ctrl{margin-bottom:13px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-dim);margin-bottom:5px}
+  .ctrl label output{color:var(--ink)}
+  input[type=range]{width:100%;accent-color:var(--lav);height:22px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{font-family:'Fredoka';font-weight:500;font-size:13px;border-radius:11px;padding:7px 12px;background:var(--space-2);color:var(--ink);border:1.5px solid var(--line);cursor:pointer}
+  .chip[aria-pressed=true]{background:var(--lav);border-color:var(--lav);color:#fff}
+  .chip:disabled{opacity:.45;cursor:not-allowed}
+  .modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;align-items:center;flex-wrap:wrap}
+  .modal-foot .total{margin-right:auto;font-size:13px;color:var(--ink-dim);font-weight:700}
+ 
+  .tech-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px}
+  .tcard{background:var(--space-2);border:1.5px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column}
+  .tcard h3{font-family:'Fredoka';font-size:14px;font-weight:600;display:flex;gap:7px;align-items:center}
+  .tcard p{font-size:11.5px;color:var(--ink-dim);margin:6px 0 10px;flex:1}
+  .tcard .btn{width:100%;justify-content:center;font-size:11.5px;padding:8px 10px}
+  .tcard.owned{border-color:var(--teal)}
+  .tcard.locked{opacity:.55}
+  .lock-note{font-size:10.5px;color:var(--gold);font-weight:800;margin-bottom:6px}
+ 
+  .offer{position:fixed;left:12px;bottom:64px;z-index:11;width:256px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:13px;display:none;backdrop-filter:blur(8px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .offer.show{display:block;animation:pop .2s ease-out}
+  .offer h3{font-family:'Fredoka';font-size:15px;font-weight:600}
+  .offer .deal{font-size:13px;margin:8px 0;line-height:1.45}
+  .offer .deal b{font-family:'Fredoka';font-weight:600}
+  .offer .bar{height:5px;background:var(--space-2);border-radius:9px;overflow:hidden;margin-bottom:9px}
+  .offer .bar i{display:block;height:100%;background:var(--gold)}
+  .offer .row{display:flex;gap:8px}
+  .offer .row .btn{flex:1;justify-content:center;font-size:12px;padding:8px}
+ 
+  .multibar{position:fixed;bottom:66px;left:50%;transform:translateX(-50%) translateY(14px);z-index:12;display:none;align-items:center;gap:9px;background:var(--panel);border:1.5px solid var(--sky);border-radius:14px;padding:8px 10px 8px 14px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:all .2s}
+  .multibar.show{display:flex;opacity:1;transform:translateX(-50%) translateY(0)}
+  .multibar b{font-family:'Fredoka';font-weight:600;font-size:13px;color:var(--sky)}
+  .multibar .btn{padding:7px 11px;font-size:12px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+  .icongrid{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .icongrid button{font-size:18px;width:36px;height:36px;border-radius:10px;background:var(--space-2);border:1.5px solid var(--line);cursor:pointer}
+  .icongrid button[aria-pressed=true]{border-color:var(--lav);background:rgba(142,124,255,.25)}
+  .fx-preview{background:var(--space-2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px;margin:4px 0 6px}
+  .fx-preview b{font-family:'Fredoka';font-weight:600;color:var(--teal)}
+  .invtName{width:100%;background:var(--space-2);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font-family:'Fredoka';font-weight:500;font-size:14px;margin-bottom:12px}
+  .invtName:focus-visible{outline:3px solid var(--sky)}
+  #titleScreen{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 35%,#20295c,#0A0F2B 70%,#070B1F);transition:opacity .6s}
+  #titleScreen.gone{opacity:0;pointer-events:none}
+  .title-card{text-align:center;padding:34px 40px;border-radius:30px;
+    background:rgba(16,23,58,.72);border:2px solid var(--line);
+    box-shadow:0 24px 70px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.06);animation:floaty 5s ease-in-out infinite}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  #titleMascot{display:block;margin:0 auto 6px}
+  .title-brand{font-family:'Fredoka';font-weight:700;font-size:44px;letter-spacing:.14em;
+    background:linear-gradient(180deg,#FFE9A8,#FFC94D);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+  .title-tag{font-family:'Nunito';font-weight:700;color:var(--ink-dim);font-size:14px;margin:2px 0 20px;max-width:320px}
+  .title-play{font-size:18px;padding:14px 28px;border-radius:18px;margin:0 auto}
+  .title-hint{margin-top:16px;font-size:12px;font-weight:700;color:var(--lav);letter-spacing:.04em}
+  #eventBox h3{font-size:16px;display:flex;align-items:center;gap:9px}
+  #eventBox h3::before{content:'📖';font-size:20px;filter:saturate(1.2)}
+  #eventBox{border-width:2px}
+  .plan-wrap{display:grid;grid-template-columns:340px 1fr;gap:18px}
+  @media(max-width:640px){.plan-wrap{grid-template-columns:1fr}}
+  .plan-stage{background:radial-gradient(circle at 50% 42%,#182150,#0A0F2B 78%);border-radius:20px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;padding:6px}
+  #planCanvas{touch-action:none;cursor:pointer;border-radius:16px}
+  .plan-tray{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding-right:2px}
+  .tray-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;background:var(--space-2);border:1.5px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);font-family:'Nunito'}
+  .tray-item:hover{transform:translateX(2px)}
+  .tray-item[aria-pressed=true]{border-color:var(--lav);background:rgba(142,124,255,.22)}
+  .tray-item .ti-ico{font-size:22px;flex:none;width:30px;text-align:center}
+  .tray-item .ti-name{font-family:'Fredoka';font-weight:600;font-size:13.5px;line-height:1.1}
+  .tray-item .ti-desc{font-size:10.5px;color:var(--ink-dim);line-height:1.15}
+  .tray-item .ti-cost{margin-left:auto;font-size:10px;font-weight:700;color:var(--gold);white-space:nowrap;flex:none}
+  .tray-item:disabled,.tray-item.locked{opacity:.5;cursor:not-allowed}
+  @media (prefers-reduced-motion: reduce){.title-card{animation:none}}
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 18px;font-family:'Fredoka';font-weight:500;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hint{position:fixed;bottom:14px;left:12px;z-index:9;font-size:11px;color:var(--ink-dim);font-weight:700;background:rgba(7,11,31,.6);padding:6px 10px;border-radius:10px}
+  @media(max-width:820px){.hint{display:none}}
+  @media (prefers-reduced-motion: reduce){.panel.open,.modal,.offer.show{animation:none}}
+  @media(max-width:760px){#missionBox{top:auto;bottom:120px;width:200px}.galaxy-tag{max-width:180px}}
+</style>
+</head>
+<body>
+<canvas id="space"></canvas>
+ 
+<div id="titleScreen">
+  <div class="title-card">
+    <canvas id="titleMascot" width="150" height="150"></canvas>
+    <div class="title-brand">INTERSTELLAR</div><div class="title-brand" style="font-size:30px;margin-top:-6px;background:linear-gradient(180deg,#C9FFB0,#6DD96D);-webkit-background-clip:text;background-clip:text">HOP</div>
+    <div class="title-tag">a cozy galaxy to build with your crew of space frogs: mine, craft, colonise &amp; hop between galaxies</div>
+    <button class="btn volt title-play" id="playBtn">▶ Begin your galaxy</button>
+    <button class="btn ghost" id="newGameBtn" style="display:none;margin:10px auto 0;font-size:13px">✨ Start a new galaxy instead</button>
+    <div class="title-hint">hire frogs · build factories · raise colonies · hop to new galaxies</div>
+    <a href="index.html" style="display:inline-block;margin-top:14px;font-size:12px;font-weight:800;color:var(--ink-dim)">← Back to Eduverse</a>
+  </div>
+</div>
+ 
+<div class="galaxy-tag">
+  <div class="brand">INTERSTELLAR HOP 🐸</div>
+  <h1 id="galaxyName">—</h1>
+  <span id="galaxySub"></span>
+  <div class="sys-row"><select id="sysSelect" aria-label="Jump to solar system"></select></div>
+  <a href="index.html" style="display:block;margin-top:7px;font-size:11px;font-weight:800;color:var(--ink-dim);text-decoration:none">← Back to Eduverse</a>
+</div>
+ 
+<div class="hud-top" id="hud"></div>
+<div id="missionBox" style="position:fixed;left:12px;top:132px;z-index:10;width:240px;background:var(--panel);border:1.5px solid rgba(155,229,100,.45);border-radius:var(--r);padding:12px 14px;backdrop-filter:blur(8px)">
+  <button id="missionToggle" aria-label="Collapse missions" style="position:absolute;top:6px;right:8px;background:none;border:none;color:var(--ink-dim);font-size:16px;cursor:pointer">–</button>
+  <div style="font-family:'Fredoka';font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--leaf)" id="mLabel">MISSION 1</div>
+  <div style="font-family:'Fredoka';font-weight:600;font-size:15px;margin-top:2px" id="mTitle"></div>
+  <div id="mBody"><div style="font-size:11.5px;color:var(--ink-dim);margin-top:5px;line-height:1.45" id="mText"></div>
+  <div class="meter" style="margin-top:9px"><i id="mBar" class="leaf" style="width:0%"></i></div>
+  <div style="font-size:11px;font-weight:800;color:var(--leaf)" id="mProg"></div></div>
+</div>
+ 
+<div class="dock">
+  <button class="btn lav" id="designBtn">🪐 Planet</button>
+  <button class="btn ghost" id="labBtn">🔬 Inventions</button>
+  <button class="btn ghost" id="stationBtn" disabled>🛰 Station</button>
+  <button class="btn leaf" id="colonizeBtn" disabled>🏘 Colonize</button>
+  <button class="btn ghost" id="sysBtn" disabled>🌞 New system</button>
+  <button class="btn dark" id="wormBtn" disabled>🌀 Tear wormhole</button>
+  <button class="btn leaf" id="warpBtn">🐸 Hop to new galaxy <span class="cost" id="warpCost"></span></button>
+  <button class="btn dark" id="uniBtn">💥 Big Bang</button>
+  <button class="btn ghost" id="centerBtn" aria-label="Recenter">◎</button>
+  <button class="btn ghost" id="speedBtn" aria-label="Game speed">1×</button>
+</div>
+ 
+<!-- selection panel -->
+<div class="panel" id="panel">
+  <h2><span id="pName">—</span><button class="close" id="pClose" aria-label="Close panel">✕</button></h2>
+  <div class="sub" id="pType"></div>
+  <div id="bodyStats">
+    <div class="stat"><span>Resource</span><b id="pRes"></b></div>
+    <div class="stat"><span>Richness</span><b id="pRich"></b></div>
+    <div class="stat"><span>Frog miners</span><b id="pDrones"></b></div>
+    <div class="stat"><span>Output</span><b id="pOut"></b></div>
+    <div class="meter"><i id="pMeter" style="width:0%"></i></div>
+  </div>
+  <div id="staStats" style="display:none">
+    <div class="stat"><span>Effect</span><b id="sEffect" style="max-width:150px;font-size:11.5px">—</b></div>
+  </div>
+  <div id="starStats" style="display:none">
+    <div class="stat"><span>Type</span><b id="stType"></b></div>
+    <div class="stat"><span>System bonus</span><b id="stBonus"></b></div>
+    <div class="stat" id="dysonRow"><span>Dyson sphere</span><b id="stDyson"></b></div>
+    <div class="stat" id="tapRow" style="display:none"><span>Singularity tap</span><b id="stTap"></b></div>
+    <div class="stat"><span>Energy output</span><b id="stEnergy"></b></div>
+    <div class="meter"><i id="stMeter" class="volt" style="width:0%"></i></div>
+  </div>
+  <button class="btn" id="buildBtn">🐸 Hire frog miner <span class="cost" id="buildCost"></span></button>
+  <button class="btn lav" id="boostBtn">⚡ Boost yield ×1.5 <span class="cost" id="boostCost"></span></button>
+  <button class="btn leaf" id="tfBtn" style="display:none">🌱 Terraform <span class="cost" id="tfCost"></span></button>
+  <div id="colonyStats" style="display:none">
+    <div class="stat"><span>Habitat domes</span><b id="cDomes">0</b></div>
+    <div class="stat"><span>Population</span><b id="cPop">0</b></div>
+    <div class="stat"><span>Happiness</span><b id="cHappy">—</b></div>
+    <div class="meter"><i id="cHappyMeter" class="leaf" style="width:0%"></i></div>
+  </div>
+  <button class="btn leaf" id="habBtn" style="display:none">🏘 Build habitat dome <span class="cost" id="habCost"></span></button>
+  <button class="btn lav" id="planBtn" style="display:none">🏗 Build &amp; plan surface</button>
+  <button class="btn volt" id="dysonNodeBtn" style="display:none">☀️ Build Dyson node <span class="cost" id="dysonNodeCost"></span></button>
+  <button class="btn volt" id="dysonBtn" style="display:none">☀️ Dyson segment <span class="cost" id="dysonCost"></span></button>
+  <button class="btn dark" id="tapBtn" style="display:none">☀️ Starlift <span class="cost" id="tapCost"></span></button>
+  <button class="btn ghost" id="beltBtn" style="display:none">🪨 Forge asteroid belt <span class="cost" id="beltCost"></span></button>
+  <button class="btn danger" id="scrapBtn" style="display:none">♻️ Scrap station (50% refund)</button>
+</div>
+ 
+<!-- build & plan surface -->
+<div class="overlay" id="planOverlay">
+  <div class="modal" role="dialog" aria-label="Build and plan surface" style="max-width:720px">
+    <h2 id="planTitle">🏗 Plan the surface</h2>
+    <p class="sub">Pick a structure or factory, then click an empty slot to place it. Factories run by themselves while they have ingredients. Buildings link to the central hub with light-roads. Click a placed building to remove it (full refund).</p>
+    <div class="plan-wrap">
+      <div class="plan-stage"><canvas id="planCanvas" width="330" height="330"></canvas></div>
+      <div class="plan-tray" id="planTray"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="total" id="planInfo"></span>
+      <button class="btn ghost" id="planClose">Done</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- planet designer -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-label="Planet designer">
+    <h2>Planet designer</h2>
+    <p class="sub">Sculpt a world — its orbit, spin, tilt, magnetism and tectonics all shape how it looks and mines. Then launch it into the current system.</p>
+    <div class="designer">
+      <div class="preview-wrap"><canvas id="preview" width="230" height="230"></canvas></div>
+      <div>
+        <div class="ctrl"><label>Size <output id="oSize">28</output></label><input type="range" id="cSize" min="14" max="46" value="28"></div>
+        <div class="ctrl"><label>Color</label><input type="range" id="cHue" min="0" max="360" value="160"></div>
+        <div class="ctrl"><label>Distance from star <output id="oDist">mid</output></label><input type="range" id="cDist" min="0" max="100" value="50"></div>
+        <div class="ctrl"><label>Rotation speed <output id="oRot">1.0×</output></label><input type="range" id="cRot" min="0" max="100" value="45"></div>
+        <div class="ctrl"><label>Axial tilt <output id="oTilt">18°</output></label><input type="range" id="cTilt" min="0" max="80" value="18"></div>
+        <div class="ctrl"><label>Magnetic field <output id="oMag">medium</output></label><input type="range" id="cMag" min="0" max="100" value="50"></div>
+        <div class="ctrl"><label>Tectonic plates <output id="oTec">4</output></label><input type="range" id="cTec" min="0" max="10" value="4"></div>
+        <div class="ctrl"><label>Richness <output id="oRich">2</output></label><input type="range" id="cRich" min="1" max="5" value="2"></div>
+        <div class="ctrl"><label>Craters <output id="oCrat">3</output></label><input type="range" id="cCrat" min="0" max="8" value="3"></div>
+        <div class="ctrl"><label>Resource</label><div class="chips" id="resChips"></div></div>
+        <div class="ctrl"><label>Extras</label>
+          <div class="chips">
+            <button class="chip" id="tRings" aria-pressed="false">Rings</button>
+            <button class="chip" id="tAtmo" aria-pressed="true">Atmosphere</button>
+            <button class="chip" id="tMoon" aria-pressed="false">Moon</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="total" id="forgeTotal"></span>
+      <button class="btn ghost" id="cancelDesign">Cancel</button>
+      <button class="btn lav" id="launchBtn">🚀 Launch planet</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- inventions -->
+<div class="overlay" id="labOverlay">
+  <div class="modal" role="dialog" aria-label="Inventions">
+    <h2>🔬 Invention lab</h2>
+    <p class="sub">Breakthroughs are permanent — they survive new galaxies and even new universes.</p>
+    <div class="tech-grid" id="techGrid"></div>
+    <div class="modal-foot"><button class="btn ghost" id="labClose">Close</button></div>
+  </div>
+</div>
+ 
+<!-- station builder -->
+<div class="overlay" id="staOverlay">
+  <div class="modal" role="dialog" aria-label="Build station">
+    <h2>🛰 Orbital dockyard</h2>
+    <p class="sub">Stations belong to the system you build them in. Prices rise per copy in that system.</p>
+    <div class="tech-grid" id="staGrid"></div>
+    <div class="modal-foot"><button class="btn ghost" id="staClose">Close</button></div>
+  </div>
+</div>
+ 
+<!-- system forge -->
+<div class="overlay" id="sysOverlay">
+  <div class="modal" role="dialog" aria-label="Forge a solar system">
+    <h2>🌞 System forge</h2>
+    <p class="sub">Condense a nebula into a brand-new solar system — pick its star, then its worlds. Every system keeps producing while you're away.</p>
+    <div class="ctrl"><label>Choose your star ⭐</label><div class="chips" id="starChips"></div></div>
+    <p class="sub" id="starDesc" style="margin-top:-6px"></p>
+    <div class="ctrl"><label>Planets <output id="oPl">6</output></label><input type="range" id="cPl" min="4" max="10" value="6"></div>
+    <div class="ctrl"><label>Asteroid belts <output id="oBl">1</output></label><input type="range" id="cBl" min="0" max="3" value="1"></div>
+    <div class="modal-foot">
+      <span class="total" id="sysTotal"></span>
+      <button class="btn ghost" id="sysClose">Cancel</button>
+      <button class="btn lav" id="sysLaunch">🌟 Ignite system</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- universe / big bang -->
+<div class="overlay" id="uniOverlay">
+  <div class="modal" role="dialog" aria-label="Big Bang" style="max-width:520px">
+    <h2>💥 Big Bang</h2>
+    <p class="sub">Collapse everything and ignite a fresh universe.</p>
+    <div class="stat"><span>Current universe</span><b id="uNow"></b></div>
+    <div class="stat"><span>Cosmic inflation bonus</span><b id="uMult"></b></div>
+    <div class="stat"><span>After ignition</span><b id="uNext" style="color:var(--volt)"></b></div>
+    <p class="sub" style="margin-top:12px">You keep every invention. Galaxies, systems, stations and resources return to stardust. The new universe produces everything <b>+25% faster, forever</b> (stacking).</p>
+    <div class="modal-foot">
+      <span class="total" id="uCost"></span>
+      <button class="btn ghost" id="uniClose">Not yet</button>
+      <button class="btn dark" id="igniteBtn">Ignite</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- alien trade offer -->
+<div class="offer" id="offer">
+  <h3><span id="offSpecies">👾</span></h3>
+  <p class="deal" id="offDeal"></p>
+  <div class="bar"><i id="offBar" style="width:100%"></i></div>
+  <div class="row">
+    <button class="btn leaf" id="offYes">Trade</button>
+    <button class="btn ghost" id="offNo">Wave goodbye</button>
+  </div>
+</div>
+ 
+<!-- custom invention builder -->
+<div class="overlay" id="invtOverlay">
+  <div class="modal" role="dialog" aria-label="Invent your own" style="max-width:540px">
+    <h2>✨ Invent your own</h2>
+    <p class="sub">Describe what you want it to do, name it, pick an effect, and dial in how powerful it is. Stronger inventions cost more — and each new one you create costs more than the last.</p>
+    <input class="invtName" id="invtName" maxlength="28" placeholder="Name your invention…">
+    <div class="ctrl"><label>Purpose — what should it do? <output id="invtSuggestNote" style="color:var(--gold)"></output></label>
+      <textarea class="invtName" id="invtPurpose" maxlength="140" rows="2" style="resize:none;margin-bottom:8px" placeholder="e.g. 'boost how fast my mines pull ore' or 'make my drones way cheaper'"></textarea>
+      <button class="btn ghost" id="invtSuggest" style="padding:6px 11px;font-size:12px">🔍 Suggest an effect from my description</button>
+    </div>
+    <div class="ctrl"><label>Icon</label><div class="icongrid" id="invtIcons"></div></div>
+    <div class="ctrl"><label>Effect</label><div class="chips" id="invtEffects"></div></div>
+    <div class="ctrl"><label>Power <output id="invtMagOut"></output></label><input type="range" id="invtMag"></div>
+    <div class="fx-preview" id="invtPreview"></div>
+    <div class="modal-foot">
+      <span class="total" id="invtCost"></span>
+      <button class="btn ghost" id="invtCancel">Cancel</button>
+      <button class="btn lav" id="invtCreate">Create invention</button>
+    </div>
+  </div>
+</div>
+ 
+<div class="offer" id="eventBox" style="left:auto;right:12px;bottom:64px">
+  <h3 id="evTitle">🎉 Event</h3>
+  <p class="deal" id="evDesc"></p>
+  <div class="row" id="evChoices" style="flex-direction:column;gap:6px"></div>
+</div>
+ 
+<div class="multibar" id="multibar">
+  <b id="multiCount">0 selected</b>
+  <button class="btn" id="multiBuild">🐸 Frog on all</button>
+  <button class="btn lav" id="multiBoost">⚡ Boost all</button>
+  <button class="btn ghost" id="multiClear">Clear</button>
+</div>
+ 
+<div class="toast" id="toast"></div>
+<div class="hint">Drag to pan · Scroll to zoom · Click planets, moons, belts, stations, the star · Shift-click to multi-select · Progress saves automatically</div>
+ 
+<script>
+"use strict";
+/* ============================================================
+   INTERSTELLAR — an original cosmic sandbox
+   universes → galaxies → solar systems → planets & belts
+   ============================================================ */
+const TAU=Math.PI*2;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas=document.getElementById('space');
+const ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';}
+addEventListener('resize',resize);resize();
+ 
+/* ---------- data ---------- */
+const RES={
+  metal:{name:'Metal',color:'#FF6B6B'},
+  ice:{name:'Ice',color:'#5AC8FF'},
+  crystal:{name:'Crystal',color:'#8E7CFF'},
+  gas:{name:'Gas',color:'#2EE6A8'},
+  biomass:{name:'Biomass',color:'#9BE564'},
+  energy:{name:'Energy',color:'#FFDD57'},
+  plates:{name:'Plates',color:'#C9D3EA'},
+  circuits:{name:'Circuits',color:'#FF9BD2'},
+  fuel:{name:'Fuel',color:'#FF8A4C'},
+};
+const STARDEF={
+  yellow:{label:'Yellow star', bonus:1,   desc:'A dependable, friendly sun. No surprises.', costMult:1,  color:'#FFC94D', r:30},
+  red:   {label:'Red dwarf',   bonus:.85, desc:'Small and thrifty — 15% slower output, but cheap to forge.', costMult:.65,color:'#FF7A59', r:19},
+  blue:  {label:'Blue giant',  bonus:1.25,desc:'A furious beacon. Everything in this system runs 25% hotter.', costMult:1.7,color:'#9FD8FF', r:42},
+  hole:  {label:'Yellow dwarf', bonus:.92, desc:'A calm, long-lived little sun. Cheaper to forge than a full yellow star, its worlds skew crystal-rich, and you can starlift it for a steady stream of energy.', costMult:.8, color:'#FFE08A', r:24},
+};
+const TECHS=[
+ {id:'droneBay',icon:'🛠',name:'Bigger frog bays',desc:'Worlds hold 12 frog miners, asteroids 4, belts 24.',cost:{metal:120,crystal:30}},
+ {id:'frogacad',icon:'🐸',name:'Frog academy',desc:'Smarter frogs: every factory works 50% faster.',cost:{plates:60,circuits:15,biomass:20}},
+ {id:'fusion',icon:'🔥',name:'Jetpack frogs',desc:'All frog miners work 50% faster.',cost:{metal:200,gas:80,fuel:20}},
+ {id:'terraform',icon:'🌱',name:'Terraforming rigs',desc:'Unlock terraforming. Verdant worlds grow biomass.',cost:{crystal:150,ice:200,gas:100}},
+ {id:'dockyard',icon:'🛰',name:'Orbital dockyards',desc:'Unlock space stations: relays, trade ports, sky habitats.',cost:{metal:250,crystal:100,plates:40}},
+ {id:'beacon',icon:'📡',name:'Xeno-beacon',desc:'Alien traders begin visiting systems that have a trade port.',cost:{crystal:180,gas:120},req:'dockyard'},
+ {id:'cartography',icon:'🗺',name:'Astro-cartography',desc:'Unlock the system forge — build extra solar systems in your galaxy. They all produce at once.',cost:{metal:220,ice:100}},
+ {id:'wormhole',icon:'🌀',name:'Wormhole theory',desc:'Tear stable wormholes that instantly link two solar systems. Step through to travel across the galaxy in one click.',cost:{crystal:260,energy:60,gas:120,circuits:20},req:'cartography'},
+ {id:'warpx',icon:'🌀',name:'Warp compression',desc:'Reaching a new galaxy costs 40% less.',cost:{ice:150,crystal:120}},
+ {id:'scanner',icon:'🔭',name:'Deep-core scanners',desc:'Worlds and belts everywhere are one star richer.',cost:{metal:180,ice:120}},
+ {id:'biodome',icon:'🏡',name:'Canopy domes',desc:'Verdant worlds grow biomass twice as fast.',cost:{biomass:60,ice:100},req:'terraform'},
+ {id:'colonize',icon:'🏘',name:'Colonization',desc:'Unlock building habitat domes directly on planets and moons. Colonists move in, and their population boosts all output.',cost:{metal:200,biomass:80,ice:120}},
+ {id:'holodecks',icon:'🕹',name:'Holo-decks',desc:'Comfort tech: +15% happiness on every colonised world, so populations grow faster and fuller.',cost:{energy:120,crystal:150},req:'colonize'},
+ {id:'megacity',icon:'🌃',name:'Megacity zoning',desc:'Doubles the population capacity of every habitat dome.',cost:{metal:400,biomass:150},req:'colonize'},
+ {id:'stellar',icon:'☀️',name:'Stellar engineering',desc:'Unlock Dyson sphere segments around stars. Each segment beams down energy; a finished sphere boosts its whole system +25%.',cost:{metal:500,crystal:300,gas:200,circuits:40}},
+ {id:'singularity',icon:'☀️',name:'Starlifting',desc:'Unlock lifting plasma straight off a yellow dwarf — a steady stream of energy plus a trickle of crystal. Also lets the forge create yellow-dwarf systems.',cost:{energy:150,crystal:300},req:'stellar'},
+];
+const STA={
+ relay:{icon:'⚙️',name:'Mining relay',desc:'+20% drone output in this system. Stacks.',base:{metal:150,crystal:60}},
+ port:{icon:'🛸',name:'Trade port',desc:'Gives alien traders somewhere to dock in this system.',base:{metal:120,gas:80}},
+ habitat:{icon:'🌿',name:'Sky habitat',desc:'Orbital gardens. +0.5 biomass every second.',base:{metal:140,ice:120,gas:60}},
+ collector:{icon:'🔆',name:'Solar collector',desc:'Drinks in starlight: +2 energy every second (no Dyson needed).',base:{metal:130,crystal:70}},
+ foundry:{icon:'⚗️',name:'Drone foundry',desc:'+2 drone capacity on every planet, moon and belt in this system.',base:{metal:200,gas:90}},
+ nursery:{icon:'🌸',name:'Bio-nursery',desc:'Cultivates spores: +1 biomass every second.',base:{ice:120,gas:60,biomass:20}},
+ archology:{icon:'🏙',name:'Arcology ring',desc:'A vast habitat ring: +10% output in this system AND +0.5 biomass/s. Stacks.',base:{metal:300,crystal:150,biomass:40}},
+ observatory:{icon:'🔭',name:'Deep observatory',desc:'Alien traders visit 40% more often and offer sweeter deals here.',base:{crystal:160,ice:120}},
+ refinery:{icon:'🏭',name:'Ore refinery',desc:'Enriches raw ore: +15% metal & crystal output in this system. Stacks.',base:{metal:220,gas:120}},
+ defense:{icon:'🛡',name:'Defense array',desc:'Deflects rogue comets before they streak through this system.',base:{metal:180,crystal:90}},
+};
+const state={
+  universe:1,galaxyN:1,
+  res:{metal:60,ice:25,crystal:15,gas:0,biomass:0,energy:0,plates:0,circuits:0,fuel:0},
+  mission:0,made:{},speed:1,
+  tech:{},procLevel:0,custom:[],multi:[],
+  event:null,eventTimer:40,
+  gal:null, // {name, systems:[], cur}
+  aliens:[],sparks:[],comets:[],cometT:18,
+  sel:null,offer:null,alienTimer:12,flash:0,
+  cam:{x:0,y:0,zoom:1,tx:0,ty:0,tzoom:1},
+};
+const sys=()=>state.gal.systems[state.gal.cur];
+ 
+/* ---------- sound ---------- */
+let AC=null;
+function blip(f=520,d=.07,type='triangle',g=.05){
+  try{AC=AC||new (window.AudioContext||webkitAudioContext)();
+    const o=AC.createOscillator(),v=AC.createGain();
+    o.type=type;o.frequency.value=f;v.gain.value=g;
+    o.connect(v);v.connect(AC.destination);
+    o.start();v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d);
+  }catch(e){}
+}
+ 
+/* ---------- names ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const SYL1=['Vel','Ori','Kel','Nym','Auri','Zeph','Tho','Lum','Cas','Pyx','Era','Sol'];
+const SYL2=['ara','ion','eth','ova','ix','une','emi','yra','os','ith','ande','ule'];
+const GSYL=['Whirl','Ember','Frost','Violet','Hollow','Amber','Drift','Quiet','Radiant','Twin'];
+const GEND=['Spiral','Reach','Expanse','Bloom','Sea','Crown','Veil','Cradle'];
+const ALI1=['Blorp','Mimzari','Snoozle','Quibbin','Floom','Veevi','Zazz','Glimmer','Poko','Wubb'];
+const ALI2=['Collective','Guild','Flotilla','Choir','Caravan','Union','Cousins','Syndicate'];
+const planetName=()=>pick(SYL1)+pick(SYL2)+(Math.random()<.35?'-'+Math.ceil(rnd(2,9)):'');
+const galaxyName=()=>pick(GSYL)+' '+pick(GEND);
+const alienName=()=>'The '+pick(ALI1)+' '+pick(ALI2);
+ 
+/* ---------- generation ---------- */
+let bgStars=[],nebulae=[];
+function newBody(o){return Object.assign({
+  angle:rnd(0,TAU),speed:rnd(.02,.07)*(Math.random()<.5?1:-1)/Math.sqrt(o.orbit/200),
+  miners:0,yieldMult:1,terra:0,terraformed:false,moons:[],habs:0,pop:0,
+  rotSpeed:rnd(.4,1.6),tilt:rnd(-.5,.5),mag:rnd(15,90),tec:Math.floor(rnd(1,8)),distYield:1,spin:rnd(0,TAU),
+  name:planetName(),craterSeed:Math.random()*999,wobble:rnd(0,TAU)},o);}
+function newMoon(parent,i){
+  const type=pick(['metal','metal','ice','ice','crystal','gas']);
+  return {isMoon:true,parent,
+    dist:parent.size+16+i*13,angle:rnd(0,TAU),
+    speed:rnd(.6,1.3)*(Math.random()<.5?1:-1),
+    size:rnd(4,6.5)+(parent.size>26?1.5:0),type,
+    richness:Math.min(5,1+Math.floor(Math.random()*2)+(state.tech.scanner?1:0)),
+    miners:0,yieldMult:1,habs:0,pop:0,atmo:false,mag:rnd(5,40),tec:Math.floor(rnd(1,5)),craterSeed:Math.random()*999,
+    name:parent.name+' '+['I','II','III','IV'][i%4]};
+}
+function newBelt(orbit,forcedType){
+  const type=forcedType||pick(['metal','metal','metal','ice','ice','crystal']);
+  return {isBelt:true,orbit,width:26,count:44,seed:Math.random()*999,rot:rnd(0,TAU),
+    rotSpeed:rnd(.01,.03)*(Math.random()<.5?1:-1),type,
+    richness:Math.min(5,1+Math.floor(Math.random()*2)+(state.tech.scanner?1:0)),
+    miners:0,yieldMult:1,name:pick(SYL1)+pick(SYL2)+' Belt'};
+}
+function makeSystem(opts={}){
+  const starType=opts.starType||pick(['yellow','yellow','yellow','red','red','blue','blue','hole']);
+  const isHole=starType==='hole';
+  const nP=opts.planets??(6+Math.floor(Math.random()*4));
+  const nB=opts.belts??(Math.random()<.6?1:(Math.random()<.3?2:0));
+  const s={name:planetName(),starType,bodies:[],belts:[],stations:[],wormholes:[],dyson:0,tap:0};
+  let orbit=130;
+  const types=['metal','ice','crystal','gas'];
+  for(let i=0;i<nP;i++){
+    orbit+=rnd(75,120);
+    const type=isHole?pick(['crystal','crystal','metal','ice','gas']):types[Math.floor(Math.random()*types.length)];
+    const b=newBody({orbit,size:rnd(13,34),
+      hue:{metal:rnd(0,35),ice:rnd(190,220),crystal:rnd(250,290),gas:rnd(140,170)}[type]+rnd(-12,12),
+      type,richness:Math.min(5,1+Math.floor(Math.random()*3)+(isHole&&type==='crystal'?1:0)+(state.tech.scanner?1:0)),
+      rings:Math.random()<.28,atmo:Math.random()<.6,
+      craters:Math.floor(rnd(0,6))});
+    const nM=Math.random()<.45?0:1+Math.floor(Math.random()*3);
+    for(let m=0;m<nM;m++)b.moons.push(newMoon(b,m));
+    s.bodies.push(b);
+  }
+  for(let i=0;i<4;i++)s.bodies.push(newBody({orbit:rnd(150,orbit+60),size:rnd(4,8),hue:rnd(20,45),
+    type:'metal',richness:1,asteroid:true,craters:2}));
+  for(let i=0;i<nB;i++)s.belts.push(newBelt(rnd(190,orbit+50)));
+  return s;
+}
+function makeGalaxy(carryStations){
+  const first=makeSystem();
+  if(carryStations)for(const st of carryStations){st.orbit=rnd(170,sysMaxOrbit(first)+60);st.angle=rnd(0,TAU);first.stations.push(st);}
+  state.gal={name:galaxyName(),systems:[first],cur:0};
+  state.aliens=[];state.sparks=[];state.comets=[];state.sel=null;dismissOffer();
+  panel.classList.remove('open');
+  bgStars=Array.from({length:260},()=>({x:rnd(-1,1),y:rnd(-1,1),z:rnd(.2,1),r:rnd(.5,1.6),p:rnd(0,TAU)}));
+  nebulae=Array.from({length:5},()=>({x:rnd(-.8,.8),y:rnd(-.8,.8),r:rnd(240,520),
+    hue:pick([255,205,335,165]),a:rnd(.05,.11)}));
+  updateHUD();updateGalaxyTag();
+}
+function sysMaxOrbit(s){return Math.max(220,...s.bodies.map(b=>b.orbit),...s.belts.map(b=>b.orbit));}
+const maxOrbit=()=>sysMaxOrbit(sys());
+ 
+/* ---------- inventions: procedural + custom effects ---------- */
+const CEFF={
+  prod:{label:'Output amplifier',blurb:'+X% to ALL mining output, everywhere',unit:'%',min:2,max:30,step:1,def:8,scale:v=>v/100,cost:v=>v*45},
+  energy:{label:'Energy resonator',blurb:'+X% energy from Dyson spheres, taps & collectors',unit:'%',min:5,max:50,step:1,def:20,scale:v=>v/100,cost:v=>v*28},
+  cap:{label:'Swarm logic',blurb:'+N drone capacity on every body',unit:'',min:1,max:10,step:1,def:3,scale:v=>v,cost:v=>v*220},
+  cheap:{label:'Nanofabrication',blurb:'Drones cost X% less to build',unit:'%',min:2,max:35,step:1,def:12,scale:v=>v/100,cost:v=>v*34},
+  bio:{label:'Gene splicing',blurb:'+X% biomass growth',unit:'%',min:5,max:60,step:1,def:25,scale:v=>v/100,cost:v=>v*22},
+};
+const procProdMult=()=>1+.04*state.procLevel;
+const cSum=eff=>state.custom.reduce((a,c)=>a+(c.effect===eff?c.mag:0),0);
+const customProd=()=>1+cSum('prod');
+const customEnergy=()=>1+cSum('energy');
+const customBio=()=>1+cSum('bio');
+const customCapBonus=()=>Math.floor(cSum('cap'));
+const droneCheap=()=>Math.max(.15,1-cSum('cheap'));
+ 
+/* ---------- economy ---------- */
+const uniMult=()=>1+.25*(state.universe-1);
+const starB=s=>STARDEF[s.starType].bonus;
+const cnt=(s,k)=>s.stations.filter(x=>x.kind===k).length;
+const relays=s=>cnt(s,'relay');
+const ports=s=>cnt(s,'port');
+const habitats=s=>cnt(s,'habitat');
+const collectors=s=>cnt(s,'collector');
+const foundries=s=>cnt(s,'foundry');
+const nurseries=s=>cnt(s,'nursery');
+const archologies=s=>cnt(s,'archology');
+const observatories=s=>cnt(s,'observatory');
+const refineries=s=>cnt(s,'refinery');
+const defenses=s=>cnt(s,'defense');
+const dysonNodes=s=>s.bodies.filter(b=>b.dysonNode).length;
+const dysonTarget=s=>Math.max(4,s.bodies.filter(b=>!b.asteroid).length);
+const dysonDone=s=>dysonNodes(s)>=dysonTarget(s);
+const prodMult=s=>starB(s)*(1+.2*relays(s)+.1*archologies(s))*(dysonDone(s)?1.25:1)*uniMult()*procProdMult()*customProd();
+const bMax=(b,s=sys())=>{
+  let base=b.isBelt?(state.tech.droneBay?24:16):b.isMoon?(state.tech.droneBay?6:4)
+    :b.asteroid?(state.tech.droneBay?4:2):(state.tech.droneBay?12:8);
+  return base+2*foundries(s)+customCapBonus()+(surfEffects(b).droneCap||0);
+};
+const droneCost=b=>({metal:Math.ceil((b.isBelt?10:b.isMoon?8:12)*Math.pow(1.6,b.miners)*droneCheap())});
+const boostCost=b=>({crystal:Math.ceil(10*Math.pow(2.1,Math.log(b.yieldMult)/Math.log(1.5))),gas:Math.ceil(6*b.yieldMult)});
+const tfCostOf=b=>({ice:Math.ceil(60+b.size*2),gas:Math.ceil(50+b.size*1.5),crystal:40});
+const warpCost=()=>{const m=state.tech.warpx?.6:1;
+  return {crystal:Math.ceil(30*state.galaxyN*m),ice:Math.ceil(20*state.galaxyN*m),fuel:Math.ceil(15*state.galaxyN*m),circuits:Math.ceil(5*state.galaxyN*m)};};
+const staCost=(s,k)=>{const n=s.stations.filter(x=>x.kind===k).length,c={};
+  for(const r in STA[k].base)c[r]=Math.ceil(STA[k].base[r]*Math.pow(1.6,n));return c;};
+const dysonNodeCost=s=>{const n=dysonNodes(s);return {metal:Math.ceil(260*Math.pow(1.3,n)),crystal:Math.ceil(110*Math.pow(1.3,n)),gas:Math.ceil(70*Math.pow(1.3,n))};};
+const tapCost=s=>({metal:Math.ceil(400*Math.pow(1.4,s.tap)),ice:Math.ceil(250*Math.pow(1.4,s.tap))});
+const beltForgeCost=s=>({metal:Math.ceil(180*Math.pow(1.5,s.belts.length)),gas:60});
+const uniCost=()=>({energy:4000*state.universe,crystal:1500*state.universe,biomass:400*state.universe});
+const refineBonus=(b,s)=>((b.type==='metal'||b.type==='crystal')?(1+.15*refineries(s)):1);
+/* ---------- colonies: habitats on planets & moons, with population & happiness ---------- */
+// happiness 0..1 from a world's traits — nicer worlds keep colonists happy
+function happiness(b){
+  let h=.35;
+  if(b.terraformed)h+=.4;
+  if(b.atmo)h+=.12;
+  if((b.mag||0)>=60)h+=.15; else if((b.mag||0)<20)h-=.12;      // magnetosphere shields colonists
+  if((b.tec||0)>=7)h-=.12;                                      // violent quakes are unpleasant
+  if(b.type==='ice')h-=.06; if(b.type==='gas')h-=.1;           // harsh biomes
+  if(b.type==='biomass')h+=.08;
+  if(archologies(sysOf(b))>0)h+=.05*archologies(sysOf(b));     // arcologies lift morale system-wide
+  if(state.tech.holodecks)h+=.15;                              // comfort tech
+  h+=surfEffects(b).happy||0;                                  // greenspaces & parks on the surface
+  h+=eventMood();                                              // galaxy-wide festivals / shortages
+  return Math.max(.05,Math.min(1,h));
+}
+// happiness events: a mood swing you can respond to
+const EVENTS=[
+  {id:'festival',icon:'🎉',title:'Founders\' Festival',mood:+.2,
+   desc:'Colonists across the galaxy are celebrating! Happiness is up.',
+   choices:[{label:'Fund the fireworks (+more joy)',cost:{energy:80},mood:+.15,note:'The skies light up — colonists adore you.'},
+            {label:'Let them party',mood:0,note:'A good time is had by all.'}]},
+  {id:'shortage',icon:'⚠️',title:'Supply shortage',mood:-.18,
+   desc:'Ration lines are forming. Colonists are restless.',
+   choices:[{label:'Ship in emergency biomass',cost:{biomass:120},mood:+.22,note:'Shelves restocked — morale recovers.'},
+            {label:'Ride it out',mood:0,note:'Colonists grumble but endure.'}]},
+  {id:'boom',icon:'👶',title:'Baby boom',mood:+.12,
+   desc:'A wave of optimism — families are growing fast.',
+   choices:[{label:'Build extra clinics',cost:{metal:150,crystal:60},mood:+.12,note:'Healthy, happy new arrivals.'},
+            {label:'Wonderful news',mood:0,note:'The colonies swell with new life.'}]},
+  {id:'quake',icon:'🌋',title:'Tectonic scare',mood:-.15,
+   desc:'Tremors rattle several colonies. Nerves are frayed.',
+   choices:[{label:'Reinforce the domes',cost:{metal:200,gas:80},mood:+.18,note:'Domes hold firm — colonists feel safe again.'},
+            {label:'Hope it passes',mood:0,note:'The ground settles, eventually.'}]},
+];
+function eventMood(){return state.event?(state.event.baseMood+(state.event.applied||0)):0;}
+function colonisedWorlds(){const list=[];
+  for(const s of state.gal.systems){for(const b of s.bodies){if(b.habs>0)list.push(b);
+    for(const mo of b.moons)if(mo.habs>0)list.push(mo);}}
+  return list;}
+function triggerEvent(){
+  if(state.event||colonisedWorlds().length===0)return;
+  const def=pick(EVENTS);
+  state.event={def,baseMood:def.mood,applied:0,life:26,resolved:false};
+  document.getElementById('evTitle').textContent=def.icon+' '+def.title;
+  document.getElementById('evDesc').textContent=def.desc;
+  const wrap=document.getElementById('evChoices');wrap.innerHTML='';
+  def.choices.forEach((ch,i)=>{
+    const btn=document.createElement('button');btn.className='btn '+(i===0?'leaf':'ghost');
+    btn.style.width='100%';btn.style.justifyContent='center';
+    btn.innerHTML=ch.label+(ch.cost?` <span class="cost">${fmtCost(ch.cost)}</span>`:'');
+    btn.onclick=()=>resolveEvent(ch);
+    wrap.appendChild(btn);
+  });
+  document.getElementById('eventBox').classList.add('show');
+  blip(660,.1,'sine');blip(880,.12,'sine');
+}
+function resolveEvent(ch){
+  if(!state.event)return;
+  if(ch.cost&&!canAfford(ch.cost))return toast('Not enough resources for that');
+  if(ch.cost)pay(ch.cost);
+  state.event.applied=ch.mood||0;
+  toast(ch.note);blip(780,.09);
+  state.event.resolved=true;state.event.life=Math.min(state.event.life,6);
+  document.getElementById('eventBox').classList.remove('show');
+  updateHUD();
+}
+function endEvent(){state.event=null;document.getElementById('eventBox').classList.remove('show');}
+// immigration: colonists drift from crowded worlds to happier, roomier ones via wormholes
+function runImmigration(dt){
+  if(!state.tech.wormhole)return;
+  // link systems that share a wormhole
+  for(const s of state.gal.systems){
+    for(const w of s.wormholes){
+      const far=state.gal.systems[w.target];if(!far)continue;
+      const src=bestEmigrant(s),dst=bestImmigrant(far);
+      if(src&&dst&&src!==dst){
+        const flow=Math.min(src.pop*.05*dt, (habCapacity(dst)*happiness(dst)-(dst.pop||0)));
+        if(flow>0.001){src.pop-=flow;dst.pop=(dst.pop||0)+flow;}
+      }
+    }
+  }
+}
+function bestEmigrant(s){ // fullest, least-happy colonised world
+  let best=null,score=-1;
+  for(const b of s.bodies){const arr=[b,...b.moons];
+    for(const w of arr){if(w.habs>0&&w.pop>1){const fill=(w.pop)/(habCapacity(w)||1);
+      const sc=fill*(1.2-happiness(w));if(sc>score){score=sc;best=w;}}}}
+  return best;
+}
+function bestImmigrant(s){ // happiest world with spare room
+  let best=null,score=-1;
+  for(const b of s.bodies){const arr=[b,...b.moons];
+    for(const w of arr){if(w.habs>0){const room=habCapacity(w)*happiness(w)-(w.pop||0);
+      if(room>0.5){const sc=happiness(w)*room;if(sc>score){score=sc;best=w;}}}}}
+  return best;
+}
+function sysOf(b){ // find which system a body/moon belongs to
+  for(const s of state.gal.systems){
+    if(s.bodies.includes(b))return s;
+    for(const p of s.bodies)if(p.moons.includes(b))return s;
+  }
+  return sys();
+}
+const habDomes=b=>b.habs||0;
+const habCapacity=b=>habDomes(b)*(b.isMoon?6:12)*(state.tech.megacity?2:1); // max colonists
+const habCostOf=b=>{const n=habDomes(b);
+  return {metal:Math.ceil(90*Math.pow(1.4,n)),biomass:Math.ceil(20*Math.pow(1.4,n)),ice:Math.ceil(40*Math.pow(1.4,n))};};
+// population gives a global output bonus (soft-capped at +150%)
+function totalPop(){let p=0;
+  for(const s of state.gal.systems){
+    for(const b of s.bodies){p+=b.pop||0;for(const mo of b.moons)p+=mo.pop||0;}}
+  return p;}
+function popProdBonus(){return 1+Math.min(1.5,totalPop()*.001);} // up to +150%
+const bodyOutput=(b,s)=>b.miners*b.richness*(b.isBelt?.5:b.isMoon?.55:.6)*b.yieldMult*(b.distYield||1)*refineBonus(b,s)*(state.tech.fusion?1.5:1)*prodMult(s)*popProdBonus()*(b.type==='biomass'&&state.tech.biodome?2:1);
+const surfSum=(s,key)=>{let n=0;for(const b of s.bodies){n+=surfEffects(b)[key]||0;for(const mo of b.moons)n+=surfEffects(mo)[key]||0;}return n;};
+const energyRate=s=>((dysonNodes(s)*2+s.tap*3)*prodMult(s)+collectors(s)*2*uniMult()+surfSum(s,'energy')*uniMult())*customEnergy();
+const tapCrystal=s=>s.tap*.8*prodMult(s);
+const biomassRate=s=>(habitats(s)*.5+nurseries(s)*1+archologies(s)*.5+surfSum(s,'biomass'))*uniMult()*customBio();
+function canAfford(c){return Object.entries(c).every(([k,v])=>state.res[k]>=v);}
+function pay(c){for(const k in c)state.res[k]-=c[k];}
+const fmtCost=c=>Object.entries(c).map(([k,v])=>`${fmt(v)} ${RES[k].name.toLowerCase()}`).join(' + ');
+const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+'m':n>=1000?(n/1000).toFixed(1)+'k':Math.floor(n);
+ 
+/* ---------- HUD ---------- */
+const hud=document.getElementById('hud');
+function galaxyRates(){
+  const r={metal:0,ice:0,crystal:0,gas:0,biomass:0,energy:0,plates:0,circuits:0,fuel:0};
+  for(const s of state.gal.systems)for(const w of worldsOf(s))for(const st of (w.surf||[])){const f=SURF[st.kind].factory;if(f&&st.on!==false)for(const k in f.out)r[k]+=f.out[k]*uniMult();}
+  for(const s of state.gal.systems){
+    for(const b of s.bodies){r[b.type]+=bodyOutput(b,s);
+      for(const mo of b.moons)r[mo.type]+=bodyOutput(mo,s);}
+    for(const b of s.belts)r[b.type]+=bodyOutput(b,s);
+    r.biomass+=biomassRate(s);
+    r.energy+=energyRate(s);
+    r.crystal+=tapCrystal(s);
+  }
+  return r;
+}
+function updateHUD(){
+  hud.innerHTML='';
+  const rates=galaxyRates();
+  for(const k in RES){
+    const d=document.createElement('div');d.className='pill';
+    d.innerHTML=`<span class="dot" style="background:${RES[k].color};color:${RES[k].color}"></span>
+      <div><small>${RES[k].name}</small><br><b>${fmt(state.res[k])}</b></div>
+      <span class="rate">${rates[k]>0?'+'+rates[k].toFixed(1)+'/s':''}</span>`;
+    hud.appendChild(d);
+  }
+  warpBtn.disabled=!canAfford(warpCost());
+  document.getElementById('warpCost').textContent=fmtCost(warpCost());
+  stationBtn.disabled=!state.tech.dockyard;
+  sysBtn.disabled=!state.tech.cartography;
+  wormBtn.disabled=!state.tech.wormhole||!canAfford(wormCost());
+  document.getElementById('colonizeBtn').disabled=!state.tech.colonize;
+  refreshPanel();
+}
+function updateGalaxyTag(){
+  document.getElementById('galaxyName').textContent=state.gal.name;
+  const nSys=state.gal.systems.length;
+  const pop=totalPop();
+  const popStr=pop>=1?` · 🏘 ${fmt(pop)} pop (+${Math.round((popProdBonus()-1)*100)}%)`:'';
+  document.getElementById('galaxySub').textContent=
+    `Universe ${state.universe} (+${Math.round((uniMult()-1)*100)}%) · Galaxy ${state.galaxyN} · ${nSys} system${nSys===1?'':'s'}${popStr}`;
+  const sel=document.getElementById('sysSelect');
+  sel.innerHTML='';
+  state.gal.systems.forEach((s,i)=>{
+    const o=document.createElement('option');o.value=i;
+    o.textContent=`${s.starType==='blue'?'🔵':s.starType==='red'?'🔴':'☀️'} ${s.name} system`;
+    if(i===state.gal.cur)o.selected=true;sel.appendChild(o);
+  });
+}
+document.getElementById('sysSelect').onchange=e=>switchSystem(+e.target.value);
+function switchSystem(i){
+  if(i===state.gal.cur)return;
+  state.gal.cur=i;state.aliens=[];state.sparks=[];state.comets=[];dismissOffer();
+  state.sel=null;panel.classList.remove('open');
+  state.cam.tx=0;state.cam.ty=0;state.cam.tzoom=1;state.flash=1;
+  blip(360,.12,'sine');blip(720,.14,'sine');
+  toast('Jumped to the '+sys().name+' system');
+  updateHUD();updateGalaxyTag();
+}
+let toastT=null;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400);}
+ 
+/* ---------- multi-select ---------- */
+const inMulti=o=>state.multi.some(r=>r.o===o);
+const isSel=o=>(state.sel&&state.sel.o===o)||inMulti(o);
+function updateMultibar(){
+  const bar=document.getElementById('multibar');
+  const list=state.multi.filter(r=>r.t==='body'||r.t==='moon'||r.t==='belt');
+  if(list.length<2){bar.classList.remove('show');return;}
+  bar.classList.add('show');
+  document.getElementById('multiCount').textContent=list.length+' bodies selected';
+  const bAll=document.getElementById('multiBuild'),boAll=document.getElementById('multiBoost');
+  const anyRoom=list.some(r=>r.o.miners<bMax(r.o));
+  bAll.disabled=!anyRoom;
+}
+document.getElementById('multiBuild')?.addEventListener('click',()=>{
+  let built=0;
+  for(const r of state.multi){const b=r.o;
+    if(b.miners==null)continue;
+    if(b.miners<bMax(b)&&canAfford(droneCost(b))){pay(droneCost(b));b.miners++;built++;spawnSparksFor(r);}}
+  if(built){blip(640,.08);blip(760,.06);toast('Built '+built+' drone'+(built>1?'s':'')+' across your selection');}
+  else toast('Not enough resources (or all at capacity)');
+  updateHUD();updateMultibar();
+});
+document.getElementById('multiBoost')?.addEventListener('click',()=>{
+  let n=0;
+  for(const r of state.multi){const b=r.o;if(b.yieldMult==null)continue;
+    if(canAfford(boostCost(b))){pay(boostCost(b));b.yieldMult*=1.5;n++;spawnSparksFor(r);}}
+  if(n){blip(880,.1);toast('Boosted '+n+' bod'+(n>1?'ies':'y')+' ×1.5');}
+  else toast('Not enough resources to boost');
+  updateHUD();updateMultibar();
+});
+document.getElementById('multiClear')?.addEventListener('click',()=>{
+  state.multi=[];updateMultibar();refreshPanel();
+});
+function spawnSparksFor(r){
+  if(r.t==='moon'){/* moon sparks handled via parent context skip */ return;}
+  spawnSparks(r.o,8);
+}
+ 
+/* ---------- selection panel ---------- */
+const panel=document.getElementById('panel');
+const buildBtn=document.getElementById('buildBtn'),boostBtn=document.getElementById('boostBtn'),
+      tfBtn=document.getElementById('tfBtn'),scrapBtn=document.getElementById('scrapBtn'),
+      dysonNodeBtn=document.getElementById('dysonNodeBtn'),tapBtn=document.getElementById('tapBtn'),
+      beltBtn=document.getElementById('beltBtn'),habBtn=document.getElementById('habBtn');
+habBtn.onclick=()=>{const S=state.sel;if(!S||(S.t!=='body'&&S.t!=='moon'))return;const b=S.o;
+  if(b.asteroid||b.isBelt)return;
+  const c=habCostOf(b);
+  if(!canAfford(c))return toast('Not enough resources for a habitat dome');
+  pay(c);b.habs=(b.habs||0)+1;if(!b.pop)b.pop=1;
+  blip(560,.1);blip(820,.12);
+  toast('Habitat dome raised on '+b.name+' — colonists incoming 🏘');updateHUD();};
+/* ---------- hands-on surface building ---------- */
+// structures you place into slots ringing a planet; each links to the hub with a light-road
+const SURF={
+  dome:   {icon:'🏠',name:'Habitat dome',desc:'+colonists live here',hue:100,cost:b=>habCostOf(b),effect:'A home for colonists.',kind:'dome'},
+  farm:   {icon:'🌾',name:'Hydro-farm',desc:'+0.4 biomass/s',hue:130,cost:()=>({metal:40,ice:60}),effect:'Grows +0.4 biomass every second.',kind:'farm'},
+  mine:   {icon:'⛏',name:'Deep mine',desc:'+1 drone cap here',hue:28,cost:()=>({metal:70,gas:20}),effect:'Adds +1 mining-drone capacity to this world.',kind:'mine'},
+  panel:  {icon:'🔆',name:'Solar array',desc:'+1 energy/s',hue:50,cost:()=>({metal:60,crystal:30}),effect:'Feeds +1 energy every second.',kind:'panel'},
+  park:   {icon:'🌳',name:'Greenspace',desc:'+happiness',hue:140,cost:()=>({biomass:30,ice:40}),effect:'Lifts local happiness (+6%).',kind:'park'},
+  tower:  {icon:'📡',name:'Comm tower',desc:'links colonies',hue:200,cost:()=>({metal:80,crystal:40}),effect:'A hub for immigration and trade.',kind:'tower'},
+  smelter:{icon:'🔥',name:'Frog smelter',desc:'2 metal → 1 plate /s',hue:18,cost:()=>({metal:60,crystal:10}),effect:'Factory: turns 2 metal into 1 plate every second.',kind:'smelter',factory:{in:{metal:2},out:{plates:1}}},
+  lab:    {icon:'💾',name:'Circuit lab',desc:'crystal + plate → circuit',hue:320,cost:()=>({metal:80,plates:10}),effect:'Factory: turns 1 crystal + 1 plate into 0.5 circuits every second.',kind:'lab',factory:{in:{crystal:1,plates:1},out:{circuits:.5}}},
+  brewery:{icon:'⛽',name:'Fuel brewery',desc:'gas + ice → fuel',hue:25,cost:()=>({metal:70,plates:8}),effect:'Factory: turns 1 gas + 1 ice into 1 rocket fuel every second.',kind:'brewery',factory:{in:{gas:1,ice:1},out:{fuel:1}}},
+};
+function worldsOf(s){const a=[];for(const b of s.bodies){a.push(b);for(const mo of b.moons)a.push(mo);}return a;}
+const factorySpeed=()=>(state.tech.frogacad?1.5:1);
+function runFactories(dt){
+  for(const s of state.gal.systems)for(const w of worldsOf(s))for(const st of (w.surf||[])){
+    const f=SURF[st.kind].factory;if(!f)continue;
+    const k=dt*factorySpeed(),need={};for(const r in f.in)need[r]=f.in[r]*k;
+    if(canAfford(need)){pay(need);st.on=true;for(const r in f.out){const amt=f.out[r]*k*uniMult();state.res[r]+=amt;state.made[r]=(state.made[r]||0)+amt;}}
+    else st.on=false;}
+}
+function surfKinds(b){const c={};for(const st of (b.surf||[]))c[st.kind]=(c[st.kind]||0)+1;return c;}
+function surfEffects(b){ // aggregate placed-structure bonuses for a body
+  const c=surfKinds(b);
+  return {biomass:(c.farm||0)*.4, energy:(c.panel||0)*1, droneCap:(c.mine||0)*1,
+    happy:(c.park||0)*.06, domes:(c.dome||0)};
+}
+// slot ring positions around a planet (up to 8)
+function slotPositions(b,radius){
+  const n=8,arr=[];
+  for(let i=0;i<n;i++){const a=i/n*TAU-Math.PI/2;
+    arr.push({x:Math.cos(a)*radius,y:Math.sin(a)*radius,a});}
+  return arr;
+}
+const planOverlay=document.getElementById('planOverlay');
+const pc=document.getElementById('planCanvas'),pcg=pc.getContext('2d');
+let planBody=null,planPick='dome',planT=0;
+document.getElementById('planBtn').onclick=()=>{
+  const S=state.sel;if(!S||(S.t!=='body'&&S.t!=='moon'))return;
+  planBody=S.o;if(!planBody.surf)planBody.surf=[];
+  planPick='dome';
+  document.getElementById('planTitle').textContent='🏗 Plan '+planBody.name;
+  renderTray();drawPlan();planOverlay.classList.add('open');
+};
+document.getElementById('planClose').onclick=()=>{planOverlay.classList.remove('open');updateHUD();refreshPanel();};
+planOverlay.addEventListener('click',e=>{if(e.target===planOverlay){planOverlay.classList.remove('open');updateHUD();refreshPanel();}});
+function renderTray(){
+  const tray=document.getElementById('planTray');tray.innerHTML='';
+  for(const k in SURF){
+    const def=SURF[k],cost=def.cost(planBody);
+    const it=document.createElement('button');it.className='tray-item'+(k==='dome'&&!state.tech.colonize?' locked':'');
+    it.setAttribute('aria-pressed',k===planPick);
+    it.innerHTML=`<span class="ti-ico">${def.icon}</span>
+      <span><span class="ti-name">${def.name}</span><br><span class="ti-desc">${def.desc}</span></span>
+      <span class="ti-cost">${fmtCost(cost)}</span>`;
+    it.onclick=()=>{planPick=k;renderTray();
+      document.getElementById('planInfo').textContent=def.effect;};
+    tray.appendChild(it);
+  }
+  document.getElementById('planInfo').textContent=SURF[planPick].effect;
+}
+function drawPlan(){
+  pcg.clearRect(0,0,330,330);pcg.save();pcg.translate(165,165);
+  const b=planBody,R=54;
+  // light-roads from hub to each placed structure
+  const slots=slotPositions(b,118);
+  pcg.lineCap='round';
+  for(const st of b.surf){
+    const sl=slots[st.slot];if(!sl)continue;
+    const glow=.4+.3*Math.sin(planT*3+st.slot);
+    pcg.strokeStyle=`hsla(${SURF[st.kind].hue},90%,70%,${glow})`;pcg.lineWidth=3;
+    pcg.beginPath();pcg.moveTo(0,0);pcg.lineTo(sl.x*.9,sl.y*.9);pcg.stroke();
+    // travelling spark of light along the road
+    const tp=(planT*.5+st.slot*.2)%1;
+    pcg.fillStyle=`hsla(${SURF[st.kind].hue},95%,80%,.9)`;
+    pcg.beginPath();pcg.arc(sl.x*.9*tp,sl.y*.9*tp,2,0,TAU);pcg.fill();
+  }
+  // the planet (hub)
+  drawPlanetShape(pcg,{hue:b.hue,type:b.type,atmo:b.atmo,terraformed:b.terraformed,
+    craters:b.craters,craterSeed:b.craterSeed,tec:b.tec,mag:b.mag,spin:planT,tilt:b.tilt||0,
+    asteroid:false,terra:b.terra||0},R,planT);
+  // empty + filled slots
+  for(let i=0;i<slots.length;i++){
+    const sl=slots[i],here=b.surf.find(x=>x.slot===i);
+    if(here){
+      pcg.save();pcg.translate(sl.x,sl.y);
+      drawSurfStruct(pcg,here.kind,planT);
+      pcg.restore();
+    }else{
+      pcg.strokeStyle='rgba(200,210,255,.28)';pcg.lineWidth=1.5;pcg.setLineDash([3,4]);
+      pcg.beginPath();pcg.arc(sl.x,sl.y,13,0,TAU);pcg.stroke();pcg.setLineDash([]);
+      pcg.fillStyle='rgba(200,210,255,.3)';pcg.font='16px Fredoka';pcg.textAlign='center';pcg.textBaseline='middle';
+      pcg.fillText('+',sl.x,sl.y);
+    }
+  }
+  pcg.restore();
+}
+function drawSurfStruct(g,kind,t){
+  const def=SURF[kind],h=def.hue;
+  // little base pad
+  g.fillStyle=`hsla(${h},40%,40%,.9)`;g.beginPath();g.ellipse(0,7,13,5,0,0,TAU);g.fill();
+  g.fillStyle=`hsl(${h},60%,60%)`;
+  if(kind==='dome'){
+    g.beginPath();g.arc(0,2,10,Math.PI,0);g.closePath();g.fill();
+    g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.arc(-3,-1,3,0,TAU);g.fill();
+    g.fillStyle='rgba(255,220,120,.9)';g.fillRect(-1,-1,2,3); // little window light
+  }else if(kind==='farm'){
+    for(let i=-1;i<=1;i++){g.fillStyle=`hsl(130,60%,${45+i*8}%)`;g.fillRect(i*6-2,-6,4,12);}
+    g.fillStyle='#7BE06B';g.beginPath();g.arc(0,-7,3,0,TAU);g.fill();
+  }else if(kind==='mine'){
+    g.fillStyle='#8A6A4A';g.beginPath();g.moveTo(-9,6);g.lineTo(0,-9);g.lineTo(9,6);g.closePath();g.fill();
+    g.fillStyle='#3A2A1A';g.beginPath();g.arc(0,4,3,0,TAU);g.fill();
+  }else if(kind==='panel'){
+    g.save();g.rotate(Math.sin(t*.5)*.2);
+    g.fillStyle='#3D6BE0';g.fillRect(-11,-3,22,7);
+    g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=.8;
+    for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*4,-3);g.lineTo(i*4,4);g.stroke();}
+    g.restore();
+  }else if(kind==='park'){
+    g.fillStyle='#4FB985';g.beginPath();g.arc(-4,0,5,0,TAU);g.arc(4,-1,6,0,TAU);g.arc(0,3,5,0,TAU);g.fill();
+    g.fillStyle='#3A2A1A';g.fillRect(-1,2,2,5);
+  }else if(kind==='smelter'||kind==='lab'||kind==='brewery'){
+    g.fillStyle=`hsl(${h},55%,45%)`;g.fillRect(-10,-6,20,13);
+    g.fillStyle='#2A2440';g.fillRect(4,-13,5,8);
+    g.font='11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(def.icon,-2,1);
+    const pf=Math.sin(t*4)>0?.8:.3;g.fillStyle=`rgba(220,220,240,${pf})`;g.beginPath();g.arc(6.5,-16,2.5,0,TAU);g.fill();
+  }else if(kind==='tower'){
+    g.strokeStyle='#BFE3FF';g.lineWidth=2;
+    g.beginPath();g.moveTo(-6,7);g.lineTo(0,-11);g.lineTo(6,7);g.moveTo(-3,0);g.lineTo(3,0);g.stroke();
+    const bl=Math.sin(t*5)>0?1:.2;g.fillStyle=`rgba(255,120,120,${bl})`;
+    g.beginPath();g.arc(0,-12,2,0,TAU);g.fill();
+  }
+}
+// place / remove on click
+pc.addEventListener('pointerdown',e=>{
+  const r=pc.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(330/r.width)-165, y=(e.clientY-r.top)*(330/r.height)-165;
+  const b=planBody,slots=slotPositions(b,118);
+  for(let i=0;i<slots.length;i++){
+    if(Math.hypot(x-slots[i].x,y-slots[i].y)<16){
+      const existing=b.surf.find(s=>s.slot===i);
+      if(existing){ // remove & refund
+        const cost=SURF[existing.kind].cost(b);for(const k in cost)state.res[k]+=cost[k];
+        b.surf=b.surf.filter(s=>s!==existing);
+        if(existing.kind==='dome'){b.habs=Math.max(0,(b.habs||0)-1);}
+        blip(300,.1,'sine');toast('Removed — resources refunded');
+      }else{ // place selected
+        const def=SURF[planPick],cost=def.cost(b);
+        if(planPick==='dome'&&!state.tech.colonize){toast('Invent Colonization in the lab to build habitat domes');return;}
+        if(!canAfford(cost)){toast('Not enough resources for '+def.name);return;}
+        pay(cost);b.surf.push({kind:planPick,slot:i});
+        if(planPick==='dome'){b.habs=(b.habs||0)+1;if(!b.pop)b.pop=1;}
+        blip(560,.09);blip(820,.11);
+      }
+      renderTray();drawPlan();updateHUD();return;
+    }
+  }
+});
+setInterval(()=>{if(planOverlay.classList.contains('open')){planT+=.05;drawPlan();}},50);
+ 
+document.getElementById('pClose').onclick=()=>{state.sel=null;panel.classList.remove('open');};
+const mineableSel=S=>S&&(S.t==='body'||S.t==='belt'||S.t==='moon');
+buildBtn.onclick=()=>{const S=state.sel;if(!mineableSel(S))return;
+  const b=S.o,c=droneCost(b);
+  if(b.miners>=bMax(b))return toast('This world is full of frogs! Invent bigger bays.');
+  if(!canAfford(c))return toast('Not enough resources');
+  pay(c);b.miners++;blip(640,.08);if(!b.isMoon)spawnSparks(b,10);updateHUD();};
+boostBtn.onclick=()=>{const S=state.sel;if(!mineableSel(S))return;
+  const b=S.o,c=boostCost(b);
+  if(!canAfford(c))return toast('Not enough resources');
+  pay(c);b.yieldMult*=1.5;blip(880,.1);if(!b.isMoon)spawnSparks(b,16);updateHUD();};
+tfBtn.onclick=()=>{const S=state.sel;if(!S||S.t!=='body')return;const b=S.o,c=tfCostOf(b);
+  if(b.terra>0)return;
+  if(!canAfford(c))return toast('Not enough resources to terraform');
+  pay(c);b.terra=.001;blip(420,.2,'sine');blip(630,.3,'sine');
+  toast('Terraforming '+b.name+'…');updateHUD();};
+dysonNodeBtn.onclick=()=>{const S=state.sel;if(!S||S.t!=='body')return;const b=S.o,s=sys();
+  if(b.dysonNode)return;
+  const c=dysonNodeCost(s);
+  if(!canAfford(c))return toast('Not enough resources');
+  pay(c);b.dysonNode=true;blip(700,.1);blip(940,.14);
+  const n=dysonNodes(s),tg=dysonTarget(s);
+  toast(dysonDone(s)?'Dyson sphere complete — the whole system hums +25% ☀️':`Dyson node ${n}/${tg} online on ${b.name}`);
+  updateHUD();};
+tapBtn.onclick=()=>{const s=sys(),c=tapCost(s);
+  if(!canAfford(c))return toast('Not enough resources');
+  pay(c);s.tap++;blip(180,.25,'sawtooth',.04);blip(520,.2,'sine');
+  toast('Starlifting array online — level '+s.tap+' ☀️');updateHUD();};
+beltBtn.onclick=()=>{const s=sys(),c=beltForgeCost(s);
+  if(!canAfford(c))return toast('Not enough resources');
+  pay(c);s.belts.push(newBelt(rnd(190,maxOrbit()+50)));
+  blip(340,.12);blip(500,.1);toast('New asteroid belt condensed 🪨');updateHUD();};
+scrapBtn.onclick=()=>{const S=state.sel;if(!S||S.t!=='sta')return;const st=S.o,s=sys();
+  for(const r in STA[st.kind].base)state.res[r]+=Math.ceil(STA[st.kind].base[r]*.5);
+  s.stations=s.stations.filter(x=>x!==st);
+  state.sel=null;panel.classList.remove('open');blip(240,.15,'sawtooth',.03);
+  toast('Station scrapped and recycled');updateHUD();};
+ 
+function refreshPanel(){
+  const S=state.sel;if(!S)return;
+  const mode=S.t;
+  const mineable=(mode==='body'||mode==='belt'||mode==='moon');
+  document.getElementById('bodyStats').style.display=mineable?'':'none';
+  document.getElementById('staStats').style.display=mode==='sta'?'':'none';
+  document.getElementById('starStats').style.display=mode==='star'?'':'none';
+  buildBtn.style.display=mineable?'':'none';
+  boostBtn.style.display=mineable?'':'none';
+  scrapBtn.style.display=mode==='sta'?'':'none';
+  dysonNodeBtn.style.display='none';tapBtn.style.display='none';beltBtn.style.display='none';tfBtn.style.display='none';
+  habBtn.style.display='none';document.getElementById('colonyStats').style.display='none';
+  document.getElementById('planBtn').style.display='none';
+  if(mineable){
+    const b=S.o;
+    // colony info & habitat building for planets and moons
+    const colonisable=(mode==='body'||mode==='moon')&&!b.asteroid&&!b.isBelt;
+    if(state.tech.colonize&&colonisable){
+      const cs=document.getElementById('colonyStats');cs.style.display='';
+      document.getElementById('cDomes').textContent=b.habs||0;
+      document.getElementById('cPop').textContent=fmt(b.pop||0)+' / '+fmt(habCapacity(b)||0);
+      const hp=happiness(b);
+      document.getElementById('cHappy').textContent=(hp*100|0)+'%'+(hp>=.75?' 😄':hp>=.5?' 🙂':hp>=.3?' 😐':' 😟');
+      document.getElementById('cHappyMeter').style.width=(hp*100)+'%';
+      habBtn.style.display='';
+      document.getElementById('habCost').textContent=fmtCost(habCostOf(b));
+      habBtn.disabled=!canAfford(habCostOf(b));
+    }
+    if(colonisable)document.getElementById('planBtn').style.display='';
+    document.getElementById('pName').textContent=b.name;
+    const typeLabel=b.isMoon?'moon':b.isBelt?'asteroid belt':b.terraformed?'verdant world':
+      (b.asteroid?'asteroid':({metal:'rocky world',ice:'frozen world',crystal:'crystalline world',gas:'gas world'}[b.type]));
+    document.getElementById('pType').textContent=
+      b.terra>0&&!b.terraformed?`terraforming… ${(b.terra*100|0)}%`:typeLabel;
+    document.getElementById('pRes').textContent=RES[b.type].name;
+    document.getElementById('pRes').style.color=RES[b.type].color;
+    document.getElementById('pRich').textContent='★'.repeat(b.richness)+'☆'.repeat(5-b.richness);
+    document.getElementById('pDrones').textContent=`${b.miners} / ${bMax(b)}`;
+    document.getElementById('pOut').textContent=bodyOutput(b,sys()).toFixed(1)+' /s';
+    const m=document.getElementById('pMeter');
+    if(b.terra>0&&!b.terraformed){m.style.width=(b.terra*100)+'%';m.className='leaf';}
+    else{m.style.width=(b.miners/bMax(b)*100)+'%';m.className='';}
+    document.getElementById('buildCost').textContent=fmtCost(droneCost(b));
+    document.getElementById('boostCost').textContent=fmtCost(boostCost(b));
+    buildBtn.disabled=b.miners>=bMax(b)||!canAfford(droneCost(b));
+    boostBtn.disabled=!canAfford(boostCost(b));
+    const canTF=mode==='body'&&state.tech.terraform&&!b.asteroid&&!b.terraformed&&b.terra===0&&!b.isMoon;
+    tfBtn.style.display=canTF?'':'none';
+    if(canTF){document.getElementById('tfCost').textContent=fmtCost(tfCostOf(b));
+      tfBtn.disabled=!canAfford(tfCostOf(b));}
+    const s=sys();
+    const canDyson=mode==='body'&&state.tech.stellar&&!b.asteroid&&!b.isMoon&&!b.dysonNode;
+    dysonNodeBtn.style.display=canDyson?'':'none';
+    if(canDyson){document.getElementById('dysonNodeCost').textContent=fmtCost(dysonNodeCost(s));
+      dysonNodeBtn.disabled=!canAfford(dysonNodeCost(s));}
+    if(b.dysonNode){document.getElementById('pType').textContent=
+      (document.getElementById('pType').textContent+' · ☀️ Dyson node');}
+  }else if(mode==='sta'){
+    const st=S.o,def=STA[st.kind];
+    document.getElementById('pName').textContent=def.icon+' '+def.name;
+    document.getElementById('pType').textContent='space station · '+sys().name+' system';
+    document.getElementById('sEffect').textContent=def.desc;
+  }else if(mode==='star'){
+    const s=sys(),def=STARDEF[s.starType],dwarf=s.starType==='hole';
+    document.getElementById('pName').textContent='☀️ '+s.name+' Star';
+    document.getElementById('pType').textContent=def.label+' · heart of the system';
+    document.getElementById('stType').textContent=def.label;
+    document.getElementById('stBonus').textContent='×'+def.bonus.toFixed(2)+' output';
+    document.getElementById('dysonRow').style.display='';
+    document.getElementById('tapRow').style.display=dwarf?'':'none';
+    const dn=dysonNodes(s),dt=dysonTarget(s);
+    document.getElementById('stDyson').textContent=`${dn} / ${dt}`+(dysonDone(s)?' ✓':'');
+    document.getElementById('stTap').textContent='level '+s.tap;
+    document.getElementById('stEnergy').textContent=(energyRate(s)).toFixed(1)+' /s'+(dwarf&&s.tap>0?` (+${tapCrystal(s).toFixed(1)} crystal/s)`:'');
+    document.getElementById('stMeter').style.width=(dt?dn/dt*100:0)+'%';
+    if(state.tech.stellar&&!dysonDone(s)){
+      document.getElementById('stType').textContent=def.label+' · build Dyson nodes on planets';}
+    if(dwarf&&state.tech.singularity){tapBtn.style.display='';
+      document.getElementById('tapCost').textContent=fmtCost(tapCost(s));
+      tapBtn.disabled=!canAfford(tapCost(s));}
+    beltBtn.style.display='';
+    document.getElementById('beltCost').textContent=fmtCost(beltForgeCost(s));
+    beltBtn.disabled=!canAfford(beltForgeCost(s));
+  }
+}
+ 
+/* ---------- invention lab ---------- */
+const labOverlay=document.getElementById('labOverlay');
+document.getElementById('labBtn').onclick=()=>{renderLab();labOverlay.classList.add('open');};
+document.getElementById('labClose').onclick=()=>labOverlay.classList.remove('open');
+labOverlay.addEventListener('click',e=>{if(e.target===labOverlay)labOverlay.classList.remove('open');});
+const procCost=()=>{const f=Math.pow(1.7,state.procLevel);
+  return {metal:Math.ceil(300*f),crystal:Math.ceil(150*f),energy:Math.ceil(40*f)};};
+function renderLab(){
+  const g=document.getElementById('techGrid');g.innerHTML='';
+  // core milestone techs
+  for(const t of TECHS){
+    const owned=!!state.tech[t.id];
+    const locked=t.req&&!state.tech[t.req];
+    const card=document.createElement('div');
+    card.className='tcard'+(owned?' owned':'')+(locked?' locked':'');
+    card.innerHTML=`<h3>${t.icon} ${t.name}</h3><p>${t.desc}</p>`+
+      (locked?`<div class="lock-note">Requires ${TECHS.find(x=>x.id===t.req).name}</div>`:'')+
+      `<button class="btn ${owned?'leaf':'lav'}" ${owned||locked?'disabled':''}>
+        ${owned?'✓ Invented':`Invent <span class="cost">${fmtCost(t.cost)}</span>`}</button>`;
+    if(!owned&&!locked){
+      const btn=card.querySelector('button');
+      btn.disabled=!canAfford(t.cost);
+      btn.onclick=()=>{if(!canAfford(t.cost))return toast('Not enough resources');
+        pay(t.cost);state.tech[t.id]=true;blip(700,.1);blip(1050,.15);
+        toast('Invented: '+t.name+'!');renderLab();updateHUD();};
+    }
+    g.appendChild(card);
+  }
+  // endless procedural breakthrough — always available
+  const pc=procCost();
+  const proc=document.createElement('div');proc.className='tcard';
+  proc.style.borderColor='var(--gold)';
+  proc.innerHTML=`<h3>⚛️ Research breakthrough</h3>
+    <p>An endless line of refinements. <b style="color:var(--teal)">+4% to all output</b> each time.<br>
+    Current bonus: <b style="color:var(--teal)">+${Math.round(.04*state.procLevel*100)}%</b> (Mk ${state.procLevel}).</p>
+    <button class="btn volt">Research Mk ${state.procLevel+1} <span class="cost">${fmtCost(pc)}</span></button>`;
+  const pb=proc.querySelector('button');pb.disabled=!canAfford(pc);
+  pb.onclick=()=>{if(!canAfford(procCost()))return toast('Not enough resources');
+    pay(procCost());state.procLevel++;blip(720,.09);blip(1080,.13);
+    toast('Breakthrough Mk '+state.procLevel+' — everything +4%');renderLab();updateHUD();};
+  g.appendChild(proc);
+  // invent-your-own launcher
+  const mk=document.createElement('div');mk.className='tcard';
+  mk.style.borderStyle='dashed';
+  mk.innerHTML=`<h3>✨ Invent your own</h3><p>Design a brand-new invention: pick its effect, power and name. The sky isn't the limit.</p>
+    <button class="btn lav">Open the workshop</button>`;
+  mk.querySelector('button').onclick=()=>openInvt();
+  g.appendChild(mk);
+  // owned custom inventions
+  for(const c of state.custom){
+    const card=document.createElement('div');card.className='tcard owned';
+    card.innerHTML=`<h3>${c.icon} ${c.name}</h3><p>${customDesc(c)}</p>
+      <button class="btn leaf" disabled>✓ Your invention</button>`;
+    g.appendChild(card);
+  }
+}
+function customDesc(c){
+  const e=CEFF[c.effect];
+  const base=c.effect==='cap'?`+${c.magVal} drone capacity on every body.`:e.blurb.replace('X',c.magVal);
+  return c.purpose?`<i style="color:var(--ink-dim)">“${c.purpose}”</i><br>${base}`:base;
+}
+ 
+/* ---------- custom invention builder ---------- */
+const invtOverlay=document.getElementById('invtOverlay');
+const INV_ICONS=['⚛️','🔧','🧬','💎','🛸','🔋','🌌','🧲','⚙️','🛰','🔮','🧪'];
+const invt={icon:'⚛️',effect:'prod',magVal:CEFF.prod.def};
+// keyword → effect matcher for the free-text purpose field
+const PURPOSE_HINTS=[
+  {eff:'cheap',words:['cheap','cost less','afford','discount','budget','less resources','less metal','fabricat','nano']},
+  {eff:'cap',words:['capacity','more drone','extra drone','room','hold more','drone limit','fit more','swarm']},
+  {eff:'energy',words:['energy','power','dyson','collector','electric','charge','watt','fuel']},
+  {eff:'bio',words:['bio','life','grow','plant','garden','terraform','organic','food','green','spore']},
+  {eff:'prod',words:['output','mine','mining','yield','ore','faster','more resources','production','harvest','extract','speed']},
+];
+function suggestEffect(text){
+  const s=(text||'').toLowerCase();
+  for(const h of PURPOSE_HINTS)if(h.words.some(w=>s.includes(w)))return h.eff;
+  return null;
+}
+function customCost(effect,magVal){
+  const base=CEFF[effect].cost(magVal)*Math.pow(1.5,state.custom.length);
+  return {metal:Math.ceil(base*6),crystal:Math.ceil(base*3),energy:Math.ceil(base)};}
+function openInvt(){
+  invt.icon='⚛️';invt.effect='prod';invt.magVal=CEFF.prod.def;
+  document.getElementById('invtName').value='';
+  document.getElementById('invtPurpose').value='';
+  document.getElementById('invtSuggestNote').textContent='';
+  renderInvtIcons();renderInvtEffects();syncInvtMag();
+  invtOverlay.classList.add('open');
+}
+document.getElementById('invtCancel').onclick=()=>invtOverlay.classList.remove('open');
+invtOverlay.addEventListener('click',e=>{if(e.target===invtOverlay)invtOverlay.classList.remove('open');});
+document.getElementById('invtSuggest').onclick=()=>{
+  const txt=document.getElementById('invtPurpose').value;
+  const eff=suggestEffect(txt);
+  const note=document.getElementById('invtSuggestNote');
+  if(!eff){note.textContent='no match — pick an effect below';return;}
+  invt.effect=eff;invt.magVal=CEFF[eff].def;renderInvtEffects();syncInvtMag();
+  note.textContent='→ '+CEFF[eff].label;
+  blip(720,.06,'sine',.03);
+};
+// live hinting as they type
+document.getElementById('invtPurpose').oninput=e=>{
+  const eff=suggestEffect(e.target.value);
+  document.getElementById('invtSuggestNote').textContent=eff?'looks like: '+CEFF[eff].label:'';
+};
+function renderInvtIcons(){
+  const w=document.getElementById('invtIcons');w.innerHTML='';
+  INV_ICONS.forEach(ic=>{const b=document.createElement('button');b.textContent=ic;
+    b.setAttribute('aria-pressed',ic===invt.icon);
+    b.onclick=()=>{invt.icon=ic;renderInvtIcons();};w.appendChild(b);});
+}
+function renderInvtEffects(){
+  const w=document.getElementById('invtEffects');w.innerHTML='';
+  for(const k in CEFF){const c=document.createElement('button');c.className='chip';
+    c.textContent=CEFF[k].label;c.setAttribute('aria-pressed',k===invt.effect);
+    c.onclick=()=>{invt.effect=k;invt.magVal=CEFF[k].def;renderInvtEffects();syncInvtMag();};
+    w.appendChild(c);}
+}
+function syncInvtMag(){
+  const e=CEFF[invt.effect],sl=document.getElementById('invtMag');
+  sl.min=e.min;sl.max=e.max;sl.step=e.step;sl.value=invt.magVal;
+  updateInvtPreview();
+}
+document.getElementById('invtMag').oninput=e=>{invt.magVal=+e.target.value;updateInvtPreview();};
+function updateInvtPreview(){
+  const e=CEFF[invt.effect];
+  document.getElementById('invtMagOut').textContent=invt.magVal+e.unit;
+  document.getElementById('invtPreview').innerHTML='Effect: <b>'+
+    (invt.effect==='cap'?`+${invt.magVal} drone capacity on every body.`:e.blurb.replace('X',invt.magVal))+'</b>';
+  const c=customCost(invt.effect,invt.magVal);
+  document.getElementById('invtCost').textContent='Cost: '+fmtCost(c);
+  document.getElementById('invtCreate').disabled=!canAfford(c);
+}
+document.getElementById('invtCreate').onclick=()=>{
+  const c=customCost(invt.effect,invt.magVal);
+  if(!canAfford(c))return toast('Not enough resources');
+  const name=(document.getElementById('invtName').value.trim())||CEFF[invt.effect].label;
+  const purpose=document.getElementById('invtPurpose').value.trim();
+  pay(c);
+  state.custom.push({icon:invt.icon,name,purpose,effect:invt.effect,
+    mag:CEFF[invt.effect].scale(invt.magVal),magVal:invt.magVal});
+  blip(680,.1);blip(920,.12);blip(1180,.14);
+  toast('Invention created: '+name+' '+invt.icon);
+  invtOverlay.classList.remove('open');renderLab();updateHUD();
+};
+ 
+/* ---------- station builder ---------- */
+const staOverlay=document.getElementById('staOverlay');
+const stationBtn=document.getElementById('stationBtn');
+stationBtn.onclick=()=>{renderSta();staOverlay.classList.add('open');};
+document.getElementById('staClose').onclick=()=>staOverlay.classList.remove('open');
+staOverlay.addEventListener('click',e=>{if(e.target===staOverlay)staOverlay.classList.remove('open');});
+function renderSta(){
+  const g=document.getElementById('staGrid');g.innerHTML='';const s=sys();
+  for(const k in STA){
+    const def=STA[k],c=staCost(s,k),n=s.stations.filter(x=>x.kind===k).length;
+    const card=document.createElement('div');card.className='tcard';
+    card.innerHTML=`<h3>${def.icon} ${def.name}${n?` <small style="color:var(--ink-dim)">×${n}</small>`:''}</h3>
+      <p>${def.desc}</p><button class="btn lav">Build <span class="cost">${fmtCost(c)}</span></button>`;
+    const btn=card.querySelector('button');
+    btn.disabled=!canAfford(c);
+    btn.onclick=()=>{if(!canAfford(c))return toast('Not enough resources');
+      pay(c);
+      s.stations.push({kind:k,orbit:rnd(170,maxOrbit()+60),angle:rnd(0,TAU),
+        speed:rnd(.015,.04)*(Math.random()<.5?1:-1),spin:rnd(0,TAU)});
+      blip(500,.1);blip(750,.12);toast(def.name+' assembled ✨');
+      renderSta();updateHUD();updateGalaxyTag();};
+    g.appendChild(card);
+  }
+}
+ 
+/* ---------- system forge ---------- */
+const sysOverlay=document.getElementById('sysOverlay');
+const sysBtn=document.getElementById('sysBtn');
+const forge={star:'yellow',planets:6,belts:1};
+sysBtn.onclick=()=>{renderStarChips();updateSysCost();sysOverlay.classList.add('open');};
+document.getElementById('sysClose').onclick=()=>sysOverlay.classList.remove('open');
+sysOverlay.addEventListener('click',e=>{if(e.target===sysOverlay)sysOverlay.classList.remove('open');});
+function renderStarChips(){
+  const w=document.getElementById('starChips');w.innerHTML='';
+  for(const k in STARDEF){
+    const c=document.createElement('button');c.className='chip';
+    c.textContent=(k==='hole'?'☀️ ':'')+STARDEF[k].label;
+    const locked=k==='hole'&&!state.tech.singularity;
+    if(locked){c.disabled=true;c.title='Requires the Starlifting invention';}
+    c.setAttribute('aria-pressed',k===forge.star);
+    c.onclick=()=>{forge.star=k;renderStarChips();updateSysCost();};
+    w.appendChild(c);
+  }
+  document.getElementById('starDesc').textContent=STARDEF[forge.star].desc;
+}
+[['cPl','planets','oPl'],['cBl','belts','oBl']].forEach(([id,key,out])=>{
+  const el=document.getElementById(id);
+  el.oninput=()=>{forge[key]=+el.value;document.getElementById(out).textContent=el.value;updateSysCost();};
+});
+const sysForgeCost=()=>{const m=STARDEF[forge.star].costMult*(1+forge.planets*.06+forge.belts*.12)*(1+.35*(state.gal.systems.length-1));
+  return {metal:Math.ceil(500*m),ice:Math.ceil(150*m),crystal:Math.ceil(200*m),gas:Math.ceil(150*m)};};
+function updateSysCost(){document.getElementById('sysTotal').textContent='Forge cost: '+fmtCost(sysForgeCost());}
+document.getElementById('sysLaunch').onclick=()=>{
+  const c=sysForgeCost();
+  if(!canAfford(c))return toast('Not enough resources to forge a system');
+  pay(c);
+  state.gal.systems.push(makeSystem({starType:forge.star,planets:forge.planets,belts:forge.belts}));
+  sysOverlay.classList.remove('open');
+  updateGalaxyTag();
+  switchSystem(state.gal.systems.length-1);
+  toast('A new sun ignites: the '+sys().name+' system 🌟');
+};
+ 
+/* ---------- wormholes ---------- */
+const wormBtn=document.getElementById('wormBtn');
+const wormCost=()=>({crystal:Math.ceil(120*state.gal.systems.length),energy:Math.ceil(50*state.gal.systems.length),gas:80});
+wormBtn.onclick=()=>{
+  if(!state.tech.wormhole)return;
+  const c=wormCost();
+  if(!canAfford(c))return toast('Not enough resources to tear a wormhole');
+  // choose or create the far end
+  let targetIdx;
+  if(state.gal.systems.length>1){
+    const others=state.gal.systems.map((s,i)=>i).filter(i=>i!==state.gal.cur
+      &&!sys().wormholes.some(w=>w.target===i));
+    if(!others.length)return toast('Every other system is already linked from here');
+    targetIdx=pick(others);
+  }else{
+    state.gal.systems.push(makeSystem());targetIdx=state.gal.systems.length-1;
+    updateGalaxyTag();
+  }
+  pay(c);
+  const here=state.gal.cur;
+  const id=Math.random();
+  const mkPortal=(sysObj,tgt)=>({id,target:tgt,orbit:sysMaxOrbit(sysObj)+70,
+    angle:rnd(0,TAU),spin:rnd(0,TAU),hue:pick([265,200,300,175])});
+  sys().wormholes.push(mkPortal(sys(),targetIdx));
+  state.gal.systems[targetIdx].wormholes.push(mkPortal(state.gal.systems[targetIdx],here));
+  blip(220,.3,'sawtooth',.04);blip(560,.25,'sine');blip(880,.2,'sine');
+  toast('Wormhole torn — it links to the '+state.gal.systems[targetIdx].name+' system 🌀');
+  updateHUD();
+};
+function jumpWormhole(w){
+  blip(880,.15,'sine');blip(440,.2,'sine');blip(200,.25,'sawtooth',.04);
+  switchSystem(w.target);
+}
+const uniOverlay=document.getElementById('uniOverlay');
+const igniteBtn=document.getElementById('igniteBtn');
+let armed=false,armT=null;
+document.getElementById('uniBtn').onclick=()=>{
+  document.getElementById('uNow').textContent='Universe '+state.universe;
+  document.getElementById('uMult').textContent='+'+Math.round((uniMult()-1)*100)+'% everything';
+  document.getElementById('uNext').textContent='+'+Math.round((uniMult()-1)*100+25)+'% everything';
+  document.getElementById('uCost').textContent='Ignition cost: '+fmtCost(uniCost());
+  igniteBtn.disabled=!canAfford(uniCost());
+  armed=false;igniteBtn.textContent='Ignite';
+  uniOverlay.classList.add('open');
+};
+document.getElementById('uniClose').onclick=()=>uniOverlay.classList.remove('open');
+uniOverlay.addEventListener('click',e=>{if(e.target===uniOverlay)uniOverlay.classList.remove('open');});
+igniteBtn.onclick=()=>{
+  if(!canAfford(uniCost()))return toast('The cosmos demands more');
+  if(!armed){armed=true;igniteBtn.textContent='Really ignite?';
+    clearTimeout(armT);armT=setTimeout(()=>{armed=false;igniteBtn.textContent='Ignite';},3000);return;}
+  pay(uniCost());
+  state.universe++;state.galaxyN=1;
+  state.res={metal:60,ice:25,crystal:15,gas:0,biomass:0,energy:0,plates:0,circuits:0,fuel:0};
+  makeGalaxy();
+  state.cam.tx=0;state.cam.ty=0;state.cam.tzoom=1;state.flash=1.6;
+  uniOverlay.classList.remove('open');
+  blip(120,.5,'sawtooth',.05);blip(240,.4,'sine');blip(480,.5,'sine');blip(960,.6,'sine',.03);
+  toast('💥 Universe '+state.universe+' is born — everything now +'+Math.round((uniMult()-1)*100)+'%');
+};
+ 
+/* ---------- warp + recenter ---------- */
+const warpBtn=document.getElementById('warpBtn');
+warpBtn.onclick=()=>{const c=warpCost();
+  if(!canAfford(c))return toast('To hop you need '+fmtCost(c)+'. Build a Fuel Brewery and Circuit Lab on a planet surface!');
+  pay(c);state.galaxyN++;blip(300,.25,'sawtooth',.04);blip(600,.3);
+  makeGalaxy(sys?sys().stations:null);
+  state.cam.tx=0;state.cam.ty=0;state.cam.tzoom=1;state.flash=1;
+  toast(`🐸 Your frogs hopped to the ${state.gal.name}! Your stations came along`);saveGame();};
+document.getElementById('centerBtn').onclick=()=>{state.cam.tx=0;state.cam.ty=0;state.cam.tzoom=1;};
+document.getElementById('colonizeBtn').onclick=()=>{
+  if(!state.tech.colonize)return;
+  const s=sys();
+  // gather colonisable worlds (planets + moons, no asteroids/belts), prefer happiest
+  const worlds=[];
+  for(const b of s.bodies){if(!b.asteroid)worlds.push(b);for(const mo of b.moons)worlds.push(mo);}
+  if(!worlds.length)return toast('No colonisable worlds here');
+  worlds.sort((a,b)=>happiness(b)-happiness(a));
+  const best=worlds[0];
+  state.sel={t:best.isMoon?'moon':'body',o:best};state.multi=[];
+  panel.classList.add('open');refreshPanel();updateMultibar();
+  // frame the star so the world is visible, then nudge toward it
+  state.cam.tx=0;state.cam.ty=0;state.cam.tzoom=1;
+  blip(560,.08,'sine',.03);
+  toast('Best colony candidate: '+best.name+' — happiness '+(happiness(best)*100|0)+'%');
+};
+ 
+/* ---------- planet designer ---------- */
+const overlay=document.getElementById('overlay');
+const design={size:28,hue:160,rich:2,craters:3,type:'gas',rings:false,atmo:true,moon:false,
+  dist:50,rot:45,tilt:18,mag:50,tec:4};
+document.getElementById('designBtn').onclick=()=>{overlay.classList.add('open');drawPreview();updateForgeCost();};
+document.getElementById('cancelDesign').onclick=()=>overlay.classList.remove('open');
+overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('open');});
+const chipsWrap=document.getElementById('resChips');
+['metal','ice','crystal','gas'].forEach(k=>{
+  const c=document.createElement('button');c.className='chip';c.textContent=RES[k].name;
+  c.setAttribute('aria-pressed',k===design.type);
+  c.onclick=()=>{design.type=k;[...chipsWrap.children].forEach(x=>x.setAttribute('aria-pressed',x===c));drawPreview();updateForgeCost();};
+  chipsWrap.appendChild(c);
+});
+[['cSize','size','oSize'],['cHue','hue',null],['cRich','rich','oRich'],['cCrat','craters','oCrat'],
+ ['cDist','dist','oDist'],['cRot','rot','oRot'],['cTilt','tilt','oTilt'],['cMag','mag','oMag'],['cTec','tec','oTec']].forEach(([id,key,out])=>{
+  const el=document.getElementById(id);
+  el.oninput=()=>{design[key]=+el.value;if(out)document.getElementById(out).textContent=fmtDesign(key,+el.value);drawPreview();updateForgeCost();};
+});
+function fmtDesign(key,v){
+  if(key==='dist')return v<33?'close':v<67?'mid':'far';
+  if(key==='rot')return (0.2+v/100*2.3).toFixed(1)+'×';
+  if(key==='tilt')return v+'°';
+  if(key==='mag')return v<20?'none':v<45?'weak':v<70?'medium':'strong';
+  return ''+v;
+}
+[['tRings','rings'],['tAtmo','atmo'],['tMoon','moon']].forEach(([id,key])=>{
+  const el=document.getElementById(id);
+  el.onclick=()=>{design[key]=!design[key];el.setAttribute('aria-pressed',design[key]);drawPreview();updateForgeCost();};
+});
+const forgeCost=()=>{const base=design.size*1.1+design.rich*22+(design.rings?15:0)+(design.moon?12:0)
+    +design.tec*4+design.mag*.25+(design.dist<33?18:0);
+  return {metal:Math.ceil(base),crystal:Math.ceil(design.rich*8+design.tec*3),gas:Math.ceil(design.size*.5)};};
+function updateForgeCost(){document.getElementById('forgeTotal').textContent='Forge cost: '+fmtCost(forgeCost());}
+// physical effects: tectonics & magnetic field nudge richness; distance sets orbit & a yield tweak
+const tecBonus=()=>Math.round(design.tec/5);           // 0..2 extra richness stars
+const magBonus=()=>design.mag>=70?1:0;                 // strong field shields a richer crust
+const distYield=d=>d<33?1.15:d<67?1.0:0.9;             // closer worlds run hotter
+document.getElementById('launchBtn').onclick=()=>{
+  const c=forgeCost();
+  if(!canAfford(c))return toast('Not enough resources to forge this world');
+  pay(c);
+  const rich=Math.max(1,Math.min(5,design.rich+tecBonus()+magBonus()));
+  const orbit=160+design.dist/100*(maxOrbit()+140-160);
+  const nb=newBody({orbit:Math.max(150,orbit),size:design.size,hue:design.hue,
+    type:design.type,richness:rich,rings:design.rings,atmo:design.atmo,
+    craters:design.craters,custom:true,
+    rotSpeed:0.2+design.rot/100*2.3, tilt:design.tilt*Math.PI/180,
+    mag:design.mag, tec:design.tec, distYield:distYield(design.dist)});
+  if(design.moon)nb.moons.push(newMoon(nb,0));
+  sys().bodies.push(nb);
+  overlay.classList.remove('open');blip(520,.12);blip(780,.18);
+  const notes=[];
+  if(design.mag>=70)notes.push('a strong magnetosphere shields it');
+  else if(design.mag<20)notes.push('no magnetic field — solar wind bites');
+  if(design.tec>=7)notes.push('violent tectonics expose rich ore');
+  toast('World launched'+(notes.length?' — '+notes.join(', '):'')+' ✨');
+  updateHUD();
+};
+ 
+/* ---------- aliens & trading ---------- */
+const offerEl=document.getElementById('offer');
+function spawnAlien(){
+  const a0=rnd(0,TAU),R=maxOrbit()+300;
+  const s=sys();
+  const port=ports(s)>0?pick(s.stations.filter(x=>x.kind==='port')):null;
+  state.aliens.push({x:Math.cos(a0)*R,y:Math.sin(a0)*R,
+    port,phase:'in',timer:0,bob:rnd(0,TAU),
+    hue:pick([300,45,180,120,265]),species:alienName(),
+    wx:rnd(-200,200),wy:rnd(-200,200)});
+}
+function alienTarget(a){
+  if(a.phase==='out')return {x:a.ox,y:a.oy};
+  if(a.port)return {x:Math.cos(a.port.angle)*a.port.orbit,y:Math.sin(a.port.angle)*a.port.orbit};
+  return {x:a.wx,y:a.wy};
+}
+function makeOffer(a){
+  if(state.offer)return;
+  const haveable=Object.keys(RES).filter(k=>state.res[k]>=25);
+  if(!haveable.length)return;
+  const giveRes=pick(haveable);
+  const getRes=pick(Object.keys(RES).filter(k=>k!==giveRes));
+  const val={metal:1,ice:1,gas:1,crystal:1.5,biomass:2,energy:2,plates:2,circuits:4,fuel:2.5};
+  const giveAmt=Math.ceil(rnd(18,45)*(1+state.galaxyN*.15)*uniMult());
+  const dealBoost=1+.12*observatories(sys());
+  const getAmt=Math.ceil(giveAmt*val[giveRes]/val[getRes]*rnd(1.2,1.7)*dealBoost);
+  state.offer={a,give:{[giveRes]:giveAmt},get:{[getRes]:getAmt},life:22,max:22};
+  document.getElementById('offSpecies').textContent='👾 '+a.species;
+  document.getElementById('offDeal').innerHTML=
+    `They'd like <b style="color:${RES[giveRes].color}">${giveAmt} ${RES[giveRes].name.toLowerCase()}</b>
+     and will pay <b style="color:${RES[getRes].color}">${getAmt} ${RES[getRes].name.toLowerCase()}</b>.`;
+  offerEl.classList.add('show');blip(980,.09,'sine',.04);blip(1240,.12,'sine',.04);
+}
+function dismissOffer(){
+  if(state.offer){const a=state.offer.a;
+    if(a&&a.phase==='dock'){a.phase='out';const A=Math.atan2(a.y,a.x);
+      a.ox=Math.cos(A)*(maxOrbit()+400);a.oy=Math.sin(A)*(maxOrbit()+400);}}
+  state.offer=null;offerEl.classList.remove('show');
+}
+document.getElementById('offYes').onclick=()=>{
+  const o=state.offer;if(!o)return;
+  if(!canAfford(o.give))return toast('You no longer have enough to trade');
+  pay(o.give);for(const k in o.get)state.res[k]+=o.get[k];
+  blip(760,.09);blip(1010,.14);toast('Trade complete — safe travels, friends 👋');
+  dismissOffer();updateHUD();
+};
+document.getElementById('offNo').onclick=()=>{dismissOffer();toast('The visitors wave and drift away');};
+ 
+/* ---------- drawing ---------- */
+function drawPlanetShape(g,b,r,t){
+  const terra=b.terra||0;
+  const hue=b.terraformed?135:(terra>0?b.hue+(135-b.hue)*terra:b.hue);
+  const spin=b.spin||0, tilt=b.tilt||0;
+  // magnetic-field aurora ring (stronger field = brighter)
+  if(!b.asteroid&&(b.mag||0)>45){
+    const ma=Math.min(.5,(b.mag-45)/120);
+    g.save();g.rotate(tilt);
+    g.strokeStyle=`hsla(${(hue+150)%360},90%,70%,${ma})`;g.lineWidth=r*.14;
+    g.beginPath();g.ellipse(0,-r*.55,r*.9,r*.32,0,.15,Math.PI-.15);g.stroke();
+    g.beginPath();g.ellipse(0,r*.55,r*.9,r*.32,0,Math.PI+.15,TAU-.15);g.stroke();
+    g.restore();}
+  if((b.atmo||terra>0)&&!b.asteroid){
+    g.beginPath();g.arc(0,0,r*1.28,0,TAU);
+    g.fillStyle=`hsla(${hue},80%,70%,.16)`;g.fill();}
+  if(b.rings){g.save();g.rotate(-.45+tilt);
+    g.strokeStyle=`hsla(${hue+30},70%,75%,.85)`;g.lineWidth=r*.22;
+    g.beginPath();g.ellipse(0,0,r*1.75,r*.55,0,Math.PI*.05,Math.PI*.95);g.stroke();g.restore();}
+  g.beginPath();g.arc(0,0,r,0,TAU);
+  g.fillStyle=`hsl(${hue},62%,${b.terraformed?50:58}%)`;g.fill();
+  g.save();g.beginPath();g.arc(0,0,r,0,TAU);g.clip();
+  g.rotate(tilt);
+  if(b.terraformed||terra>.5){
+    g.fillStyle=`hsla(205,75%,55%,${.5*Math.min(1,terra*1.4)})`;
+    g.beginPath();g.ellipse(-r*.3,r*.15,r*.55,r*.35,-.5,0,TAU);g.fill();
+    g.beginPath();g.ellipse(r*.35,-r*.3,r*.4,r*.25,.4,0,TAU);g.fill();}
+  g.beginPath();g.arc(r*.38,r*.3,r*1.05,0,TAU);
+  g.fillStyle=`hsla(${hue},65%,30%,.45)`;g.fill();
+  g.beginPath();g.arc(-r*.35,-r*.35,r*.55,0,TAU);
+  g.fillStyle=`hsla(${hue},80%,80%,.28)`;g.fill();
+  if(b.type==='gas'&&!b.asteroid&&!b.terraformed){
+    g.fillStyle=`hsla(${hue+18},70%,45%,.5)`;
+    for(let i=-1;i<=1;i++){g.beginPath();
+      g.ellipse(0,i*r*.42+Math.sin(t*.3+i)*1.5,r,r*.13,0,0,TAU);g.fill();}}
+  let s=b.craterSeed;const sr=()=>((s=(s*9301+49297)%233280)/233280);
+  // tectonic plate fissures — rotate with the planet's spin
+  if((b.tec||0)>0&&!b.asteroid&&b.type!=='gas'){
+    g.save();g.rotate(spin*.4);
+    g.strokeStyle=`hsla(${hue},55%,26%,.5)`;g.lineWidth=Math.max(1,r*.05);
+    for(let i=0;i<b.tec;i++){
+      const a0=sr()*TAU;g.beginPath();
+      g.moveTo(Math.cos(a0)*r,Math.sin(a0)*r);
+      const seg=2+Math.floor(sr()*2);
+      for(let k=1;k<=seg;k++){const rr=r*(1-k/(seg+1)),aa=a0+(sr()-.5)*1.4;
+        g.lineTo(Math.cos(aa)*rr,Math.sin(aa)*rr);}
+      g.stroke();}
+    // magma glow along fissures for high tectonics
+    if(b.tec>=6){g.strokeStyle=`hsla(24,90%,55%,.35)`;g.lineWidth=r*.03;g.stroke();}
+    g.restore();}
+  const cratFade=b.terraformed?0:(1-terra);
+  for(let i=0;i<(b.craters||0)*cratFade;i++){
+    const a=sr()*TAU,d=sr()*r*.7,cr=r*(.08+sr()*.14);
+    g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,cr,0,TAU);
+    g.fillStyle=`hsla(${hue},60%,25%,.4)`;g.fill();}
+  if(b.type==='crystal'&&!b.asteroid&&!b.terraformed){
+    g.fillStyle=`hsla(${hue},85%,78%,.9)`;
+    for(let i=0;i<5;i++){const a=i/5*TAU+.4;
+      g.save();g.rotate(a);g.beginPath();
+      g.moveTo(-r*.1,-r*.75);g.lineTo(0,-r*1.18);g.lineTo(r*.1,-r*.75);g.closePath();g.fill();g.restore();}}
+  if(b.terraformed){
+    g.fillStyle='rgba(255,255,255,.55)';
+    for(let i=0;i<3;i++){const a=t*.25+i*2.1;
+      g.beginPath();g.ellipse(Math.cos(a)*r*.5,Math.sin(a)*r*.5,r*.3,r*.12,a,0,TAU);g.fill();}}
+  // rotating day/night terminator (shows spin direction & speed)
+  if(!b.asteroid){
+    const tx=Math.cos(spin)*r*1.1;
+    g.globalAlpha=.32;g.fillStyle='#05070F';
+    g.beginPath();g.ellipse(tx,0,r*.62,r,0,0,TAU);g.fill();g.globalAlpha=1;}
+  g.restore();
+  if(b.rings){g.save();g.rotate(-.45+tilt);
+    g.strokeStyle=`hsla(${hue+30},75%,82%,.95)`;g.lineWidth=r*.22;
+    g.beginPath();g.ellipse(0,0,r*1.75,r*.55,0,Math.PI*1.05,Math.PI*1.95);g.stroke();g.restore();}
+  if(b.terraformed){
+    g.fillStyle='#C6F09B';
+    for(let i=0;i<6;i++){const a=i/6*TAU+t*.1;
+      g.save();g.rotate(a);g.beginPath();
+      g.moveTo(-2.5,-r);g.lineTo(0,-r-5);g.lineTo(2.5,-r);g.closePath();g.fill();g.restore();}}
+  if(b.decoMoon){const ma=t*1.4+b.wobble,md=r*1.9;
+    g.beginPath();g.arc(Math.cos(ma)*md,Math.sin(ma)*md*.4,r*.22,0,TAU);
+    g.fillStyle='#C9CFEF';g.fill();
+    g.beginPath();g.arc(Math.cos(ma)*md+r*.06,Math.sin(ma)*md*.4+r*.05,r*.16,0,TAU);
+    g.fillStyle='rgba(80,90,140,.5)';g.fill();}
+}
+function drawDomes(g,b,r,t){
+  const n=b.habs||0;
+  if(!n){for(const st of (b.surf||[])){const a=st.slot/8*TAU+(b.spin||0)*.4;
+    g.fillStyle=`hsl(${SURF[st.kind].hue},70%,62%)`;g.beginPath();g.arc(Math.cos(a)*r*1.02,Math.sin(a)*r*1.02,Math.max(1.6,r*.1),0,TAU);g.fill();}
+    return;}
+  const hopN=Math.min(6,Math.ceil((b.pop||0)/3));
+  for(let i=0;i<hopN;i++){const a=t*.5+i/hopN*TAU,hop=Math.abs(Math.sin(t*4+i))*r*.12;
+    g.save();g.translate(Math.cos(a)*(r+2+hop),Math.sin(a)*(r+2+hop));g.rotate(a+Math.PI/2);
+    g.fillStyle='#5FD68B';g.beginPath();g.ellipse(0,0,r*.09+1,r*.07+.8,0,0,TAU);g.fill();g.restore();}
+  const hp=happiness(b);
+  // night-side city lights scale with population
+  const lit=Math.min(1,(b.pop||0)/Math.max(1,habCapacity(b)));
+  for(let i=0;i<Math.min(n,8);i++){
+    const a=i/Math.min(n,8)*TAU+ (b.spin||0)*.4;
+    const x=Math.cos(a)*r*.72,y=Math.sin(a)*r*.72;
+    // dome glass
+    g.beginPath();g.arc(x,y,r*.16,Math.PI,0);g.closePath();
+    g.fillStyle=`hsla(190,80%,70%,.55)`;g.fill();
+    g.strokeStyle='rgba(230,245,255,.8)';g.lineWidth=Math.max(.6,r*.02);g.stroke();
+    // warm light inside when populated & happy
+    g.fillStyle=`hsla(${hp>.5?48:12},90%,65%,${.3+lit*.6})`;
+    g.beginPath();g.arc(x,y-r*.03,r*.06,0,TAU);g.fill();}
+  // population glow halo
+  if(lit>.05){g.beginPath();g.arc(0,0,r*1.18,0,TAU);
+    g.strokeStyle=`hsla(48,90%,70%,${.1+lit*.2})`;g.lineWidth=r*.06;g.stroke();}
+  // other placed surface structures as little rim markers
+  const others=(b.surf||[]).filter(x=>x.kind!=='dome');
+  for(const st of others){
+    const a=st.slot/8*TAU+(b.spin||0)*.4;
+    const x=Math.cos(a)*r*1.02,y=Math.sin(a)*r*1.02;
+    g.fillStyle=`hsl(${SURF[st.kind].hue},70%,62%)`;
+    g.beginPath();g.arc(x,y,Math.max(1.4,r*.09),0,TAU);g.fill();
+    g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=.6;g.stroke();
+  }
+}
+function drawMoon(g,mo,t){
+  const tint={metal:32,ice:203,crystal:265,gas:150,biomass:135}[mo.type];
+  g.beginPath();g.arc(0,0,mo.size,0,TAU);
+  g.fillStyle=`hsl(${tint},38%,66%)`;g.fill();
+  g.save();g.beginPath();g.arc(0,0,mo.size,0,TAU);g.clip();
+  g.beginPath();g.arc(mo.size*.4,mo.size*.35,mo.size,0,TAU);
+  g.fillStyle=`hsla(${tint},40%,40%,.5)`;g.fill();
+  let s=mo.craterSeed;const sr=()=>((s=(s*9301+49297)%233280)/233280);
+  for(let i=0;i<3;i++){const a=sr()*TAU,d=sr()*mo.size*.6;
+    g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,mo.size*.2,0,TAU);
+    g.fillStyle=`hsla(${tint},40%,30%,.4)`;g.fill();}
+  g.restore();
+  // resource glint
+  g.fillStyle=RES[mo.type].color;g.globalAlpha=.5;
+  g.beginPath();g.arc(-mo.size*.4,-mo.size*.4,mo.size*.28,0,TAU);g.fill();g.globalAlpha=1;
+}
+function drawDrone(g,x,y,a,color){
+  g.save();g.translate(x,y);g.rotate(a+Math.PI/2);
+  if(true){ // space frog with a resource backpack
+    g.fillStyle='rgba(255,201,77,.85)';g.beginPath();g.moveTo(-2,5);g.lineTo(0,8.5+Math.sin(x*7+y)*1.2);g.lineTo(2,5);g.closePath();g.fill();
+    g.fillStyle=color;g.beginPath();g.ellipse(0,3.2,3.4,2.6,0,0,TAU);g.fill();
+    g.fillStyle='#5FD68B';g.beginPath();g.ellipse(0,0,5,4.2,0,0,TAU);g.fill();
+    g.fillStyle='#3FB86B';g.beginPath();g.arc(-4.3,2.5,1.6,0,TAU);g.arc(4.3,2.5,1.6,0,TAU);g.fill();
+    g.fillStyle='#fff';g.beginPath();g.arc(-2,-3.6,1.9,0,TAU);g.arc(2,-3.6,1.9,0,TAU);g.fill();
+    g.fillStyle='#10241A';g.beginPath();g.arc(-2,-3.8,.9,0,TAU);g.arc(2,-3.8,.9,0,TAU);g.fill();
+    g.strokeStyle='rgba(220,240,255,.55)';g.lineWidth=.7;g.beginPath();g.arc(0,-1,5.8,Math.PI*1.05,Math.PI*1.95);g.stroke();
+    g.restore();return;}
+  // little thruster flame
+  g.fillStyle='rgba(255,201,77,.9)';
+  g.beginPath();g.moveTo(-2.4,5);g.lineTo(0,8.5+Math.sin(x*7+y)*1.2);g.lineTo(2.4,5);g.closePath();g.fill();
+  // rounded pod body
+  g.fillStyle='#EAEEFF';
+  g.beginPath();g.ellipse(0,0,5.2,6,0,0,TAU);g.fill();
+  g.strokeStyle='rgba(120,130,180,.4)';g.lineWidth=.8;g.stroke();
+  // colored visor
+  g.fillStyle=color;g.beginPath();g.ellipse(0,-1,3.6,3,0,0,TAU);g.fill();
+  // shiny eyes
+  g.fillStyle='#12213F';g.beginPath();g.arc(-1.3,-1,.9,0,TAU);g.arc(1.3,-1,.9,0,TAU);g.fill();
+  g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(-1,-1.4,.35,0,TAU);g.arc(1.6,-1.4,.35,0,TAU);g.fill();
+  // side fins
+  g.fillStyle=color;g.beginPath();g.arc(-5,2,1.5,0,TAU);g.arc(5,2,1.5,0,TAU);g.fill();
+  g.restore();
+}
+function drawBelt(g,b,t){
+  let s=b.seed;const sr=()=>((s=(s*9301+49297)%233280)/233280);
+  const baseHue={metal:32,ice:203,crystal:265}[b.type];
+  for(let i=0;i<b.count;i++){
+    const a=sr()*TAU+b.rot,rr=b.orbit+(sr()-.5)*b.width*2,sz=.9+sr()*1.7;
+    const x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+    g.fillStyle=`hsl(${baseHue+sr()*20-10},${b.type==='metal'?28:45}%,${45+sr()*20}%)`;
+    g.beginPath();g.arc(x,y,sz,0,TAU);g.fill();
+  }
+  for(let i=0;i<b.miners;i++){
+    const a=t*.9+i/Math.max(1,b.miners)*TAU;
+    drawDrone(g,Math.cos(a)*b.orbit,Math.sin(a)*b.orbit,a+Math.PI/2,RES[b.type].color);
+  }
+}
+function drawStation(g,st,t){
+  g.save();
+  const kindHue={relay:38,port:265,habitat:100,collector:50,foundry:20,nursery:320,
+    archology:130,observatory:200,refinery:15,defense:0}[st.kind]??210;
+  g.save();g.rotate(st.spin+(reduceMotion?0:t*.4));
+  g.strokeStyle=`hsla(${kindHue},70%,70%,.9)`;g.lineWidth=3.5;
+  g.beginPath();g.ellipse(0,0,20,8,0,0,TAU);g.stroke();
+  // arcology gets a second, larger habitat ring
+  if(st.kind==='archology'){g.lineWidth=2.5;g.strokeStyle=`hsla(${kindHue},70%,75%,.7)`;
+    g.beginPath();g.ellipse(0,0,28,11,0,0,TAU);g.stroke();}
+  g.restore();
+  g.fillStyle='#3D6BE0';
+  g.fillRect(-30,-4,12,8);g.fillRect(18,-4,12,8);
+  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;
+  g.strokeRect(-30,-4,12,8);g.strokeRect(18,-4,12,8);
+  g.beginPath();g.arc(0,0,9,0,TAU);g.fillStyle='#E8ECFF';g.fill();
+  g.beginPath();g.arc(-2.5,-2.5,3.5,0,TAU);g.fillStyle='rgba(255,255,255,.8)';g.fill();
+  g.beginPath();g.arc(0,0,9,0,TAU);g.strokeStyle=`hsla(${kindHue},70%,60%,1)`;g.lineWidth=2;g.stroke();
+  const bl=reduceMotion?1:(Math.sin(t*5+st.spin)>.2?1:.15);
+  g.fillStyle=`hsla(${kindHue},90%,65%,${bl})`;
+  g.beginPath();g.arc(0,-13,2.4,0,TAU);g.fill();
+  if(st.kind==='habitat'||st.kind==='archology'){g.fillStyle='#9BE564';
+    g.beginPath();g.arc(0,2,4,Math.PI,0);g.fill();}
+  if(st.kind==='observatory'){ // dish
+    g.save();g.rotate(reduceMotion?0:t*.6);g.strokeStyle='#BFE3FF';g.lineWidth=2;
+    g.beginPath();g.arc(0,-6,7,Math.PI*.15,Math.PI*.85);g.stroke();g.restore();}
+  if(st.kind==='collector'){ // extra golden panels
+    g.fillStyle='#FFDD57';g.fillRect(-9,-14,18,4);}
+  if(st.kind==='refinery'){ // smokestacks glow
+    g.fillStyle='#FF8A4C';g.beginPath();g.arc(-4,-11,2,0,TAU);g.arc(4,-11,2,0,TAU);g.fill();}
+  if(st.kind==='defense'){ // shield bubble
+    g.strokeStyle=`hsla(0,80%,70%,${reduceMotion?.4:.25+.2*Math.sin(t*3)})`;g.lineWidth=2;
+    g.beginPath();g.arc(0,0,16,0,TAU);g.stroke();}
+  g.restore();
+}
+function drawAlien(g,a,t){
+  const bob=reduceMotion?0:Math.sin(t*2.6+a.bob)*3;
+  g.save();g.translate(a.x,a.y+bob);
+  g.beginPath();g.arc(0,6,16,0,TAU);g.fillStyle=`hsla(${a.hue},90%,65%,.14)`;g.fill();
+  if(a.phase==='dock'){g.fillStyle=`hsla(${a.hue},90%,70%,.18)`;
+    g.beginPath();g.moveTo(-5,4);g.lineTo(-14,26);g.lineTo(14,26);g.lineTo(5,4);g.closePath();g.fill();}
+  // saucer
+  g.fillStyle=`hsl(${a.hue},65%,62%)`;
+  g.beginPath();g.ellipse(0,4,17,7,0,0,TAU);g.fill();
+  g.fillStyle=`hsla(${a.hue},65%,42%,.7)`;
+  g.beginPath();g.ellipse(0,6.5,17,4.5,0,0,Math.PI);g.fill();
+  // glass dome
+  g.fillStyle='rgba(210,235,255,.92)';
+  g.beginPath();g.arc(0,-1,8.5,Math.PI,0);g.closePath();g.fill();
+  g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;g.stroke();
+  // pilot head
+  g.fillStyle=`hsl(${(a.hue+140)%360},60%,58%)`;
+  g.beginPath();g.arc(0,-2,4.8,0,TAU);g.fill();
+  // little antenna with a bobble
+  g.strokeStyle=`hsl(${(a.hue+140)%360},60%,45%)`;g.lineWidth=1;
+  g.beginPath();g.moveTo(0,-6.5);g.lineTo(Math.sin(t*3)*1.5,-9.5);g.stroke();
+  g.fillStyle='#FFDD57';g.beginPath();g.arc(Math.sin(t*3)*1.5,-10,1.3,0,TAU);g.fill();
+  // blinking eyes
+  const blink=(!reduceMotion&&Math.sin(t*1.3+a.bob)>.96)?.15:1;
+  g.fillStyle='#101528';
+  g.beginPath();g.ellipse(-1.7,-2.4,1,1*blink,0,0,TAU);g.ellipse(1.7,-2.4,1,1*blink,0,0,TAU);g.fill();
+  if(blink>.5){g.fillStyle='rgba(255,255,255,.95)';
+    g.beginPath();g.arc(-1.3,-2.9,.4,0,TAU);g.arc(2.1,-2.9,.4,0,TAU);g.fill();}
+  // rosy cheeks + smile
+  g.fillStyle=`hsla(${(a.hue+140)%360},80%,72%,.6)`;
+  g.beginPath();g.arc(-3,-.6,1.1,0,TAU);g.arc(3,-.6,1.1,0,TAU);g.fill();
+  g.strokeStyle='#101528';g.lineWidth=.8;
+  g.beginPath();g.arc(0,-1,1.6,.15*Math.PI,.85*Math.PI);g.stroke();
+  // hull lights
+  for(let i=-1;i<=1;i++){
+    const on=reduceMotion?1:(Math.sin(t*6+i*2)>0?1:.2);
+    g.fillStyle=`rgba(255,220,120,${on})`;
+    g.beginPath();g.arc(i*8,6,1.6,0,TAU);g.fill();}
+  g.restore();
+}
+function drawStar(g,s,t){
+  const def=STARDEF[s.starType];
+  {
+    const pulse=reduceMotion?1:1+Math.sin(t*1.5)*.04;
+    const R=def.r*pulse;
+    for(let i=4;i>=1;i--){g.beginPath();g.arc(0,0,R+i*def.r*.5,0,TAU);
+      g.fillStyle=`rgba(${parseInt(def.color.slice(1,3),16)},${parseInt(def.color.slice(3,5),16)},${parseInt(def.color.slice(5,7),16)},${.05*i})`;
+      g.fill();}
+    g.beginPath();g.arc(0,0,R,0,TAU);g.fillStyle=def.color;g.fill();
+    g.beginPath();g.arc(-R*.27,-R*.3,R*.4,0,TAU);g.fillStyle='rgba(255,255,255,.55)';g.fill();
+    if(s.starType==='blue'&&!reduceMotion){
+      g.strokeStyle='rgba(210,240,255,.5)';g.lineWidth=2;
+      for(let i=0;i<3;i++){const a=t*.8+i*2.1;
+        g.beginPath();g.arc(0,0,R+6+((t*22+i*13)%18),a,a+.7);g.stroke();}}
+    // yellow-dwarf starlifting arcs — plasma pulled off the surface into collectors
+    if(s.starType==='hole'){
+      for(let i=0;i<s.tap;i++){
+        const a=t*1.1+i/Math.max(1,s.tap)*TAU;
+        const x=Math.cos(a)*(R+26),y=Math.sin(a)*(R+26)*.6;
+        g.strokeStyle='rgba(255,224,138,.5)';g.lineWidth=2;
+        g.beginPath();g.moveTo(Math.cos(a)*R,Math.sin(a)*R*.6);
+        g.quadraticCurveTo(Math.cos(a)*(R+14),Math.sin(a)*(R+14)*.3,x,y);g.stroke();
+        g.save();g.translate(x,y);g.rotate(a);
+        g.fillStyle='#E8ECFF';g.fillRect(-4,-3,8,6);
+        g.fillStyle='#FFDD57';g.beginPath();g.arc(0,0,2,0,TAU);g.fill();
+        g.restore();}
+    }
+    // Dyson sphere — assembled from nodes built on planets
+    const dn=dysonNodes(s),dt=dysonTarget(s);
+    if(dn>0){
+      g.save();g.rotate(reduceMotion?0:t*.06);
+      const rad=def.r+34,segs=Math.round(dn/dt*12);
+      for(let i=0;i<segs;i++){
+        const a0=i/12*TAU,a1=a0+TAU/12*.8;
+        g.strokeStyle='#C9CFEF';g.lineWidth=9;
+        g.beginPath();g.arc(0,0,rad,a0,a1);g.stroke();
+        g.strokeStyle='#FFDD57';g.lineWidth=2.5;
+        g.beginPath();g.arc(0,0,rad,a0+.04,a1-.04);g.stroke();}
+      if(dysonDone(s)){g.beginPath();g.arc(0,0,rad+9,0,TAU);
+        g.strokeStyle='rgba(255,221,87,.28)';g.lineWidth=6;g.stroke();}
+      g.restore();}
+  }
+}
+function drawWormhole(g,w,t){
+  g.save();g.translate(Math.cos(w.angle)*w.orbit,Math.sin(w.angle)*w.orbit);
+  const sp=reduceMotion?0:t*1.2;
+  // outer glow
+  g.beginPath();g.arc(0,0,26,0,TAU);g.fillStyle=`hsla(${w.hue},85%,60%,.12)`;g.fill();
+  // swirling rings
+  for(let i=0;i<4;i++){
+    g.save();g.rotate(sp*(1+i*.4)+w.spin+i);
+    g.strokeStyle=`hsla(${w.hue+i*12},85%,${68-i*6}%,${.85-i*.15})`;g.lineWidth=3-i*.5;
+    g.beginPath();g.ellipse(0,0,20-i*4.5,9-i*2,0,.2,TAU-.2);g.stroke();
+    g.restore();}
+  // event core
+  g.beginPath();g.arc(0,0,5,0,TAU);g.fillStyle='#0A0A18';g.fill();
+  g.beginPath();g.arc(0,0,5,0,TAU);g.strokeStyle=`hsla(${w.hue},90%,80%,.9)`;g.lineWidth=1.5;g.stroke();
+  // pulled-in specks
+  for(let i=0;i<6;i++){const ph=(t*.6+i/6)%1,a=i/6*TAU+sp,rr=24*(1-ph);
+    g.fillStyle=`hsla(${w.hue},90%,75%,${1-ph})`;
+    g.beginPath();g.arc(Math.cos(a)*rr,Math.sin(a)*rr*.5,1.4,0,TAU);g.fill();}
+  g.restore();
+}
+function drawComet(g,c){
+  const ang=Math.atan2(c.vy,c.vx);
+  for(let i=0;i<10;i++){
+    const f=i/10;
+    g.fillStyle=`rgba(160,220,255,${.5*(1-f)})`;
+    g.beginPath();g.arc(c.x-Math.cos(ang)*i*7,c.y-Math.sin(ang)*i*7,3.5*(1-f)+.8,0,TAU);g.fill();}
+  g.fillStyle='#EAF6FF';g.beginPath();g.arc(c.x,c.y,3.4,0,TAU);g.fill();
+}
+function spawnSparks(b,n){
+  for(let i=0;i<n;i++)state.sparks.push({b,a:rnd(0,TAU),d:(b.isBelt?b.orbit*0+b.width:b.size)+rnd(2,10),v:rnd(14,30),life:rnd(.5,1)});
+}
+ 
+/* ---------- preview ---------- */
+const pv=document.getElementById('preview'),pg=pv.getContext('2d');
+let pvT=0;
+function drawPreview(){
+  pg.clearRect(0,0,230,230);pg.save();pg.translate(115,115);
+  const b={hue:design.hue,type:design.type,rings:design.rings,atmo:design.atmo,decoMoon:design.moon,
+    craters:design.craters,craterSeed:42,wobble:0,asteroid:false,terra:0,terraformed:false,
+    spin:pvT*(0.2+design.rot/100*2.3), tilt:design.tilt*Math.PI/180, mag:design.mag, tec:design.tec};
+  drawPlanetShape(pg,b,design.size*1.9,pvT);pg.restore();
+}
+setInterval(()=>{if(overlay.classList.contains('open')&&!reduceMotion){pvT+=.05;drawPreview();}},50);
+ 
+/* ---------- input ---------- */
+let dragging=false,dsx=0,dsy=0,dcx=0,dcy=0,moved=false;
+canvas.addEventListener('pointerdown',e=>{dragging=true;moved=false;dsx=e.clientX;dsy=e.clientY;
+  dcx=state.cam.tx;dcy=state.cam.ty;canvas.classList.add('dragging');canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;
+  const dx=e.clientX-dsx,dy=e.clientY-dsy;
+  if(Math.hypot(dx,dy)>4)moved=true;
+  state.cam.tx=dcx-dx/state.cam.zoom;state.cam.ty=dcy-dy/state.cam.zoom;});
+canvas.addEventListener('pointerup',e=>{dragging=false;canvas.classList.remove('dragging');
+  if(!moved)clickWorld(e.clientX,e.clientY,e.shiftKey||e.ctrlKey||e.metaKey);});
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  state.cam.tzoom=Math.min(2.4,Math.max(.3,state.cam.tzoom*(e.deltaY<0?1.12:.89)));},{passive:false});
+function screenToWorld(sx,sy){return {x:(sx-W/2)/state.cam.zoom+state.cam.x,y:(sy-H/2)/state.cam.zoom+state.cam.y};}
+function clickWorld(sx,sy,additive){
+  const p=screenToWorld(sx,sy);const s=sys();
+  let best=null,bd=1e9,kind=null;
+  const dStar=Math.hypot(p.x,p.y);
+  if(dStar<STARDEF[s.starType].r+30){best=s;bd=dStar;kind='star';}
+  for(const b of s.bodies){
+    const bx=Math.cos(b.angle)*b.orbit,by=Math.sin(b.angle)*b.orbit;
+    const d=Math.hypot(p.x-bx,p.y-by);
+    if(d<Math.max(b.size*1.6,22)&&d<bd){bd=d;best=b;kind='body';}
+    for(const mo of b.moons){
+      const mx=bx+Math.cos(mo.angle)*mo.dist,my=by+Math.sin(mo.angle)*mo.dist;
+      const dm=Math.hypot(p.x-mx,p.y-my);
+      if(dm<Math.max(mo.size*1.9,15)&&dm<bd){bd=dm;best=mo;kind='moon';}}}
+  for(const st of s.stations){
+    const bx=Math.cos(st.angle)*st.orbit,by=Math.sin(st.angle)*st.orbit;
+    const d=Math.hypot(p.x-bx,p.y-by);
+    if(d<30&&d<bd){bd=d;best=st;kind='sta';}}
+  if(!best||kind==='star'){
+    for(const b of s.belts){
+      const d=Math.abs(dStar-b.orbit);
+      if(d<b.width+8&&d<bd){bd=d;best=b;kind='belt';}}}
+  for(const w of s.wormholes){
+    const wx=Math.cos(w.angle)*w.orbit,wy=Math.sin(w.angle)*w.orbit;
+    const d=Math.hypot(p.x-wx,p.y-wy);
+    if(d<30&&d<bd){bd=d;best=w;kind='worm';}}
+  if(kind==='worm'){state.sel={t:'worm',o:best};state.multi=[];panel.classList.remove('open');
+    updateMultibar();jumpWormhole(best);return;}
+  if(best){
+    const ref={t:kind,o:best};
+    const mineable=(kind==='body'||kind==='moon'||kind==='belt');
+    if(additive&&mineable){
+      const idx=state.multi.findIndex(r=>r.o===best);
+      if(idx>=0)state.multi.splice(idx,1); else state.multi.push(ref);
+      state.sel=ref;blip(560,.05,'sine',.03);
+    }else{
+      state.multi=[];state.sel=ref;blip(440,.05,'sine',.03);
+    }
+    panel.classList.add('open');refreshPanel();updateMultibar();
+  }else{
+    state.sel=null;state.multi=[];panel.classList.remove('open');updateMultibar();
+  }
+}
+ 
+/* ---------- main loop ---------- */
+let last=performance.now(),hudT=0,saveT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000)*(state.speed||1);last=now;
+  runFactories(dt);checkMission();saveT+=dt;if(saveT>6){saveT=0;saveGame();}
+  const t=now/1000;
+  // economy: every system in the galaxy produces
+  for(const s of state.gal.systems){
+    for(const b of s.bodies){state.res[b.type]+=bodyOutput(b,s)*dt;
+      for(const mo of b.moons)state.res[mo.type]+=bodyOutput(mo,s)*dt;}
+    for(const b of s.belts)state.res[b.type]+=bodyOutput(b,s)*dt;
+    state.res.biomass+=biomassRate(s)*dt;
+    state.res.energy+=energyRate(s)*dt;
+    state.res.crystal+=tapCrystal(s)*dt;
+    // colonists grow toward capacity, faster on happier worlds
+    const grow=body=>{if(body.habs>0){const cap=habCapacity(body)*happiness(body);
+      body.pop=(body.pop||0)+(cap-(body.pop||0))*0.15*dt;
+      if(body.pop<0.01)body.pop=0;}};
+    for(const b of s.bodies){grow(b);for(const mo of b.moons)grow(mo);}
+    for(const b of s.bodies){
+      if(b.terra>0&&!b.terraformed){
+        b.terra=Math.min(1,b.terra+dt/6);
+        if(b.terra>=1){b.terraformed=true;b.type='biomass';b.atmo=true;
+          if(s===sys())spawnSparks(b,20);
+          blip(520,.15,'sine');blip(660,.2,'sine');blip(840,.3,'sine');
+          toast(b.name+' is alive — biomass is growing 🌍');updateHUD();}
+        if(state.sel&&state.sel.o===b)refreshPanel();}}
+  }
+  runImmigration(dt);
+  // happiness events
+  if(colonisedWorlds().length>0){
+    if(!state.event){state.eventTimer-=dt;
+      if(state.eventTimer<=0){triggerEvent();state.eventTimer=rnd(45,80);}}
+    else{state.event.life-=dt;if(state.event.life<=0)endEvent();}
+  }
+  hudT+=dt;if(hudT>.5){hudT=0;updateHUD();}
+ 
+  // aliens (current system only)
+  const s=sys();
+  if(state.tech.beacon&&ports(s)>0){
+    state.alienTimer-=dt;
+    const freq=Math.max(6,26/((1+.5*(ports(s)-1))*(1+.4*observatories(s))));
+    if(state.alienTimer<=0&&state.aliens.length<3){spawnAlien();state.alienTimer=rnd(freq*.7,freq*1.3);}}
+  state.aliens=state.aliens.filter(a=>!(a.phase==='out'&&Math.hypot(a.x,a.y)>maxOrbit()+380));
+  for(const a of state.aliens){
+    const tg=alienTarget(a);
+    const dx=tg.x-a.x,dy=tg.y-a.y,d=Math.hypot(dx,dy);
+    const sp=a.phase==='dock'?0:90;
+    if(d>2&&a.phase!=='dock'){a.x+=dx/d*sp*dt;a.y+=dy/d*sp*dt;}
+    if(a.phase==='in'&&d<(a.port?34:16)){
+      if(a.port){a.phase='dock';a.timer=rnd(7,11);makeOffer(a);}
+      else{a.phase='out';const A=Math.atan2(a.y,a.x)+rnd(-.6,.6);
+        a.ox=Math.cos(A)*(maxOrbit()+400);a.oy=Math.sin(A)*(maxOrbit()+400);}}
+    if(a.phase==='dock'){
+      const px=Math.cos(a.port.angle)*a.port.orbit,py=Math.sin(a.port.angle)*a.port.orbit;
+      a.x+=(px-a.x)*.1;a.y+=(py-28-a.y)*.1;
+      a.timer-=dt;
+      if(a.timer<=0){if(state.offer&&state.offer.a===a)dismissOffer();
+        a.phase='out';const A=Math.atan2(a.y,a.x);
+        a.ox=Math.cos(A)*(maxOrbit()+400);a.oy=Math.sin(A)*(maxOrbit()+400);}}}
+  if(state.offer){state.offer.life-=dt;
+    document.getElementById('offBar').style.width=(state.offer.life/state.offer.max*100)+'%';
+    document.getElementById('offYes').disabled=!canAfford(state.offer.give);
+    if(state.offer.life<=0){dismissOffer();toast('The visitors got bored and left');}}
+ 
+  // comets — a defense array keeps them out of the system
+  state.cometT-=dt;
+  if(state.cometT<=0&&state.comets.length<2&&defenses(s)===0){
+    const a0=rnd(0,TAU),R=maxOrbit()+320;
+    const x=Math.cos(a0)*R,y=Math.sin(a0)*R;
+    const aim=a0+Math.PI+rnd(-.5,.5);
+    state.comets.push({x,y,vx:Math.cos(aim)*rnd(60,110),vy:Math.sin(aim)*rnd(60,110)});
+    state.cometT=rnd(24,50);}
+  state.comets=state.comets.filter(c=>Math.hypot(c.x,c.y)<maxOrbit()+400);
+  for(const c of state.comets){c.x+=c.vx*dt;c.y+=c.vy*dt;}
+ 
+  // camera + motion
+  const cam=state.cam;
+  cam.x+=(cam.tx-cam.x)*.12;cam.y+=(cam.ty-cam.y)*.12;cam.zoom+=(cam.tzoom-cam.zoom)*.12;
+  if(!reduceMotion){
+    for(const b of s.bodies){b.angle+=b.speed*dt*3;b.spin=(b.spin||0)+(b.rotSpeed||1)*dt;}
+    for(const st of s.stations)st.angle+=st.speed*dt*3;
+    for(const b of s.belts)b.rot+=b.rotSpeed*dt*3;}
+ 
+  /* ----- render ----- */
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0B1233');bg.addColorStop(1,'#070B1F');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(const nb of nebulae){
+    const nx=W/2+(nb.x*900-cam.x*.3)*cam.zoom,ny=H/2+(nb.y*900-cam.y*.3)*cam.zoom;
+    const g=ctx.createRadialGradient(nx,ny,0,nx,ny,nb.r*cam.zoom);
+    g.addColorStop(0,`hsla(${nb.hue},70%,60%,${nb.a})`);g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(nx,ny,nb.r*cam.zoom,0,TAU);ctx.fill();}
+  for(const st of bgStars){
+    const sx=W/2+(st.x*1600-cam.x*st.z*.5)*cam.zoom*.6,sy=H/2+(st.y*1600-cam.y*st.z*.5)*cam.zoom*.6;
+    if(sx<-10||sx>W+10||sy<-10||sy>H+10)continue;
+    const tw=reduceMotion?1:.6+.4*Math.sin(t*2+st.p);
+    ctx.fillStyle=`rgba(230,236,255,${.35*st.z*tw+.15})`;
+    ctx.beginPath();ctx.arc(sx,sy,st.r,0,TAU);ctx.fill();}
+ 
+  ctx.save();
+  ctx.translate(W/2,H/2);ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
+ 
+  ctx.strokeStyle='rgba(142,124,255,.13)';ctx.lineWidth=1/cam.zoom;
+  for(const b of s.bodies){if(b.asteroid)continue;
+    ctx.beginPath();ctx.arc(0,0,b.orbit,0,TAU);ctx.stroke();}
+  for(const st of s.stations){ctx.strokeStyle='rgba(255,201,77,.1)';
+    ctx.beginPath();ctx.arc(0,0,st.orbit,0,TAU);ctx.stroke();}
+ 
+  // belts (behind planets)
+  for(const b of s.belts){
+    if(isSel(b)){
+      ctx.strokeStyle=inMulti(b)?'rgba(94,200,255,.7)':'rgba(255,255,255,.5)';
+      ctx.setLineDash([6,8]);ctx.lineWidth=2/cam.zoom;
+      ctx.beginPath();ctx.arc(0,0,b.orbit,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+    drawBelt(ctx,b,t);}
+ 
+  drawStar(ctx,s,t);
+  if(state.sel&&state.sel.t==='star'){
+    ctx.beginPath();ctx.arc(0,0,STARDEF[s.starType].r+46+Math.sin(t*4)*2,0,TAU);
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.setLineDash([6,7]);ctx.lineWidth=2/cam.zoom;ctx.stroke();ctx.setLineDash([]);}
+ 
+  for(const b of s.bodies){
+    const bx=Math.cos(b.angle)*b.orbit,by=Math.sin(b.angle)*b.orbit;
+    ctx.save();ctx.translate(bx,by);
+    if(isSel(b)){ctx.beginPath();ctx.arc(0,0,b.size*1.7+6+Math.sin(t*4)*2,0,TAU);
+      ctx.strokeStyle=inMulti(b)?'rgba(94,200,255,.85)':'rgba(255,255,255,.6)';ctx.setLineDash([6,7]);ctx.lineWidth=2/cam.zoom;ctx.stroke();ctx.setLineDash([]);}
+    if(b.terra>0&&!b.terraformed){
+      ctx.beginPath();ctx.arc(0,0,b.size*(1.2+((t*.6)%1)*.9),0,TAU);
+      ctx.strokeStyle=`rgba(155,229,100,${.5*(1-((t*.6)%1))})`;ctx.lineWidth=2;ctx.stroke();}
+    drawPlanetShape(ctx,b,b.size,t+b.wobble);
+    drawDomes(ctx,b,b.size,t);
+    if(b.dysonNode){
+      ctx.save();ctx.rotate(reduceMotion?0:t*.5);
+      ctx.strokeStyle='rgba(255,221,87,.9)';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(0,0,b.size+7,0,Math.PI*1.4);ctx.stroke();
+      for(let k=0;k<3;k++){const a=k/3*TAU;
+        ctx.fillStyle='#FFDD57';ctx.fillRect(Math.cos(a)*(b.size+7)-2.5,Math.sin(a)*(b.size+7)-2.5,5,5);}
+      ctx.restore();}
+    for(let i=0;i<b.miners;i++){
+      const a=t*1.6+i/Math.max(1,b.miners)*TAU+b.wobble;
+      const dd=b.size+10+((i%2)*6);
+      drawDrone(ctx,Math.cos(a)*dd,Math.sin(a)*dd,a+Math.PI/2,RES[b.type].color);}
+    if(b.custom||b.terraformed){ctx.font='600 10px Fredoka';ctx.fillStyle='rgba(243,239,255,.75)';
+      ctx.textAlign='center';ctx.fillText((b.custom?'★ ':'🌱 ')+b.name,0,-b.size-14);}
+    // moons
+    for(const mo of b.moons){
+      const mx=Math.cos(mo.angle)*mo.dist,my=Math.sin(mo.angle)*mo.dist;
+      ctx.save();ctx.translate(mx,my);
+      if(isSel(mo)){ctx.beginPath();ctx.arc(0,0,mo.size*1.9+4+Math.sin(t*4)*1.5,0,TAU);
+        ctx.strokeStyle=inMulti(mo)?'rgba(94,200,255,.9)':'rgba(255,255,255,.7)';
+        ctx.setLineDash([4,5]);ctx.lineWidth=1.6/cam.zoom;ctx.stroke();ctx.setLineDash([]);}
+      drawMoon(ctx,mo,t);
+      drawDomes(ctx,mo,mo.size,t);
+      for(let i=0;i<mo.miners;i++){
+        const a=t*2.2+i/Math.max(1,mo.miners)*TAU;
+        const dd=mo.size+6;
+        drawDrone(ctx,Math.cos(a)*dd,Math.sin(a)*dd,a+Math.PI/2,RES[mo.type].color);}
+      ctx.restore();}
+    ctx.restore();}
+ 
+  for(const st of s.stations){
+    const bx=Math.cos(st.angle)*st.orbit,by=Math.sin(st.angle)*st.orbit;
+    ctx.save();ctx.translate(bx,by);
+    if(state.sel&&state.sel.o===st){ctx.beginPath();ctx.arc(0,0,34+Math.sin(t*4)*2,0,TAU);
+      ctx.strokeStyle='rgba(255,255,255,.6)';ctx.setLineDash([6,7]);ctx.lineWidth=2/cam.zoom;ctx.stroke();ctx.setLineDash([]);}
+    drawStation(ctx,st,t);ctx.restore();}
+ 
+  for(const a of state.aliens)drawAlien(ctx,a,t);
+  for(const w of s.wormholes){
+    ctx.strokeStyle=`hsla(${w.hue},70%,60%,.12)`;ctx.lineWidth=1/cam.zoom;
+    ctx.beginPath();ctx.arc(0,0,w.orbit,0,TAU);ctx.stroke();
+    if(isSel(w)){const wx=Math.cos(w.angle)*w.orbit,wy=Math.sin(w.angle)*w.orbit;
+      ctx.beginPath();ctx.arc(wx,wy,30+Math.sin(t*4)*2,0,TAU);
+      ctx.strokeStyle='rgba(255,255,255,.6)';ctx.setLineDash([5,6]);ctx.lineWidth=2/cam.zoom;ctx.stroke();ctx.setLineDash([]);}
+    drawWormhole(ctx,w,t);}
+  for(const c of state.comets)drawComet(ctx,c);
+ 
+  state.sparks=state.sparks.filter(sp=>sp.life>0);
+  for(const sp of state.sparks){
+    sp.life-=dt;sp.d+=sp.v*dt;
+    const src=sp.b.isBelt?{x:Math.cos(sp.a)*sp.b.orbit,y:Math.sin(sp.a)*sp.b.orbit}
+      :{x:Math.cos(sp.b.angle)*sp.b.orbit,y:Math.sin(sp.b.angle)*sp.b.orbit};
+    ctx.fillStyle=RES[sp.b.type].color;ctx.globalAlpha=Math.max(0,sp.life);
+    ctx.beginPath();ctx.arc(src.x+Math.cos(sp.a)*sp.d,src.y+Math.sin(sp.a)*sp.d,2.4,0,TAU);ctx.fill();
+    ctx.globalAlpha=1;}
+  ctx.restore();
+ 
+  // jump / big-bang flash
+  if(state.flash>0){
+    state.flash-=dt*1.4;
+    const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
+    g.addColorStop(0,`rgba(255,255,255,${Math.min(.85,state.flash)})`);
+    g.addColorStop(1,'rgba(160,190,255,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+  requestAnimationFrame(frame);
+}
+ 
+makeGalaxy();
+updateForgeCost();
+
+/* ---------- Hop missions (Starhop-style guided path) ---------- */
+const allWorlds=()=>state.gal.systems.flatMap(s=>[...worldsOf(s),...s.belts]);
+const MISSIONS=[
+ {t:'Hire your first frog',d:'Click a planet, then press “Hire frog miner”. Frogs mine the planet’s resource for you.',g:()=>allWorlds().reduce((a,w)=>a+w.miners,0),n:1,r:{metal:40}},
+ {t:'Grow the crew',d:'Hire 6 frog miners in total. Rich planets (more ★) give more per frog.',g:()=>allWorlds().reduce((a,w)=>a+w.miners,0),n:6,r:{ice:40,crystal:25}},
+ {t:'Power up a planet',d:'Select a planet and press “Boost yield ×1.5”.',g:()=>allWorlds().some(w=>w.yieldMult>1)?1:0,n:1,r:{gas:40}},
+ {t:'Big discovery',d:'Open 🔬 Inventions and invent anything.',g:()=>Object.keys(state.tech).length,n:1,r:{crystal:60,metal:60}},
+ {t:'Frog factory',d:'Select a planet → “🏗 Build & plan surface” → place a Frog smelter. Make 20 plates.',g:()=>Math.floor(state.made.plates||0),n:20,r:{metal:120}},
+ {t:'Circuit city',d:'Place a Circuit lab (it needs crystal + plates). Make 10 circuits.',g:()=>Math.floor(state.made.circuits||0),n:10,r:{energy:60,crystal:40}},
+ {t:'Rocket fuel',d:'Place a Fuel brewery (gas + ice). Brew 20 fuel. Gas worlds are the green ones.',g:()=>Math.floor(state.made.fuel||0),n:20,r:{ice:80,gas:40}},
+ {t:'Home sweet dome',d:'Invent Colonization, then build a habitat dome. Grow 5 colonists.',g:()=>Math.floor(totalPop()),n:5,r:{biomass:40,metal:100}},
+ {t:'Hop to a new galaxy',d:'Gather fuel and circuits, then press “🐸 Hop to new galaxy”.',g:()=>state.galaxyN-1,n:1,r:{metal:200,crystal:100,fuel:20}},
+ {t:'Galaxy builder',d:'Free play! Forge systems, tear wormholes, build Dyson spheres… and one day, a Big Bang.',g:()=>state.universe-1,n:1,r:{}},
+];
+let mCollapsed=false;
+function checkMission(){
+  const i=Math.min(state.mission,MISSIONS.length-1),m=MISSIONS[i],v=Math.min(m.g(),m.n);
+  document.getElementById('mLabel').textContent=state.mission>=MISSIONS.length-1?'FREE PLAY':'MISSION '+(i+1)+' / '+(MISSIONS.length-1);
+  document.getElementById('mTitle').textContent=m.t;document.getElementById('mText').textContent=m.d;
+  document.getElementById('mBar').style.width=(v/m.n*100)+'%';document.getElementById('mProg').textContent=v+' / '+m.n;
+  if(state.mission<MISSIONS.length-1&&m.g()>=m.n){
+    for(const k in m.r)state.res[k]+=m.r[k];state.mission++;
+    blip(660,.1,'sine');blip(880,.12,'sine');blip(1100,.16,'sine');
+    toast('🎉 Mission complete: '+m.t+(Object.keys(m.r).length?' · reward '+fmtCost(m.r):''));updateHUD();saveGame();}
+}
+document.getElementById('missionToggle').onclick=()=>{mCollapsed=!mCollapsed;document.getElementById('mBody').style.display=mCollapsed?'none':'';document.getElementById('missionToggle').textContent=mCollapsed?'+':'–';};
+document.getElementById('speedBtn').onclick=()=>{state.speed=state.speed===1?2:state.speed===2?4:1;document.getElementById('speedBtn').textContent=state.speed+'×';toast('Game speed '+state.speed+'×');};
+
+/* ---------- save & load ---------- */
+function genBackdrop(){bgStars=Array.from({length:260},()=>({x:rnd(-1,1),y:rnd(-1,1),z:rnd(.2,1),r:rnd(.5,1.6),p:rnd(0,TAU)}));
+  nebulae=Array.from({length:5},()=>({x:rnd(-.8,.8),y:rnd(-.8,.8),r:rnd(240,520),hue:pick([255,205,335,165]),a:rnd(.05,.11)}));}
+function saveGame(){try{
+  const data={v:1,universe:state.universe,galaxyN:state.galaxyN,res:state.res,tech:state.tech,procLevel:state.procLevel,custom:state.custom,mission:state.mission,made:state.made,
+    gal:JSON.parse(JSON.stringify(state.gal,(k,v)=>k==='parent'?undefined:v))};
+  localStorage.setItem('interstellar-hop-save',JSON.stringify(data));}catch(e){}}
+function loadGame(){try{
+  const d=JSON.parse(localStorage.getItem('interstellar-hop-save')||'null');if(!d||d.v!==1)return false;
+  Object.assign(state,{universe:d.universe,galaxyN:d.galaxyN,res:Object.assign({metal:0,ice:0,crystal:0,gas:0,biomass:0,energy:0,plates:0,circuits:0,fuel:0},d.res),tech:d.tech||{},procLevel:d.procLevel||0,custom:d.custom||[],mission:d.mission||0,made:d.made||{},gal:d.gal});
+  for(const s of state.gal.systems)for(const b of s.bodies)for(const mo of b.moons)mo.parent=b;
+  state.aliens=[];state.sparks=[];state.comets=[];state.sel=null;state.multi=[];genBackdrop();updateHUD();updateGalaxyTag();return true;}catch(e){return false;}}
+const hasSave=(()=>{try{return !!localStorage.getItem('interstellar-hop-save');}catch(e){return false;}})();
+if(hasSave){document.getElementById('playBtn').textContent='▶ Continue your galaxy';document.getElementById('newGameBtn').style.display='block';}
+document.getElementById('newGameBtn').onclick=()=>{try{localStorage.removeItem('interstellar-hop-save');}catch(e){}
+  document.getElementById('playBtn').textContent='▶ Begin your galaxy';document.getElementById('newGameBtn').style.display='none';
+  window._freshStart=true;document.getElementById('playBtn').click();};
+ 
+/* ---------- storybook title screen ---------- */
+const tm=document.getElementById('titleMascot'),tmg=tm.getContext('2d');
+let tmT=0;
+function drawMascot(){
+  tmg.clearRect(0,0,150,150);tmg.save();tmg.translate(75,75);
+  const bob=reduceMotion?0:Math.sin(tmT*1.6)*4;tmg.translate(0,bob);
+  // orbiting moon
+  const ma=tmT*1.1;
+  tmg.fillStyle='#C9CFEF';
+  tmg.beginPath();tmg.arc(Math.cos(ma)*52,Math.sin(ma)*20,7,0,TAU);tmg.fill();
+  // planet body
+  tmg.beginPath();tmg.arc(0,0,42,0,TAU);tmg.fillStyle='#6FD6A0';tmg.fill();
+  tmg.save();tmg.beginPath();tmg.arc(0,0,42,0,TAU);tmg.clip();
+  tmg.fillStyle='#4FB985';tmg.beginPath();tmg.arc(18,16,34,0,TAU);tmg.fill();
+  tmg.fillStyle='#5AC8FF';tmg.beginPath();tmg.ellipse(-14,10,18,12,-.4,0,TAU);tmg.fill();
+  tmg.fillStyle='rgba(255,255,255,.5)';
+  for(let i=0;i<2;i++){const a=tmT*.4+i*3;tmg.beginPath();tmg.ellipse(Math.cos(a)*16,Math.sin(a)*16,12,5,a,0,TAU);tmg.fill();}
+  tmg.restore();
+  // cute face
+  const blink=(!reduceMotion&&Math.sin(tmT*1.1)>.93)?.15:1;
+  tmg.fillStyle='#173A2A';
+  tmg.beginPath();tmg.ellipse(-13,-4,4,4*blink,0,0,TAU);tmg.ellipse(13,-4,4,4*blink,0,0,TAU);tmg.fill();
+  if(blink>.5){tmg.fillStyle='rgba(255,255,255,.95)';
+    tmg.beginPath();tmg.arc(-11.5,-5.5,1.4,0,TAU);tmg.arc(14.5,-5.5,1.4,0,TAU);tmg.fill();}
+  tmg.fillStyle='rgba(255,150,150,.55)';
+  tmg.beginPath();tmg.arc(-18,4,4.5,0,TAU);tmg.arc(18,4,4.5,0,TAU);tmg.fill();
+  tmg.strokeStyle='#173A2A';tmg.lineWidth=2.5;tmg.lineCap='round';
+  tmg.beginPath();tmg.arc(0,2,8,.15*Math.PI,.85*Math.PI);tmg.stroke();
+  // little space frog sitting on top
+  const fh=reduceMotion?0:Math.abs(Math.sin(tmT*2.2))*6;
+  tmg.save();tmg.translate(0,-50-fh);
+  tmg.fillStyle='#5FD68B';tmg.beginPath();tmg.ellipse(0,0,13,10,0,0,TAU);tmg.fill();
+  tmg.fillStyle='#fff';tmg.beginPath();tmg.arc(-6,-8,5,0,TAU);tmg.arc(6,-8,5,0,TAU);tmg.fill();
+  tmg.fillStyle='#10241A';tmg.beginPath();tmg.arc(-6,-8,2.3,0,TAU);tmg.arc(6,-8,2.3,0,TAU);tmg.fill();
+  tmg.strokeStyle='#10241A';tmg.lineWidth=1.6;tmg.beginPath();tmg.arc(0,0,4,.2*Math.PI,.8*Math.PI);tmg.stroke();
+  tmg.strokeStyle='rgba(200,235,255,.7)';tmg.lineWidth=1.5;tmg.beginPath();tmg.arc(0,-3,15,Math.PI*1.05,Math.PI*1.95);tmg.stroke();
+  tmg.restore();
+  tmg.restore();
+}
+let titleAnim=setInterval(()=>{if(!reduceMotion){tmT+=.05;drawMascot();}},50);
+drawMascot();
+document.getElementById('playBtn').onclick=()=>{
+  if(hasSave&&!window._freshStart)loadGame();
+  const ts=document.getElementById('titleScreen');
+  ts.classList.add('gone');
+  clearInterval(titleAnim);
+  setTimeout(()=>ts.style.display='none',650);
+  try{AC=AC||new (window.AudioContext||webkitAudioContext)();}catch(e){}
+  blip(523,.12,'sine');blip(659,.12,'sine');blip(784,.16,'sine');
+  toast('Welcome! Tap a planet and hire your first frog miner 🐸');
+};
+ 
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
