@@ -107,3 +107,22 @@ function nearClouds(){const vis=GL.camB===0&&GL.camAlt<40000;if(!GL.nc){if(!vis)
   let sd=11;const RN=()=>(sd=(sd*16807)%2147483647)/2147483647;const mats=[0.95,0.88,0.8].map(v=>new THREE.SpriteMaterial({map:tex,color:new THREE.Color(v,v,v*1.02),transparent:true,opacity:0.8,depthWrite:false,fog:false}));
   for(let i=0;i<150;i++){const ang=RN()*6.283,dist=(0.006+RN()*0.11),alt=2500+RN()*3500,cu=Math.cos(ang)*dist,cv=Math.sin(ang)*dist,n=3+(RN()*4|0);for(let k=0;k<n;k++){const ou=cu+(RN()-0.5)*0.003,ov=cv+(RN()-0.5)*0.003;let d=[c[0]+e1[0]*ou+e2[0]*ov,c[1]+e1[1]*ou+e2[1]*ov,c[2]+e1[2]*ou+e2[2]*ov];const L=Math.hypot(...d);d=d.map(x=>x/L);const r=T.R+alt+(RN()-0.3)*400,sp=new THREE.Sprite(mats[k%3]);sp.position.set(d[0]*r,d[1]*r,d[2]*r);const sz=500+RN()*900;sp.scale.set(sz*1.6,sz,1);g.add(sp)}}
   GL.nc=g;GL.B[0].grp.add(g)}GL.nc.visible=vis}
+
+/* ---------- Terra's sea: is a spot open water, and a moving, wavy sea surface near you ---------- */
+function seaAtUnit(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]);return fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35<0.5}
+function isSea(b,dx,dy,dz,t){if(BODIES[b].kind!=='terra')return false;const r=Math.hypot(dx,dy,dz)||1,th=rotAng(b,t),c=Math.cos(th),s=Math.sin(th);return seaAtUnit((c*dx+s*dy)/r,dz/r,(-s*dx+c*dy)/r)}
+function waveH(x,y,z,tt){// a few rolling swells plus small ripples (metres)
+  return 0.7*Math.sin(x*9000+tt*0.8)+0.5*Math.sin(z*7600-tt*0.95+y*5000)+0.25*Math.sin((x+z)*16000+tt*1.7)}
+function seaTick(){if(!GL.ok)return;const show=GL.camB===0&&GL.camAlt<25000&&GL.patch&&GL.patch.b===0;if(!show){if(GL.sea)GL.sea.mesh.visible=false;return}
+  const T=BODIES[0],c=GL.patch.c,S=clamp(Math.max(GL.camAlt,600)*4,2400,30000)/T.R;let G=GL.sea;
+  if(!G||Math.acos(clamp(G.c[0]*c[0]+G.c[1]*c[1]+G.c[2]*c[2],-1,1))>G.s*0.3||S/G.s>1.6||S/G.s<0.6){
+    const N=120,up=Math.abs(c[1])<0.9?[0,1,0]:[1,0,0];let e1=[c[1]*up[2]-c[2]*up[1],c[2]*up[0]-c[0]*up[2],c[0]*up[1]-c[1]*up[0]],l=Math.hypot(...e1);e1=e1.map(v=>v/l);const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]];
+    const D=new Float32Array((N+1)*(N+1)*3),W=new Uint8Array((N+1)*(N+1)),I=[];let k=0;
+    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=(i/N*2-1)*S,v=(j/N*2-1)*S;let d=[c[0]+e1[0]*u+e2[0]*v,c[1]+e1[1]*u+e2[1]*v,c[2]+e1[2]*u+e2[2]*v];const L=Math.hypot(...d);d=d.map(x=>x/L);D[k*3]=d[0];D[k*3+1]=d[1];D[k*3+2]=d[2];W[k]=seaAtUnit(d[0],d[1],d[2])?1:0;k++}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b2=a+1,c2=a+N+1,d2=c2+1;if(W[a]||W[b2]||W[c2]||W[d2])I.push(a,c2,b2,b2,c2,d2)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(D.length),3));g.setIndex(I);
+    if(G){G.mesh.geometry.dispose();G.mesh.geometry=g}else{const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x174a78,roughness:0.45,metalness:0,side:THREE.DoubleSide}));m.receiveShadow=true;GL.B[0].grp.add(m);G=GL.sea={mesh:m}}
+    Object.assign(G,{c:c.slice(),s:S,D,W,N})}
+  G.mesh.visible=true;const P=G.mesh.geometry.attributes.position.array,tt=performance.now()/1000,R0=T.R;
+  for(let q=0;q<G.W.length;q++){const x=G.D[q*3],y=G.D[q*3+1],z=G.D[q*3+2],ii=q%(G.N+1),jj=(q/(G.N+1))|0,m=Math.max(Math.abs(ii/G.N*2-1),Math.abs(jj/G.N*2-1)),f=m<0.6?1:Math.max(0,1-(m-0.6)/0.4),r=G.W[q]?R0+0.15+waveH(x,y,z,tt)*f:R0-25;P[q*3]=x*r;P[q*3+1]=y*r;P[q*3+2]=z*r}
+  G.mesh.geometry.attributes.position.needsUpdate=true;G.mesh.geometry.computeVertexNormals()}
