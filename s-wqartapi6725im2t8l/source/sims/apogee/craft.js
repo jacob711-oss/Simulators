@@ -63,7 +63,8 @@ function jetFactor(den,mach){if(den<0.02)return 0;return clamp(den/1.2,0,1.2)**0
 /* ---------- wings make lift; tails keep the nose pointing forward ---------- */
 function liftForces(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||den<=0||vs<1)return null;const va=Math.atan2(vry,vrx),aoa=Math.atan2(Math.sin(r.a-va),Math.cos(r.a-va)),q=0.5*den*vs*vs,nx=-Math.sin(va),ny=Math.cos(va),d=[Math.cos(r.a),Math.sin(r.a)];
   const cm=craftMass(r.parts,r.fuel,r.side,r.sfuel),stall=0.3;let Lx=0,Ly=0,Dm=0,tau=0,damp=0,area=0;
-  for(const s of S0){const a=Math.abs(aoa)<=stall?aoa:Math.sign(aoa)*stall*Math.max(0.25,1-(Math.abs(aoa)-stall)*1.6);const cl=5.2*a,L=q*s.A*cl/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Dm+=q*s.A*(0.012+0.05*cl*cl)/1000;
+  for(const s of S0){// wings are set at a small angle (like real planes), so they lift even with the nose level and the plane glides
+    const ai=aoa+(s.tail?-0.07:0.025),a=Math.abs(ai)<=stall?ai:Math.sign(ai)*stall*Math.max(0.25,1-(Math.abs(ai)-stall)*1.6);const cl=5.2*a,L=q*s.A*cl/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Dm+=q*s.A*(0.012+0.05*cl*cl)/1000;
     // turning effect of this surface about the centre of mass (2D cross product of arm×force)
     tau+=arm*(d[0]*L*ny-d[1]*L*nx);damp+=q*s.A*5.2*arm*arm/Math.max(vs,1)/1000;area+=s.A}
   const I=Math.max(1,cm.m*(cm.lay.L*cm.lay.L/12+4));return{area,ax:Lx/m,ay:Ly/m,drag:Dm/m,alpha:(tau)/I,damp:damp/I,aoa,stalled:Math.abs(aoa)>stall,ctrl:q*area*0.35/1000/I*Math.max(2,cm.lay.L*0.35)}}

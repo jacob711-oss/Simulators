@@ -521,7 +521,7 @@ function stepRocket(r,dt){if(r.dead)return;if(r.z==null){r.z=0;r.vz=0}if(r.el==n
   let cmd=r.blackout?0:DRAG.rot,cmdE=r.blackout?0:(DRAG.tilt||0);if(AP.mode)cmd=apSteer(r)??cmd;const trq=r.parts.reduce((s,p)=>s+(PT[p].trq||0),0)+(r.lit?0.06*PT_thrust(r):0),aC=trq/Math.max(1,m)*0.5;
   let tgt=null,tgtE=null;if(!cmd&&!cmdE&&r.sas){const sp=Math.hypot(q.vx,q.vy,q.vz),sh=Math.hypot(q.vx,q.vy,q.vz||0);if(r.sas==='hold'){tgt=r.sasA;tgtE=r.sasE||0}else if(r.sas==='pro'&&sp>1){tgt=Math.atan2(q.vy,q.vx);tgtE=Math.atan2(q.vz,sh)}else if(r.sas==='retro'&&sp>1){tgt=Math.atan2(-q.vy,-q.vx);tgtE=Math.atan2(-q.vz,sh)}else if(r.sas==='up'){tgt=Math.atan2(uy,ux);tgtE=Math.asin(clamp(uz,-1,1))}else if(r.sas==='down'){tgt=Math.atan2(-uy,-ux);tgtE=Math.asin(clamp(-uz,-1,1))}else if((r.sas==='tgt'||r.sas==='atgt')&&G.target!=null){const tp=bodyPos(G.target,t),sg=r.sas==='tgt'?1:-1,ex=(tp[0]-r.x)*sg,ey=(tp[1]-r.y)*sg,ez=-(r.z||0)*sg;tgt=Math.atan2(ey,ex);tgtE=Math.atan2(ez,Math.hypot(ex,ey))}
     else if(r.sas==='nrm'||r.sas==='anti'){const o=orbitOf(r,t),hm=Math.hypot(o.hv[0],o.hv[1],o.hv[2])||1,sg=r.sas==='nrm'?1:-1,nx=o.hv[0]/hm*sg,ny=o.hv[1]/hm*sg,nz=o.hv[2]/hm*sg;tgtE=Math.asin(clamp(nz,-1,1));tgt=Math.hypot(nx,ny)>1e-3?Math.atan2(ny,nx):r.a}
-    if(AP.mode&&AP.tgt!=null){tgt=AP.tgt;tgtE=AP.tgtE!=null?AP.tgtE:0}if(r.chute===2&&(!AP.mode||AP.mode==='home')){tgt=Math.atan2(uy,ux);tgtE=Math.asin(clamp(uz,-1,1))}
+    if(AP.mode&&AP.tgt!=null){tgt=AP.tgt;tgtE=AP.tgtE!=null?AP.tgtE:0}if(r.chute===2&&(!AP.mode||AP.mode==='home')&&Math.hypot(q.vx-airVel(q.b,q.dx,q.dy)[0],q.vy-airVel(q.b,q.dx,q.dy)[1],q.vz)<220){tgt=Math.atan2(uy,ux);tgtE=Math.asin(clamp(uz,-1,1))}
     if(tgt!=null){let d=tgt-r.a;d=Math.atan2(Math.sin(d),Math.cos(d));const want=clamp(d*2.2,-1.2,1.2);cmd=clamp((want-r.om)*4,-1,1)}if(tgtE!=null){const want=clamp((tgtE-r.el)*2.2,-1.2,1.2);cmdE=clamp((want-r.oe)*4,-1,1)}}
   else{if(cmd)r.sasA=r.a;if(cmdE)r.sasE=r.el}
   let aero=0,aeroE=0;const den=rho(q.b,alt),av=airVel(q.b,q.dx,q.dy),wd=r.landed<0?windAt(q.b,alt,t):[0,0,0],tx0=-uy,ty0=ux,vrx=q.vx-av[0]-tx0*wd[0]-ux*wd[1],vry=q.vy-av[1]-ty0*wd[0]-uy*wd[1],vrz=q.vz-wd[2],vs=Math.hypot(vrx,vry,vrz),vsh=Math.hypot(vrx,vry);r.mach=den>0?vs/soundSpeed(alt):0;r.q=0.5*den*vs*vs;r.maxQ=Math.max(r.maxQ||0,r.q);
@@ -535,9 +535,10 @@ function stepRocket(r,dt){if(r.dead)return;if(r.z==null){r.z=0;r.vz=0}if(r.el==n
   if(LF&&vs>0.5){ax+=LF.ax-vrx/vs*LF.drag;ay+=LF.ay-vry/vs*LF.drag;az+=-vrz/vs*LF.drag;
     // wings also push sideways when the nose is turned out of the plane: that is how a plane turns
     const vz2=vrz/vs,sx=-vrx/vs*vz2,sy=-vry/vs*vz2,sz=1-vz2*vz2,sl=Math.hypot(sx,sy,sz)||1,side=r.q*(LF.area||0)*3.5*clamp(-ae,-0.3,0.3)/1000/m;ax+=sx/sl*side;ay+=sy/sl*side;az+=sz/sl*side}
-  if(den>0&&vs>0.1){const top=PT[r.parts[0]].k,cd=r.chute===2?0:(['pod','cone','chute'].includes(top)?0.35:0.8),A=Math.PI*(rocketW(r.parts)/2)**2,cda=cd*A+(r.chute===2?chuteArea(q.b):0),Fd=0.5*den*vs*vs*cda*machCd(r.mach)/1000;ax-=vrx/vs*Fd/m;ay-=vry/vs*Fd/m;az-=vrz/vs*Fd/m;dragA=Fd/m;
+  if(den>0&&vs>0.1){const top=PT[r.parts[0]].k,cd=r.chute===2?0:(['pod','cone','chute'].includes(top)?0.35:0.8),A=Math.PI*(rocketW(r.parts)/2)**2,cda=cd*A+(r.chute===2?chuteArea(q.b):0),Fd0=0.5*den*vs*vs*cda*machCd(r.mach)/1000,Fd=Math.min(Fd0,0.5*vs*m/Math.max(dt,1e-6));// drag can never more than halve the speed in one step (keeps big time-warp steps stable)
+    ax-=vrx/vs*Fd/m;ay-=vry/vs*Fd/m;az-=vrz/vs*Fd/m;dragA=Fd/m;
     const heat=den*vs*vs*vs*2.6e-10*(((vrx*dx+vry*dy+vrz*dz)/vs<-0.7?(has(r,'shield')?0.08:0.3):1));r.heat=Math.max(0,r.heat+(heat-0.06)*dt);if(r.heat>1){boom(r,(q.vx*ux+q.vy*uy+q.vz*uz)>0?'overheated: it flew too fast through thick air (throttle down low down)':'burned up coming back into the air');return}}else r.heat=Math.max(0,r.heat-0.08*dt);
-  if(r.chute===1&&G.autoChute&&den>0&&alt<Math.max(5000,(B0.atm||0)*0.25)&&0.5*den*vs*vs<40000&&q.vx*ux+q.vy*uy+q.vz*uz<0)openChute(r);
+  if(r.chute===1&&G.autoChute&&den>0&&alt<Math.max(5000,(B0.atm||0)*0.25)&&0.5*den*vs*vs<20000&&q.vx*ux+q.vy*uy+q.vz*uz<0)openChute(r);
   if(r.chute===2&&0.5*den*vs*vs>60000){r.chute=-1;callout('The parachute ripped!',r.x,r.y,'#ffb347')}
   if(r.landed>=0){const bp=bodyPos(r.landed,t+dt),bv=bodyVel(r.landed,t+dt);const up=Math.atan2(uy,ux),upE=Math.asin(clamp(uz,-1,1));const lift=F/m;const gl=B0.mu/(rr*rr);if(F>0&&lift<=gl*1.001&&!r.heavyWarn){r.heavyWarn=1;toast(`Too heavy to lift off: the engines push only ${(lift/gl).toFixed(2)}× the rocket's weight. Use fewer or smaller tanks, or a stronger engine (Lifter, Thunder or boosters).`,9000)}if(lift<=gl*1.001||dx*ux+dy*uy+dz*uz<0.2){if(BODIES[r.landed].rot){const w=BODIES[r.landed].rot,c=Math.cos(w*dt),s=Math.sin(w*dt),lx=r.lx*c-r.ly*s;r.ly=r.lx*s+r.ly*c;r.lx=lx}const sv=airVel(r.landed,r.lx,r.ly);r.x=bp[0]+r.lx;r.y=bp[1]+r.ly;r.z=r.lz||0;r.vx=bv[0]+sv[0];r.vy=bv[1]+sv[1];r.vz=0;r.a=lerp(r.a,up,Math.min(1,dt*2));r.el=lerp(r.el,upE,Math.min(1,dt*2));r.om=0;r.oe=0;return}
     r.landed=-1;callout('Lift-off!',r.x,r.y,'#9fd0ff');ev('liftoff');chEv('liftoff',{b:q.b})}
@@ -547,7 +548,7 @@ function stepRocket(r,dt){if(r.dead)return;if(r.z==null){r.z=0;r.vz=0}if(r.el==n
   // the ground (mountains and craters included, anywhere on the world, in all three directions)
   const q2=rel(r,t+dt),rr2=Math.hypot(q2.dx,q2.dy,q2.dz),half=rocketLen(r.parts)/2,gH=groundH3(q2.b,q2.dx,q2.dy,q2.dz,t+dt),cosNU=(dx*q2.dx+dy*q2.dy+dz*q2.dz)/rr2,bottom=rr2-BODIES[q2.b].R-gH-Math.max(0,half*cosNU);
   if(bottom<=0&&BODIES[q2.b].kind==='star')return boom(r,'flew into Aster and melted');if(bottom<=0&&BODIES[q2.b].kind==='gas')return boom(r,'sank into the crushing clouds of Goliath');if(bottom<=0){const sv2=airVel(q2.b,q2.dx,q2.dy),gvx=q2.vx-sv2[0],gvy=q2.vy-sv2[1],gvz=q2.vz,vdown=(gvx*q2.dx+gvy*q2.dy+gvz*q2.dz)/rr2,vside=Math.sqrt(Math.max(0,gvx*gvx+gvy*gvy+gvz*gvz-vdown*vdown)),vimp=Math.hypot(vdown,vside*0.5),tilt=Math.acos(clamp(cosNU,-1,1)),safe=G.crashV+(has(r,'legs')?6:0);
-    if(vimp>safe)return boom(r,`hit ${BODIES[q2.b].nm} at ${Math.round(vimp)} m/s`);if(tilt>0.7&&vimp>2)return boom(r,'tipped over on landing');{const sl=groundSlope(q2.b,q2.dx,q2.dy,q2.dz,t+dt);if(sl>(has(r,'legs')?0.75:0.5))return boom(r,'tipped over: the ground there is too steep to land on');}
+    if(vimp>safe)return boom(r,`hit ${BODIES[q2.b].nm} at ${Math.round(vimp)} m/s`);if(tilt>0.7&&vimp>2)return boom(r,'tipped over on landing');if(r.chute!==2){const sl=groundSlope(q2.b,q2.dx,q2.dy,q2.dz,t+dt);if(sl>(has(r,'legs')?0.75:0.5))return boom(r,'tipped over: the ground there is too steep to land on');}
     r.landed=q2.b;const bp=bodyPos(q2.b,t+dt);const k=(BODIES[q2.b].R+gH+half)/rr2;r.lx=q2.dx*k;r.ly=q2.dy*k;r.lz=q2.dz*k;r.x=bp[0]+r.lx;r.y=bp[1]+r.ly;r.z=r.lz;r.vz=0;r.om=0;r.oe=0;r.thr=0;const wasFlight=r.maxAlt>200;
     if(wasFlight){const nm=BODIES[q2.b].nm;callout(`Landed on ${nm}!`,r.x,r.y,'#8fe39a');toast(`Touchdown on ${nm} at ${vimp.toFixed(1)} m/s. ${r.crew.length?'The crew are safe!':''}`,6000);ev('land'+q2.b);if(r.maxAlt>BODIES[0].atm&&q2.b===0)ev('returned');if(mv('land1')&&q2.b===0)ev('moonReturn');chEv('land',{b:q2.b,v:vimp});if(AP.mode==='home'||AP.mode==='land')apOff('Landed safely')}}
   r.maxAlt=Math.max(r.maxAlt,alt);if(q.b===1&&!mv('soi1')){ev('soi1');toast('You are in Luna’s pull now: its gravity takes over',5000);chEv('soi',{})}}
@@ -685,7 +686,8 @@ function jetFactor(den,mach){if(den<0.02)return 0;return clamp(den/1.2,0,1.2)**0
 /* ---------- wings make lift; tails keep the nose pointing forward ---------- */
 function liftForces(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||den<=0||vs<1)return null;const va=Math.atan2(vry,vrx),aoa=Math.atan2(Math.sin(r.a-va),Math.cos(r.a-va)),q=0.5*den*vs*vs,nx=-Math.sin(va),ny=Math.cos(va),d=[Math.cos(r.a),Math.sin(r.a)];
   const cm=craftMass(r.parts,r.fuel,r.side,r.sfuel),stall=0.3;let Lx=0,Ly=0,Dm=0,tau=0,damp=0,area=0;
-  for(const s of S0){const a=Math.abs(aoa)<=stall?aoa:Math.sign(aoa)*stall*Math.max(0.25,1-(Math.abs(aoa)-stall)*1.6);const cl=5.2*a,L=q*s.A*cl/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Dm+=q*s.A*(0.012+0.05*cl*cl)/1000;
+  for(const s of S0){// wings are set at a small angle (like real planes), so they lift even with the nose level and the plane glides
+    const ai=aoa+(s.tail?-0.07:0.025),a=Math.abs(ai)<=stall?ai:Math.sign(ai)*stall*Math.max(0.25,1-(Math.abs(ai)-stall)*1.6);const cl=5.2*a,L=q*s.A*cl/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Dm+=q*s.A*(0.012+0.05*cl*cl)/1000;
     // turning effect of this surface about the centre of mass (2D cross product of arm×force)
     tau+=arm*(d[0]*L*ny-d[1]*L*nx);damp+=q*s.A*5.2*arm*arm/Math.max(vs,1)/1000;area+=s.A}
   const I=Math.max(1,cm.m*(cm.lay.L*cm.lay.L/12+4));return{area,ax:Lx/m,ay:Ly/m,drag:Dm/m,alpha:(tau)/I,damp:damp/I,aoa,stalled:Math.abs(aoa)>stall,ctrl:q*area*0.35/1000/I*Math.max(2,cm.lay.L*0.35)}}
@@ -744,7 +746,6 @@ function initEditor(){const cv=$('edit');if(!cv)return;const pos=e=>{const r=cv.
 }
 function edStackChanged(kind,i,j){// keep side parts on the right host when the stack changes
   if(kind==='insert'){for(const s of DSIDE)if(s.host>=i)s.host++}else if(kind==='remove'){DSIDE=DSIDE.filter(s=>s.host!==i);for(const s of DSIDE)if(s.host>i)s.host--}else if(kind==='swap'){for(const s of DSIDE){if(s.host===i)s.host=j;else if(s.host===j)s.host=i}}SIDESEL=-1}
-
 /* ================= Apogee: drawing space, worlds, rockets and paths ================= */
 const STARS=Array.from({length:260},()=>[Math.random(),Math.random(),Math.random()*0.8+0.2,Math.random()<0.1?1.6:1]);
 const LAND=Array.from({length:14},(_,i)=>{const a=i/14*Math.PI*2+Math.sin(i*7.3)*0.2;return[a,0.12+0.1*Math.abs(Math.sin(i*3.1))]});
@@ -932,7 +933,8 @@ const MATS={};function mat(k){if(MATS[k])return MATS[k];const S0={white:{color:0
   dark:{color:0x3a3d45,roughness:0.5,metalness:0.7},bell:{color:0x5a5e68,roughness:0.35,metalness:0.85,side:THREE.DoubleSide},orange:{color:0xe07a32,roughness:0.6},brown:{color:0x5b3e2a,roughness:0.9},gold:{color:0xd4a64a,roughness:0.3,metalness:0.9},red:{color:0xc94a3f,roughness:0.5,metalness:0.2},glass:{color:0x1f3550,roughness:0.1,metalness:0.6},
   dec:{map:stripeTex((x,s)=>{x.fillStyle='#2f3138';x.fillRect(0,0,s,s);x.fillStyle='#e8c447';for(let i=-s;i<s*2;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i+20,0);x.lineTo(i+20-s,s);x.lineTo(i-s,s);x.fill()}}),roughness:0.6},srb:{map:stripeTex((x,s)=>{x.fillStyle='#f2f2f2';x.fillRect(0,0,s,s);x.fillStyle='#d9534f';x.fillRect(0,s*0.1,s,s*0.07);x.fillRect(0,s*0.8,s,s*0.07)}),roughness:0.5}}[k];
   if(S0.map)S0.map.encoding=THREE.sRGBEncoding;MATS[k]=new THREE.MeshStandardMaterial(Object.assign(GL.env?{envMap:GL.env,envMapIntensity:0.55}:{},S0));return MATS[k]}
-function lathe(pts,m,seg){return new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||40),m)}
+// round parts (capsules, cones, nozzles) are drawn from both sides, so they never look see-through from any angle
+function lathe(pts,m,seg){if(m&&m.side!==THREE.DoubleSide){m.__ds=m.__ds||Object.assign(m.clone(),{side:THREE.DoubleSide});m=m.__ds}return new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||40),m)}
 function buildRocket3D(parts,side){const g=new THREE.Group(),L=rocketLen(parts);let y=L/2;const tops=[];
   parts.forEach((p,i)=>{const P=PT[p];const h=P.h,w=P.w||2.4,r=w/2,top=y,bot=y-h;tops.push([top,bot,r]);if(!h){return}let m;
     if(P.k==='pod'){m=lathe([[0.001,top],[r*0.34,top],[r*0.42,top-h*0.12],[r*0.98,bot+h*0.06],[r,bot]],mat('white'));const win=new THREE.Mesh(new THREE.CylinderGeometry(r*0.18,r*0.18,0.1,20),mat('glass'));win.rotation.z=Math.PI/2;win.position.set(r*0.72,bot+h*0.55,0);win.rotation.y=0;g.add(win)}
@@ -1057,7 +1059,6 @@ function gl3Render(){if(!GL.ok)return false;const t=S.t,r=GL.r;if(r.domElement.w
   const showLines=GL.dist>2000||GL.mode==='map';GL.path.visible=showLines&&PRED.length>1;GL.plan.visible=showLines&&PLANP.length>1;
   r.render(GL.scene,cam);return true}
 function gl3Project(x,y,z){const v=V3(x-GL.focus[0],z||0,y-GL.focus[1]).project(GL.cam);if(v.z>1)return null;return[(v.x+1)/2*W,(1-v.y)/2*H]}
-
 /* ================= Apogee: mountains, hills and craters, and the sounds of flight ================= */
 // One height formula is shared by the physics (where the ground really is) and the 3D view (what you see).
 const TER={moon:3200,cinder:4000,veil:2500,rust:5200,rock:700,frost:2400,ember:3000,rime:1800};
@@ -1205,7 +1206,7 @@ if(tAp<need/Math.max(acc,0.5)/2+3)AP.ph='circ'}}
   else if(AP.mode==='home'){if(AP.ph===''){AP.ph=o.alt>B0.atm?'deorbit':'drop'}
     if(AP.ph==='deorbit'){AP.tgt=pro+Math.PI;AP.tgtE=-proE;const ok=noseDot(R,AP.tgt,AP.tgtE)>0.97;R.thr=ok?1:0;if(engOut(R)&&sections(R.parts).length>1){stage(R)}if(o.pe<25000){R.thr=0;AP.ph='drop';AP.t=0}}
     else if(AP.ph==='drop'){AP.tgt=pro+Math.PI;AP.tgtE=-proE;R.thr=0;if(sections(R.parts).length>1&&AP.t>1.2){AP.t=0;stage(R)}else if(sections(R.parts).length<=1){AP.ph='fall';if(has(R,'chute')&&R.chute<2)R.chute=1}}
-    else if(AP.ph==='fall'){AP.tgt=R.chute===2?ua:pro+Math.PI;AP.tgtE=R.chute===2?uaE:-proE;R.thr=0}}
+    else if(AP.ph==='fall'){const slow=R.chute===2&&o.spd<220;AP.tgt=slow?ua:pro+Math.PI;AP.tgtE=slow?uaE:-proE;R.thr=0}}
   else if(AP.mode==='land'){const B0=BODIES[q.b],sv=airVel(q.b,q.dx,q.dy),vx=q.vx-sv[0],vy=q.vy-sv[1],vz=q.vz,vs=Math.hypot(vx,vy,vz),g=B0.mu/(o.r*o.r),amax=Math.max(0.1,acc-g),alt=o.alt-groundH3(q.b,q.dx,q.dy,q.dz,t),stop=vs*vs/(2*amax);if(R.landed>=0)return apOff('Landed!');
     if(!R.lit)stage(R);if(engOut(R)&&sections(R.parts).length>1)stage(R);
     if(o.pe>-B0.R*0.15&&alt>(B0.atm||0)+5000&&!AP.falling){[AP.tgt,AP.tgtE]=dirAE(-q.vx,-q.vy,-q.vz);R.thr=noseDot(R,AP.tgt,AP.tgtE)>0.95?1:0;return}AP.falling=true;
@@ -1217,7 +1218,7 @@ if(tAp<need/Math.max(acc,0.5)/2+3)AP.ph='circ'}}
         const ea=(ha-va)*0.6,ec=(hc-vcc)*0.6,eu=(vdn-vu)*1.2+g,T=[F.e1[0]*ea+F.e2[0]*ec+F.u[0]*eu,F.e1[1]*ea+F.e2[1]*ec+F.u[1]*eu,F.e1[2]*ea+F.e2[2]*ec+F.u[2]*eu];[AP.tgt,AP.tgtE]=dirAE(...T);R.thr=noseDot(R,AP.tgt,AP.tgtE)>0.85?clamp(Math.hypot(...T)/Math.max(acc,0.1),0,1):clamp(g/Math.max(acc,0.1),0,1);return}}
     const vd=Math.max(1.6,Math.sqrt(2*amax*0.5*Math.max(alt-2,0)));const thr=clamp((g+(vd>1.7?amax*0.5:0)+(vs-vd)*3)/Math.max(acc,0.1),0,1);R.thr=noseDot(R,AP.tgt,AP.tgtE)>0.8||vs<4?thr:0}
   else if(AP.mode==='burn'){const nd=AP.node;if(!nd)return apOff('');const tot=Math.hypot(nd.dv,nd.dvn||0),sp=Math.hypot(q.vx,q.vy,q.vz)||1,hv=o.hv||[0,0,1],hm=Math.hypot(...hv)||1,bx=q.vx/sp*nd.dv+hv[0]/hm*(nd.dvn||0),by=q.vy/sp*nd.dv+hv[1]/hm*(nd.dvn||0),bz=q.vz/sp*nd.dv+hv[2]/hm*(nd.dvn||0),[dir,dirE]=dirAE(bx,by,bz),bt=tot/Math.max(acc,0.05);AP.tgt=dir;AP.tgtE=dirE;
-    if(t<nd.t-bt/2){R.thr=0;const rem=nd.t-bt/2-t,want=rem>3e5?6:rem>3e4?5:rem>3000?4:rem>300?3:rem>60?2:rem>10?1:0;const ok=orbitOf(R,t).alt>(BODIES[o.b].atm||0);if(ok&&S.speedI!==want)setSpeed(want)}else{if(!R.lit)stage(R);if(engOut(R)&&sections(R.parts).length>1)stage(R);R.thr=noseDot(R,dir,dirE)>0.95?1:0;AP.done+=(R.thrAcc||0)*dt;if(AP.done>=tot){R.thr=0;PLAN.dv=0;PLAN.dvn=0;apOff('Burn complete. Check your new path!')}}}}
+    if(t<nd.t-bt/2){R.thr=0;const rem=nd.t-bt/2-t,want=rem>3e5?6:rem>3e4?5:rem>3000?4:rem>300?3:rem>60?2:rem>10?1:0;const ok=orbitOf(R,t).alt>(BODIES[o.b].atm||0);if(ok&&S.speedI<want)setSpeed(want)}else{if(!R.lit)stage(R);if(engOut(R)&&sections(R.parts).length>1)stage(R);R.thr=noseDot(R,dir,dirE)>0.95?1:0;AP.done+=(R.thrAcc||0)*dt;if(AP.done>=tot){R.thr=0;PLAN.dv=0;PLAN.dvn=0;apOff('Burn complete. Check your new path!')}}}}
 /* ---------- the burn planner ---------- */
 function propStep(st){const b=domBody(st.x,st.y,st.t,st.z||0);railStep(st,railDt(st,st.k||0.03));return b}
 function simpleOrbit(st){const b=domBody(st.x,st.y,st.t,st.z||0),bp=bodyPos(b,st.t),bv=bodyVel(b,st.t),o=orbitFrom(b,st.x-bp[0],st.y-bp[1],st.vx-bv[0],st.vy-bv[1],st.z,st.vz),B0=BODIES[b];if(o.e>=1)return false;const far=o.ap+B0.R;if(o.pe<(B0.atm||0)+1000)return false;if(B0.parent>=0&&far>B0.soi*0.9)return false;for(const k of KIDS[b])if(far>BODIES[k].orbit-BODIES[k].soi*1.2)return false;return true}
@@ -1279,9 +1280,12 @@ const SIM={id:'apogee',name:'Apogee',defTool:'select',world:{w:WS,h:WS,wrapX:fal
   speeds:[['1×',1],['5×',5],['50×',50],['500×',500],['5k×',5000],['50k×',50000],['200k×',200000],['2M×',2e6],['20M×',2e7],['∞',Infinity]],fmtRate:v=>v===Infinity?'∞ time: as fast as your computer can':(v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e4?Math.round(v/1e3)+'k':String(Math.round(v)))+'× time',
   dateTxt:()=>MODE==='build'?(CAR.mode==='career'?`£${Math.floor(CAR.funds).toLocaleString()} · ${Math.floor(CAR.sci)} science`:'Sandbox'):`T+ ${fmtT(S.t)}`,
   dateSub:()=>{if(MODE==='build')return`Building · ${designCost(DESIGN).toLocaleString()} · Δv ${fmtN(stats(DESIGN).reduce((s,x)=>s+x.dv,0))} m/s`;if(!R)return'';if(R.dead)return'Crashed: '+R.dead;const o=orbitOf(R,S.t);return`${BODIES[o.b].nm} · ${fmtKm(o.alt)} · ${fmtN(o.spd)} m/s${AP.mode?' · autopilot':''}`},
-  stepSize:()=>{if(!R||R.dead)return 0.05;if(R.onWheels||(R.side&&R.side.some(s=>sideP(s).k==='wing')&&orbitOf(R,S.t).alt<(BODIES[orbitOf(R,S.t).b].atm||0)))return 0.02;if(R.landed>=0&&!R.lit)return 0.5;const o=orbitOf(R,S.t);if((R.lit&&R.thr>0)||o.alt<(BODIES[o.b].atm||0)+2000||o.alt<8000||(AP.mode&&R.thr>0)||(AP.mode==='land'))return 0.02;const st={x:R.x,y:R.y,z:R.z||0,vx:R.vx,vy:R.vy,vz:R.vz||0,t:S.t},rd=railDt(st,0.01);
+  stepSize:sp=>{if(!R||R.dead)return 0.05;
+    // time warp works anywhere: at high warp, take bigger steps while well clear of the ground (small precise ones near it)
+        const fine=()=>{if(!sp||sp<=5)return 0.02;let ra=1e9;try{ra=radarAlt(R)}catch(e){}return ra<300?0.02:Math.min(ra<2000?0.06:0.2,0.02*sp/20)};
+    if(R.onWheels||(R.side&&R.side.some(s=>sideP(s).k==='wing')&&orbitOf(R,S.t).alt<(BODIES[orbitOf(R,S.t).b].atm||0)))return R.onWheels?0.02:fine();if(R.landed>=0&&!R.lit)return sp>5?Math.min(30,Math.max(0.5,sp*0.01)):0.5;const o=orbitOf(R,S.t);if((R.lit&&R.thr>0)||o.alt<(BODIES[o.b].atm||0)+2000||o.alt<8000||(AP.mode&&R.thr>0)||(AP.mode==='land'))return fine();const st={x:R.x,y:R.y,z:R.z||0,vx:R.vx,vy:R.vy,vz:R.vz||0,t:S.t},rd=railDt(st,0.01);
     // a safe, closed orbit that can't meet anything: the orbit maths is exact, so take big steps (that is what makes very fast warp possible)
-    let big=(!(R.lit&&R.thr>0)&&o.e<1&&(!AP.mode||AP.mode==='burn')&&simpleOrbit(st))?Math.max(rd,Math.min(o.period/12,4e5)):rd;
+    let big=(!(R.lit&&R.thr>0)&&o.e<1&&(!AP.mode||AP.mode==='burn')&&!(typeof FP!=='undefined'&&FP.on)&&!(PINFO&&PINFO.enc)&&simpleOrbit(st))?Math.max(rd,Math.min(o.period/12,4e5)):rd;
     // never jump past a planned burn
     if(AP.mode==='burn'&&AP.node){const rem=AP.node.t-S.t-Math.hypot(AP.node.dv,AP.node.dvn||0)/Math.max(0.05,PT_thrust(R)/rMass(R))/2;big=Math.min(big,Math.max(rd>0.05?Math.min(rd,1):0.05,rem*0.5))}return big},
   tools:[['',[['select','👆','Look','Drag to look around. Scroll or pinch to zoom.'],['fly','🚀','Fly','Keys: A/D steer, W/S throttle, Z full, X cut, Space stage, T stability, C parachute, M map (, and . switch world), F follow.']]]],
@@ -1443,7 +1447,7 @@ function fpStatus(){const s=FP.steps[FP.i];if(!s)return'';return`Step ${FP.i+1} 
 /* ---------- flying the plan ---------- */
 function fpStart(){if(!FP.steps.length)return toast('Add some steps first');if(!R||R.dead){if(MODE==='build'){launch();if(!R)return}else return toast('Launch a rocket first')}FP.on=true;FP.i=0;FP.ph='';ev('fpstart');chEv('fpstart',{n:FP.steps.length});toast('Flying your plan. Press Stop the plan to take over at any time.',5000);fpRender()}
 function fpStop(msg){FP.on=false;FP.ph='';if(AP.mode)apOff('');if(msg)toast(msg,5000);fpRender()}
-function fpNext(){FP.i++;FP.ph='';FP.corr=false;if(FP.i>=FP.steps.length){FP.on=false;ev('fpdone');chEv('fpdone',{n:FP.steps.length});toast('Flight plan complete!',6000);setSpeed(1)}fpRender()}
+function fpNext(){FP.i++;FP.ph='';FP.corr=false;if(FP.i>=FP.steps.length){FP.on=false;ev('fpdone');chEv('fpdone',{n:FP.steps.length});toast('Flight plan complete!',6000)}fpRender()}
 const fpOrbiting=()=>{const o=orbitOf(R,S.t),B=BODIES[o.b];return R.landed<0&&o.e<1&&o.pe>(B.atm||0)+2000};
 function fpSearch(tg){window.XFERNONE=false;G.target=tg;const ts=$('tgtSel');if(ts)ts.value=tg;FP.prev=PLAN;FP.t0=performance.now();findTransfer();FP.ph='search'}
 // on the way to a moon: a small correction burn now so the pass is a safe height above it
@@ -1452,15 +1456,15 @@ function fpMoonFix(tg){const b=rel(R,S.t).b,T=BODIES[tg],want=(T.atm||0)+30000;
   const ev=(dv,dvn)=>{const st={x:R.x,y:R.y,z:R.z||0,vx:R.vx,vy:R.vy,vz:R.vz||0,t:S.t};applyDv(st,b,dv,dvn);for(let i=0;i<5000&&st.t-S.t<5*86400;i++){railStep(st,railDt(st,0.02));if(domBody(st.x,st.y,st.t,st.z)===tg){const bp=bodyPos(tg,st.t),bv=bodyVel(tg,st.t),o=orbitFrom(tg,st.x-bp[0],st.y-bp[1],st.vx-bv[0],st.vy-bv[1],st.z,st.vz);return Math.abs(o.pe-want)}}return 1e9};
   let best={dv:0,dvn:0,s:ev(0,0)};for(let dv=-150;dv<=150;dv+=10){const v=ev(dv,0);if(v<best.s)best={dv,dvn:0,s:v}}
   for(const step of [40,15,5,2,0.7])for(const [a,c] of [[step,0],[-step,0],[0,step],[0,-step],[0,step*3],[0,-step*3]]){const v=ev(best.dv+a,best.dvn+c);if(v<best.s)best={dv:best.dv+a,dvn:best.dvn+c,s:v}}
+  const s0=ev(0,0);if(s0<20000){window.__fix={skip:1,s0};return}
   if((best.dv||best.dvn)&&best.s<1e9){PLAN={at:'now',dv:best.dv,dvn:best.dvn};syncPlanUI();planCompute();apStart('burn');FP.ph='corrb';sayT('Plan: small course correction on the way to '+T.nm,3000);window.__fix={dv:best.dv,dvn:best.dvn,s:best.s,s0:ev(0,0)}}else window.__fix={none:1,s:best.s}}
 function fpTick(){if(!FP.on)return;if(!R||R.dead)return fpStop(R&&R.dead?'Flight plan stopped: the rocket was lost':'');const s=FP.steps[FP.i];if(!s)return;const o=orbitOf(R,S.t),here=o.b;
   // never hit the air (or the ground) at high time warp
-  if(R.landed<0&&o.alt<(BODIES[here].atm||0)+40000&&S.speedI>1&&o.vr<0)setSpeed(1);
   if(s.k==='orbit'){if(FP.ph===''){if(fpOrbiting())return fpNext();apStart('orbit');FP.ph='climb'}else if(!AP.mode){if(fpOrbiting())fpNext();else fpStop('Could not reach orbit: the rocket may need more fuel')}return}
   if(s.k==='tilt'){if(FP.ph===''){if(!fpOrbiting())return fpStop('Get into orbit before tilting');PLAN={at:'now',dv:0,dvn:Math.round(2*o.spd*Math.sin(s.deg*Math.PI/360))};syncPlanUI();planCompute();apStart('burn');FP.ph='burn'}else if(!AP.mode)fpNext();return}
   if(s.k==='round'){if(FP.ph===''){circAt(o.vr>0?'ap':'pe');apStart('burn');FP.ph='burn'}else if(!AP.mode)fpNext();return}
-  if(s.k==='land'){if(FP.ph===''){if(R.landed>=0)return fpNext();apStart('land');FP.ph='fall'}else if(R.landed>=0){setSpeed(1);fpNext()}else if(!AP.mode)fpStop('The landing autopilot stopped: take over!');return}
-  if(s.k==='home'&&here===0&&FP.ph!=='launch'){if(R.landed===0)return fpNext();if(FP.ph!=='home'){apStart('home');FP.ph='home'}else if(R.landed===0){setSpeed(1);fpNext()}return}
+  if(s.k==='land'){if(FP.ph===''){if(R.landed>=0)return fpNext();apStart('land');FP.ph='fall'}else if(R.landed>=0){fpNext()}else if(!AP.mode)fpStop('The landing autopilot stopped: take over!');return}
+  if(s.k==='home'&&here===0&&FP.ph!=='launch'){if(R.landed===0)return fpNext();if(FP.ph!=='home'){apStart('home');FP.ph='home'}else if(R.landed===0){fpNext()}return}
   // going to another world (or home from one): climb to orbit if needed, find the transfer, burn, coast, fine-tune, capture
   const tg=s.k==='home'?0:s.b;if(here===tg&&FP.ph!=='cap'&&FP.ph!=='coast'&&FP.ph!=='launch'&&s.k==='go'&&fpOrbiting())return fpNext();
   if(FP.ph===''){if(R.landed>=0||!fpOrbiting()){apStart('orbit');FP.ph='launch';return}FP.startB=here;fpSearch(tg);return}
@@ -1468,19 +1472,20 @@ function fpTick(){if(!FP.on)return;if(!R||R.dead)return fpStop(R&&R.dead?'Flight
   if(FP.ph==='search'&&window.XFERNONE){FP.ph=FP.corr?'coast':'';if(!FP.corr)fpStop('No transfer found');return}
   if(FP.ph==='search'){if(PLAN!==FP.prev&&(PLAN.dv||PLAN.dvn)){apStart('burn');FP.ph='burn';return}if(performance.now()-FP.t0>45000)fpStop(`No transfer to ${BODIES[tg].nm} found from here. Try from a lower, round orbit.`);return}
   if(FP.ph==='burn'){if(!AP.mode){FP.ph='coast';FP.wait=S.t}return}
-  if(FP.ph==='coast'){if(here===tg){setSpeed(2);if(s.k==='home'){apStart('home');FP.ph='home';return}
+  if(FP.ph==='coast'){if(here===tg){if(s.k==='home'){apStart('home');FP.ph='home';return}
       // heading straight into the world? a small sideways burn first lifts the closest pass to a safe height
       const want=(BODIES[tg].atm||0)+Math.max(20000,BODIES[tg].R*0.05);if(o.pe<want-5000&&!FP.fixed){FP.fixed=true;const bp=bodyPos(tg,S.t),bv=bodyVel(tg,S.t);let best=null;for(let pro=-400;pro<=400;pro+=25)for(const sg of [1,-1])for(let d=0;d<=900;d+=15){const st={x:R.x,y:R.y,z:R.z||0,vx:R.vx,vy:R.vy,vz:R.vz||0,t:S.t};applyDv(st,tg,pro,sg*d);const pe=orbitFrom(tg,st.x-bp[0],st.y-bp[1],st.vx-bv[0],st.vy-bv[1],st.z,st.vz).pe;if(pe>=want){const c=Math.hypot(pro,d);if(!best||c<best.c)best={d,sg,pro,c};break}}
         if(best){PLAN={at:'now',dv:best.pro,dvn:best.sg*best.d};syncPlanUI();planCompute();apStart('burn');FP.ph='fixpe';return}}
-      FP.fixed=false;circAt('pe');apStart('burn');FP.ph='cap';return}
+      FP.fixed=false;if(o.pe<(BODIES[tg].atm||0)+2000){apStart('land');FP.ph='emland';sayT('Plan: the pass is too low to fix, landing on '+BODIES[tg].nm+' instead',4000);return}circAt('pe');apStart('burn');FP.ph='cap';return}
     // once well clear of the world we left, fine-tune the path one time
     if(!FP.corr&&here!==FP.startB&&S.t-FP.wait>(BODIES[here].kind==='star'?86400*2:3600)){FP.corr=true;fpSearch(tg);return}
     if(!FP.corr&&here===FP.startB&&BODIES[tg].parent===here&&S.t-FP.wait>1200){FP.corr=true;predict();const T2=BODIES[tg],cl=PINFO.closest;if(!(PINFO.encTarget&&cl>(T2.atm||0)+20000&&cl<T2.soi*0.4)){fpMoonFix(tg);return}}
     const want=SIM.speeds.length-1;if(S.speedI<want-1&&here!==tg)setSpeed(here===FP.startB?Math.min(want,4):want);return}
   if(FP.ph==='fixpe'){if(!AP.mode)FP.ph='coast';return}
+  if(FP.ph==='emland'){if(R.landed>=0){const nx=FP.steps[FP.i+1];if(nx&&nx.k==='land')FP.i++;fpNext()}else if(!AP.mode)fpStop('The landing autopilot stopped: take over!');return}
   if(FP.ph==='corrb'){if(!AP.mode){FP.ph='coast';FP.wait=S.t}return}
   if(FP.ph==='cap'){if(!AP.mode){if(s.k==='go')fpNext();else FP.ph=''}return}
-  if(FP.ph==='home'&&R.landed===0){setSpeed(1);fpNext()}}
+  if(FP.ph==='home'&&R.landed===0){fpNext()}}
 (()=>{const oA=apTick;apTick=dt=>{try{fpTick(dt)}catch(e){console.error(e);fpStop('Flight plan stopped (something went wrong)')}return oA(dt)}})();
 // redraw the plan list now and then while flying (to tick off steps and update the fuel check)
 setInterval(()=>{if($('fpBox')&&!$('home').hidden===false){const k=JSON.stringify([FP.steps,FP.i,FP.ph,FP.on,Math.round(fpRocketDv()/50)]);if(k!==FP.lastKey){FP.lastKey=k;if(!document.activeElement||!$('fpBox').contains(document.activeElement))fpRender()}}},700);
