@@ -3488,6 +3488,47 @@ $('spdHelp').onclick=()=>{const big=S.bodies.filter(b=>!tinyB(b)&&!b.dead);let m
   for(const t of S.bodies.filter(b=>tinyB(b)&&!b.dead)){let best=null,bd=1e99;for(const b of big){const d=(b.x-t.x)**2+(b.y-t.y)**2+(b.z-t.z)**2;if(d<bd){bd=d;best=b}}if(best){merge(best,t);m++}}
   S.bodies=S.bodies.filter(b=>!b.dead);const np=S.parts.length;if(np>200)S.parts=S.parts.filter((_,i)=>i%2===0);S.dirty=true;S._capT=0;$('spdHelp').hidden=true;
   chEv('speedup',{});toast(`Sped up: ${m} tiny bodies merged${np>200?', dust thinned to '+S.parts.length:''}`)};
+/* ===== Mission planner: pick two planets around the same star; shows the transfer orbit, flight time, launch window and the push needed, and can launch a probe ===== */
+const MP={from:null,to:null,auto:false,probe:null,line:null,launched:0};
+function mpCalc(a,b){const st=parentOf(a);if(!st||parentOf(b)!==st)return null;const mu=G*st.m;
+  const rel=q=>{const x=q.x-st.x,y=q.y-st.y,vx=q.vx-st.vx,vy=q.vy-st.vy,r=Math.hypot(x,y,q.z-st.z);return{x,y,r,th:Math.atan2(y,x),n:(x*vy-y*vx)/(x*x+y*y)}};
+  const A=rel(a),B=rel(b),dir=Math.sign(A.n)||1;
+  /* the target's orbit is an ellipse: find how far from the star it is where the probe arrives, and how long it takes to get to that point */
+  const ob=(()=>{const x=b.x-st.x,y=b.y-st.y,vx=b.vx-st.vx,vy=b.vy-st.vy,r=Math.hypot(x,y),v2=vx*vx+vy*vy,rv=x*vx+y*vy,ex=((v2-mu/r)*x-rv*vx)/mu,ey=((v2-mu/r)*y-rv*vy)/mu,e=Math.min(.95,Math.hypot(ex,ey)),w=Math.atan2(ey,ex),aa=1/(2/r-v2/mu);return{e,w,aa}})();
+  const rAt=th=>ob.aa*(1-ob.e*ob.e)/(1+ob.e*Math.cos(th-ob.w));
+  const Mof=th=>{const nu=th-ob.w,E=2*Math.atan(Math.sqrt((1-ob.e)/(1+ob.e))*Math.tan(nu/2));return E-ob.e*Math.sin(E)};
+  const thArr=A.th+Math.PI,r2=rAt(thArr),sma=(A.r+r2)/2,tof=Math.PI*Math.sqrt(sma**3/mu),nb=Math.sqrt(mu/ob.aa**3);
+  B.r=r2;
+  const wrap=v=>((v%(2*Math.PI))+3*Math.PI)%(2*Math.PI)-Math.PI;const rate=B.n-A.n,syn=rate?Math.abs(2*Math.PI/rate):Infinity;
+  /* search ahead for the launch time when the target will be where the probe arrives */
+  let wait=Infinity;{const f=t=>{const th1=A.th+A.n*t+Math.PI,dM=(Mof(th1)-Mof(B.th));return wrap(dM-dir*nb*(t+tof))};let prev=f(0),step=Math.max(syn/400,0.002);for(let t=step;t<=syn*1.05+step;t+=step){const cur=f(t);if(Math.sign(cur)!==Math.sign(prev)&&Math.abs(cur-prev)<Math.PI){wait=t-step*cur/(cur-prev);break}prev=cur}}
+    const v1=Math.sqrt(mu/A.r),vt=Math.sqrt(mu*(2/A.r-1/sma)),v2=Math.sqrt(mu/B.r),va=Math.sqrt(mu*(2/B.r-1/sma));
+  return{st,A,B,sma,tof,wait,syn,dv1:Math.abs(vt-v1)*4.74,dv2:Math.abs(v2-va)*4.74,vt,dir}}
+function mpYears(t){return !isFinite(t)?'never':t<1/12?(t*365.25).toFixed(0)+' days':t<2?(t*12).toFixed(1)+' months':t.toFixed(1)+' years'}
+function mpLaunch(){const a=MP.from,b=MP.to,c=a&&b&&mpCalc(a,b);if(!c){toast('Pick two planets that go round the same star');return}
+  const ux=c.A.x/c.A.r,uy=c.A.y/c.A.r,tx=-uy*c.dir,ty=ux*c.dir,off=Math.max(0.004,(a.hr||a.r||0.001)*30);
+  const p=addBody({type:'rock',m:1e-15,name:'Probe to '+b.name,x:a.x+ux*off,y:a.y+uy*off,z:a.z,vx:c.st.vx+tx*c.vt,vy:c.st.vy+ty*c.vt,vz:a.vz,color:'#ffffff'});
+  p.probe=b.name;MP.probe=p;MP.launched++;chEv('probe',{to:b.name,wait:c.wait});toast(`Probe launched to ${b.name}: arrives in about ${mpYears(c.tof)}`);try{select(p)}catch(e){}mpRender()}
+function mpRender(){const el=$('mplan');if(!el||el.hidden)return;const cands=S.bodies.filter(b=>!b.dead&&b.name&&!b.anon&&!b.comet&&!b.probe&&parentOf(b)&&parentOf(b).m>b.m*50&&(parentOf(b).type==='star'||parentOf(b).type==='dwarf'||parentOf(b).type==='blackhole'));
+  const opt=sel=>cands.map(b=>`<option value="${b.id}"${sel===b?' selected':''}>${b.name}</option>`).join('');
+  if(!MP.from||MP.from.dead)MP.from=cands.find(b=>b.name==='Earth')||cands[0];if(!MP.to||MP.to.dead||MP.to===MP.from)MP.to=cands.find(b=>b.name==='Mars'&&b!==MP.from)||cands.find(b=>b!==MP.from);
+  const c=MP.from&&MP.to&&mpCalc(MP.from,MP.to);
+  el.innerHTML=`<div class="mph"><b>Mission planner</b><button class="btn" id="mpX" aria-label="Close">✕</button></div>
+  <label>From <select id="mpF">${opt(MP.from)}</select></label><label>To <select id="mpT">${opt(MP.to)}</select></label>
+  ${c?`<div class="mpg"><span>Flight time</span><b>${mpYears(c.tof)}</b><span>Next launch window</span><b>${c.wait<0.003?'Now!':'in '+mpYears(c.wait)}</b><span>Windows repeat every</span><b>${mpYears(c.syn)}</b><span>Push to leave</span><b>${c.dv1.toFixed(1)} km/s</b><span>Push to arrive</span><b>${c.dv2.toFixed(1)} km/s</b></div>
+  <p class="mpn">The cheapest path is half an ellipse that touches both orbits. Launch when the target is the right distance ahead, so it gets there just as the probe does.</p>
+  <div class="mpb"><button class="btn" id="mpGo">Launch probe now</button><button class="btn" id="mpAuto" aria-pressed="${MP.auto}">${MP.auto?'Waiting for window…':'Launch at the window'}</button></div>`:'<p class="mpn">Pick two planets that go round the same star.</p>'}
+  ${MP.probe&&!MP.probe.dead?`<p class="mpn">Probe to ${MP.probe.probe}: ${(()=>{const t=BN(MP.probe.probe);return t?(Math.hypot(t.x-MP.probe.x,t.y-MP.probe.y,t.z-MP.probe.z)).toFixed(3)+' AU away':'target gone'})()}</p>`:''}`;
+  $('mpX').onclick=()=>{el.hidden=true};$('mpF').onchange=e=>{MP.from=S.bodies.find(b=>b.id==e.target.value);MP.auto=false;mpRender()};$('mpT').onchange=e=>{MP.to=S.bodies.find(b=>b.id==e.target.value);MP.auto=false;mpRender()};
+  if($('mpGo')){$('mpGo').onclick=mpLaunch;$('mpAuto').onclick=()=>{MP.auto=!MP.auto;if(MP.auto&&S.paused)$('play').click();mpRender()}}}
+(function mpTick(){requestAnimationFrame(mpTick);if(MP.auto&&MP.from&&MP.to){const c=mpCalc(MP.from,MP.to);if(c){if(MP.lw!=null&&(c.wait<0.002||c.wait>MP.lw+c.syn/2)){MP.auto=false;MP.lw=null;mpLaunch()}else MP.lw=c.wait}}else MP.lw=null;
+  if(MP.probe&&!MP.probe.dead&&!MP.probe.arrived){const t=BN(MP.probe.probe);if(t&&Math.hypot(t.x-MP.probe.x,t.y-MP.probe.y,t.z-MP.probe.z)<0.1){MP.probe.arrived=1;chEv('arrive',{to:t.name});toast(`The probe reached ${t.name}!`)}}})();
+setInterval(()=>{if(!$('mplan').hidden&&document.activeElement?.tagName!=='SELECT')mpRender()},400);
+{const pb=document.createElement('button');pb.id='planBtn';pb.className='btn';pb.textContent='Plan trip';pb.title='Plan a trip between two planets and launch a probe';$('travelBtn').after(pb);
+ const el=document.createElement('div');el.id='mplan';el.className='panel';el.hidden=true;document.body.appendChild(el);pb.onclick=()=>{el.hidden=!el.hidden;if(!el.hidden){window.MPO=(window.MPO||0)+1;mpRender()}};
+ const st=document.createElement('style');st.textContent=`#mplan{position:fixed;right:var(--gutR,16px);top:calc(var(--top,12px) + 92px);z-index:9;width:min(330px,calc(100vw - 32px));padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px}#mplan[hidden]{display:none}#mplan .mph{display:flex;align-items:center;justify-content:space-between}#mplan label{display:flex;justify-content:space-between;align-items:center;gap:10px}#mplan select{flex:1;max-width:190px;background:rgba(255,255,255,.06);color:inherit;border:1px solid var(--line);border-radius:6px;padding:5px}#mplan .mpg{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-family:var(--f-mono);font-size:12px}#mplan .mpg span{color:var(--dim)}#mplan .mpn{margin:0;color:var(--dim);font-size:12px;line-height:1.4}#mplan .mpb{display:flex;gap:6px;flex-wrap:wrap}#mplan option{background:#0b1020}`;document.head.appendChild(st)}
+TSTEPS.push(['Plan a trip','Press Plan trip at the top. Pick Earth and Mars to see the flight time and when the next launch window opens.',r=>(window.MPO||0)>r.n,r=>{r.n=window.MPO||0}]);
+CC(3.35,{t:'Mission to Mars',g:'Use Plan trip to send a probe from Earth to Mars, and get it within 0.1 AU (15 million km) of Mars.',hint:'Press Plan trip, pick Earth to Mars, then Launch at the window and let time run.',setup:scen('solar'),check:()=>{const a=evN('arrive')>0,l=evN('probe')>0;return[a,a?1:l?0.5:0,a?'Arrived!':l?'Probe on its way':'Launch a probe']},stars:byTime(120,300)});
 /* ==WORLDS== */
 var SIM={id:"barycenter",name:"Barycenter",freeScen:"solar",home:"solar",defSpeed:1,scens:SCEN.filter(s=>!s.hidden).map(s=>({id:s.id,name:s.t||s.n||s.id,desc:s.d||""})),start:id=>{leaveHome();load(SCEN.find(x=>x.id===id)||SCEN[0]);countPlay("free")},saveState:()=>serialize(),loadState:t=>restoreScene(t)};window.SIM=SIM;SIM.dbg=()=>({S,fmtTime});
 })();

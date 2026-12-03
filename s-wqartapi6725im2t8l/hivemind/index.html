@@ -262,6 +262,8 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     <div class="sl"><div class="row"><span class="k">Scent strength</span><span id="scV"></span></div><input type="range" id="scS" min="20" max="300" step="5" value="100"></div>
     <div class="sl"><div class="row"><span class="k">Scent fades in</span><span id="evV"></span></div><input type="range" id="evS" min="5" max="120" step="1" value="30"></div>
     <div class="sl"><div class="row"><span class="k">Ant speed</span><span id="spV"></span></div><input type="range" id="spS" min="30" max="250" step="5" value="100"></div>
+    <div class="sl"><div class="row"><span class="k">Soldiers (big, win fights, lead raids)</span><span id="solV"></span></div><input type="range" id="solS" min="0" max="60" step="5" value="15"></div>
+    <div class="sl"><div class="row"><span class="k">Scouts (fast, find food first)</span><span id="scoV"></span></div><input type="range" id="scoS" min="0" max="60" step="5" value="10"></div>
     <div class="sl"><div class="row"><span class="k">Number of colonies</span><span id="ncV"></span></div><input type="range" id="ncS" min="1" max="20" step="1" value="1"></div>
     <span class="k">Views</span>
     <div class="views"><button class="btn" data-view="normal" aria-pressed="true">Ground</button><button class="btn" data-view="trails" aria-pressed="false">Scent trails</button><button class="btn" data-view="night" aria-pressed="false">Night</button></div>
@@ -375,8 +377,8 @@ const WW=160,WH=100,N=WW*WH,DAY=60,MAXANTS=2400;
 const NCOL=[{n:'Ember',c:'#ff7a3d',rgb:[255,122,61]},{n:'Azure',c:'#4ec3ff',rgb:[78,195,255]},{n:'Violet',c:'#c77dff',rgb:[199,125,255]},{n:'Moss',c:'#7ed957',rgb:[126,217,87]},{n:'Gold',c:'#ffd23a',rgb:[255,210,58]},{n:'Rose',c:'#ff6fae',rgb:[255,111,174]},{n:'Frost',c:'#e8f4ff',rgb:[232,244,255]},{n:'Jade',c:'#2fd6b5',rgb:[47,214,181]},{n:'Crimson',c:'#ff3b4e',rgb:[255,59,78]},{n:'Indigo',c:'#6f7bff',rgb:[111,123,255]},{n:'Amber',c:'#ff9f1c',rgb:[255,159,28]},{n:'Teal',c:'#00a6a6',rgb:[0,166,166]},{n:'Lilac',c:'#b39ddb',rgb:[179,157,219]},{n:'Lime',c:'#c6ff00',rgb:[198,255,0]},{n:'Coral',c:'#ff7f6e',rgb:[255,127,110]},{n:'Sky',c:'#87ceeb',rgb:[135,206,235]},{n:'Plum',c:'#9c27b0',rgb:[156,39,176]},{n:'Olive',c:'#a3a847',rgb:[163,168,71]},{n:'Ruby',c:'#e0115f',rgb:[224,17,95]},{n:'Slate',c:'#8a9bb0',rgb:[138,155,176]}];
 const NC=NCOL.length,CIDX=NCOL.map((_,i)=>i);
 let FOOD=new Float32Array(N),WALL=new Uint8Array(N),TOF=[],TOH=[],NESTS=[],ANTS=[],HIST=[],BASE=new Float32Array(N);
-const G={gathered:0,kills:0,born:0,deaths:0,rain:false,feast:false,winter:false,raids:false,stolen:0,fallen:0,scent:1,fade:30,speed:1,feastT:0,raidT:20};
-let RAIDS=0,ALLYPEND=null,RAIDPEND=null,FOODADD=0,WALLADD=0,ERASED=0,SPRAYED=0,NESTADD=0,EVN=0,AID=0;
+const G={gathered:0,kills:0,born:0,deaths:0,rain:false,feast:false,winter:false,raids:false,stolen:0,fallen:0,scent:1,fade:30,speed:1,feastT:0,raidT:20,sol:15,sco:10};
+let ANTTYPE=0,RAIDS=0,ALLYPEND=null,RAIDPEND=null,FOODADD=0,WALLADD=0,ERASED=0,SPRAYED=0,NESTADD=0,EVN=0,AID=0;
 let RS=1;function R(){RS|=0;RS=RS+0x6D2B79F5|0;let t=Math.imul(RS^RS>>>15,1|RS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 const ix=(x,y)=>(y|0)*WW+(x|0),inW=(x,y)=>x>=0&&y>=0&&x<WW&&y<WH,blocked=(x,y)=>!inW(x,y)||WALL[ix(x,y)]>0;
 for(let c=0;c<NC;c++){TOF.push(new Float32Array(N));TOH.push(new Float32Array(N))}
@@ -385,15 +387,15 @@ function addFood(x,y,r,amt){let n=0;for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r
 function addWall(x,y,r){for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){if(Math.hypot(xx,yy)>r)continue;const X=x+xx,Y=y+yy;if(!inW(X,Y))continue;if(NESTS.some(n=>Math.hypot(n.x-X,n.y-Y)<n.r+1))continue;const i=ix(X,Y);WALL[i]=1;FOOD[i]=0}}
 function wallLine(x0,y0,x1,y1,w){const L=Math.hypot(x1-x0,y1-y0);for(let k=0;k<=L;k+=0.7)addWall(x0+(x1-x0)*k/L,y0+(y1-y0)*k/L,w)}
 function addNest(x,y,c,ants){if(c==null){c=CIDX.find(k=>!NESTS.some(n=>n.c===k));if(c==null)return null}const n={c,x,y,r:3.2,food:0,store:ants!=null?0:10,born:0,id:NESTS.length};NESTS.push(n);for(let k=0;k<(ants??40);k++)spawnAnt(n);FX(x,y,NCOL[c].c);return n}
-function spawnAnt(n){if(ANTS.length>=MAXANTS)return null;const a=R()*7,ant={id:AID++,c:n.c,nest:n,x:n.x+Math.cos(a)*n.r*0.6,y:n.y+Math.sin(a)*n.r*0.6,a,carry:0,t:0,age:0,life:110+R()*80,trail:[]};ANTS.push(ant);n.born++;G.born++;return ant}
+function spawnAnt(n){if(ANTS.length>=MAXANTS)return null;const a=R()*7,rr=R()*100,role=rr<G.sol?'sol':rr<G.sol+G.sco?'sco':'w',ant={id:AID++,c:n.c,nest:n,x:n.x+Math.cos(a)*n.r*0.6,y:n.y+Math.sin(a)*n.r*0.6,a,carry:0,t:0,age:0,life:(110+R()*80)*(role==='sco'?0.8:1),trail:[],role};ANTS.push(ant);n.born++;G.born++;return ant}
 /* ---------- raids: a war party marches on a rival nest, fights its way in and steals from the larder ---------- */
 const ALLY=new Set();const akey=(a,b)=>a<b?a+'-'+b:b+'-'+a;function allied(a,b){return ALLY.has(akey(a,b))}
 function toggleAlly(x,y){if(!x||!y||x===y||x.c===y.c)return;const k=akey(x.c,y.c);if(ALLY.has(k)){ALLY.delete(k);toast(`The ${NCOL[x.c].n} and ${NCOL[y.c].n} colonies are rivals again`)}else{ALLY.add(k);chEv('ally',{a:x.c,b:y.c});toast(`The ${NCOL[x.c].n} and ${NCOL[y.c].n} colonies are now allies: no fights, no raids`)}}
-function launchRaid(from,to,quietly){if(!from||!to||from===to||from.c===to.c)return 0;if(allied(from.c,to.c)){if(!quietly)toast('Those colonies are allies. Use the Ally tool again to break the alliance.');return 0}const pool=ANTS.filter(a=>a.c===from.c&&!a.carry&&!a.raid).sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y));
+function launchRaid(from,to,quietly){if(!from||!to||from===to||from.c===to.c)return 0;if(allied(from.c,to.c)){if(!quietly)toast('Those colonies are allies. Use the Ally tool again to break the alliance.');return 0}const pool=ANTS.filter(a=>a.c===from.c&&!a.carry&&!a.raid).sort((a,b)=>((b.role==='sol')-(a.role==='sol'))*1e4+Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y));
   const n=Math.min(40,Math.ceil(pool.length*0.3));if(n<5){if(!quietly)toast(`The ${NCOL[from.c].n} colony is too small to raid (needs 15+ ants)`);return 0}
   for(const a of pool.slice(0,n)){a.raid=to;a.t=0}RAIDS++;chEv('raid',{c:from.c,on:to.c});if(!quietly)toast(`⚔️ ${n} ${NCOL[from.c].n} ants march on the ${NCOL[to.c].n} nest!`);FX(from.x,from.y,'#ff4040');return n}
 function raidStep(n,dt){const T=n.raid;if(!NESTS.includes(T)){n.raid=null;return}n.t=0;const want=Math.atan2(T.y-n.y,T.x-n.x);n.a+=angTo(n.a,want)*0.3+(R()-0.5)*0.3;
-  const sp=10*G.speed*(G.winter?0.45:1)*dt,nx=n.x+Math.cos(n.a)*sp,ny=n.y+Math.sin(n.a)*sp;if(blocked(nx,ny)){n.a+=Math.PI*(0.4+R()*0.5);return}n.x=nx;n.y=ny;n.age+=dt;
+  const sp=10*G.speed*(G.winter?0.45:1)*(n.role==='sco'?1.4:n.role==='sol'?0.85:1)*dt,nx=n.x+Math.cos(n.a)*sp,ny=n.y+Math.sin(n.a)*sp;if(blocked(nx,ny)){n.a+=Math.PI*(0.4+R()*0.5);return}n.x=nx;n.y=ny;n.age+=dt;
   if(Math.hypot(T.x-n.x,T.y-n.y)<T.r){let took=false;if(T.store>=1){T.store-=1;took=true}else{const v=ANTS.find(q=>q.c===T.c&&!q.raid&&!q.dead&&Math.hypot(q.x-T.x,q.y-T.y)<T.r*4);if(v){v.dead=true;v.cause='carried off by raiders';took=true}else if(T.born>0){T.born--;took=true}}
     if(took){n.carry=1;n.stolen=true;G.stolen++;chEv('steal',{c:n.c,from:T.c});FX(T.x,T.y,'#b8f070',true)}n.raid=null;n.a+=Math.PI}}
 /* ---------- the ants ---------- */
@@ -404,14 +406,14 @@ function antStep(n,dt){if(n.raid&&!n.carry){raidStep(n,dt);return}const fld=n.ca
   if(!n.carry){const fl=sense(FOOD,n.x+Math.cos(n.a-sa)*sd,n.y+Math.sin(n.a-sa)*sd),fr=sense(FOOD,n.x+Math.cos(n.a+sa)*sd,n.y+Math.sin(n.a+sa)*sd);if(fl>0||fr>0)n.a+=fl>fr?-0.5:0.5}
   else{const dn=Math.hypot(n.nest.x-n.x,n.nest.y-n.y);if(dn<16)n.a+=angTo(n.a,Math.atan2(n.nest.y-n.y,n.nest.x-n.x))*0.25}
   if(m>=l&&m>=r){}else if(l>r)n.a-=0.35;else if(r>l)n.a+=0.35;n.a+=(R()-0.5)*0.55;
-  const sp=9*G.speed*(G.winter?0.45:1)*dt,nx=n.x+Math.cos(n.a)*sp,ny=n.y+Math.sin(n.a)*sp;
+  const sp=9*G.speed*(G.winter?0.45:1)*(n.role==='sco'?1.4:n.role==='sol'?0.85:1)*dt,nx=n.x+Math.cos(n.a)*sp,ny=n.y+Math.sin(n.a)*sp;
   if(blocked(nx,ny)){n.a+=Math.PI*(0.6+R()*0.8);return}n.x=nx;n.y=ny;n.t+=dt;n.age+=dt;
   const i=ix(n.x,n.y),drop=Math.max(0,1-n.t/40)*0.5*G.scent*dt*10;if(n.carry)TOF[n.c][i]=Math.min(4,TOF[n.c][i]+drop);else TOH[n.c][i]=Math.min(4,TOH[n.c][i]+drop);
   if(!n.carry&&FOOD[i]>0){const take=Math.min(1,FOOD[i]);FOOD[i]-=take;n.carry=take;n.t=0;n.a+=Math.PI;chEv('pickup',{c:n.c})}
   const nst=n.nest;if(Math.hypot(nst.x-n.x,nst.y-n.y)<nst.r){if(n.carry){nst.food+=n.carry;nst.store+=n.carry;G.gathered+=n.carry;n.carry=0;n.a+=Math.PI;chEv('gather',{c:n.c})}n.t=0}}
 const angTo=(a,b)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 function fights(dt){const B=new Map();for(const a of ANTS){const k=((a.x/3)|0)*1000+((a.y/3)|0);let L=B.get(k);if(!L)B.set(k,L=[]);L.push(a)}
-  for(const L of B.values()){if(L.length<2)continue;const c0=L[0].c;if(L.every(a=>a.c===c0))continue;for(const a of L){if(a.dead)continue;for(const b of L){if(b.dead||b.c===a.c||allied(a.c,b.c))continue;if(Math.hypot(a.x-b.x,a.y-b.y)<1.4&&R()<0.9*dt){const loser=a.raid&&!b.raid?(R()<0.12?a:b):b.raid&&!a.raid?(R()<0.12?b:a):(R()<0.5?a:b);loser.dead=true;loser.cause='fight';G.kills++;chEv('kill',{c:loser.c===a.c?b.c:a.c});FX(loser.x,loser.y,'#fff',true);break}}}}}
+  for(const L of B.values()){if(L.length<2)continue;const c0=L[0].c;if(L.every(a=>a.c===c0))continue;for(const a of L){if(a.dead)continue;for(const b of L){if(b.dead||b.c===a.c||allied(a.c,b.c))continue;if(Math.hypot(a.x-b.x,a.y-b.y)<1.4&&R()<0.9*dt){const sa=a.role==='sol',sb=b.role==='sol',loser=sa!==sb?(R()<0.15?(sa?a:b):(sa?b:a)):a.raid&&!b.raid?(R()<0.12?a:b):b.raid&&!a.raid?(R()<0.12?b:a):(R()<0.5?a:b);loser.dead=true;loser.cause='fight';G.kills++;chEv('kill',{c:loser.c===a.c?b.c:a.c});FX(loser.x,loser.y,'#fff',true);break}}}}}
 /* ---------- scenes ---------- */
 function clearWorld(){ALLY.clear();ALLYPEND=null;FOOD.fill(0);WALL.fill(0);for(const f of [...TOF,...TOH])f.fill(0);NESTS=[];ANTS=[];HIST=[];PARTS=[];Object.assign(G,{gathered:0,kills:0,born:0,deaths:0,rain:false,feast:false,winter:false,raids:false,stolen:0,fallen:0,feastT:0,raidT:20});RAIDPEND=null;
   for(let i=0;i<N;i++){const x=i%WW,y=(i/WW)|0;BASE[i]=0.5+0.25*Math.sin(x*0.21+Math.sin(y*0.13)*2)*Math.cos(y*0.17+x*0.05)+0.15*(R()-0.5)}}
@@ -427,10 +429,10 @@ const SCENLIST=[{id:'meadow',name:'Meadow',desc:'One colony and scattered food. 
 /* ---------- panel ---------- */
 let PARTS=[];function FX(x,y,col,small){PARTS.push({x,y,col,age:0,small:!!small})}
 const antsOf=c=>ANTS.filter(a=>a.c===c).length;
-function syncPanel(){const inv=$('inv');if(!inv)return;{const nc=CIDX.filter(k=>NESTS.some(q=>q.c===k)).length,el=$('ncS');if(el&&document.activeElement!==el)el.value=nc;const v=$('ncV');if(v)v.textContent=nc}inv.innerHTML=`<div>🐜 Ants <b>${ANTS.length}</b></div><div>🍯 Food gathered <b>${fmtN(Math.round(G.gathered))}</b></div><div>🏠 Colonies <b>${NESTS.length}</b></div><div>⚔️ Fights lost <b>${G.kills}</b></div><div>🗡️ Food stolen <b>${G.stolen}</b></div><div>💀 Colonies fallen <b>${G.fallen}</b></div>`;
-  $('scV').textContent=Math.round(G.scent*100)+'%';$('evV').textContent=G.fade+' s';$('spV').textContent=Math.round(G.speed*100)+'%';
+function syncPanel(){const inv=$('inv');if(!inv)return;{const nc=CIDX.filter(k=>NESTS.some(q=>q.c===k)).length,el=$('ncS');if(el&&document.activeElement!==el)el.value=nc;const v=$('ncV');if(v)v.textContent=nc}inv.innerHTML=`<div>🐜 Ants <b>${ANTS.length}</b></div><div>🛡 Soldiers <b>${ANTS.filter(a=>a.role==='sol').length}</b></div><div>🔭 Scouts <b>${ANTS.filter(a=>a.role==='sco').length}</b></div><div>🍯 Food gathered <b>${fmtN(Math.round(G.gathered))}</b></div><div>🏠 Colonies <b>${NESTS.length}</b></div><div>⚔️ Fights lost <b>${G.kills}</b></div><div>🗡️ Food stolen <b>${G.stolen}</b></div><div>💀 Colonies fallen <b>${G.fallen}</b></div>`;
+  $('scV').textContent=Math.round(G.scent*100)+'%';$('evV').textContent=G.fade+' s';$('spV').textContent=Math.round(G.speed*100)+'%';if($('solV')){$('solV').textContent=G.sol+'%';$('scoV').textContent=G.sco+'%';$('solS').value=G.sol;$('scoS').value=G.sco}
   const lab={rain:'🌧 Rain',feast:'🍯 Feast',winter:'❄ Winter',raids:'⚔️ Raids'};document.querySelectorAll('[data-ev]').forEach(b=>{const L=lab[b.dataset.ev];if(!L)return;b.setAttribute('aria-pressed',G[b.dataset.ev]);b.textContent=G[b.dataset.ev]?'■ Stop '+L.slice(2).trim().toLowerCase():L})}
-$('scS').oninput=e=>{G.scent=e.target.value/100;chEv('tweak',{});syncPanel()};$('evS').oninput=e=>{G.fade=+e.target.value;chEv('tweak',{});syncPanel()};$('spS').oninput=e=>{G.speed=e.target.value/100;chEv('tweak',{});syncPanel()};
+$('scS').oninput=e=>{G.scent=e.target.value/100;chEv('tweak',{});syncPanel()};$('evS').oninput=e=>{G.fade=+e.target.value;chEv('tweak',{});syncPanel()};$('spS').oninput=e=>{G.speed=e.target.value/100;chEv('tweak',{});syncPanel()};$('solS').oninput=e=>{G.sol=+e.target.value;if(G.sol+G.sco>90)G.sco=90-G.sol;ANTTYPE++;chEv('mix',{});syncPanel()};$('scoS').oninput=e=>{G.sco=+e.target.value;if(G.sol+G.sco>90)G.sol=90-G.sco;ANTTYPE++;chEv('mix',{});syncPanel()};
 // choose how many colonies share the world (1 to 10): new nests appear in open ground, extra ones are removed
 function setColonies(n){n=clamp(n|0,1,NC);const alive=()=>CIDX.filter(k=>NESTS.some(q=>q.c===k));let cur=alive();
   while(cur.length>n){const k=cur[cur.length-1];NESTS=NESTS.filter(q=>q.c!==k);ANTS=ANTS.filter(a=>a.c!==k);TOF[k].fill(0);TOH[k].fill(0);cur=alive()}
@@ -453,7 +455,7 @@ function render(c,now){const z=cam.z,night=S.view==='night';c.fillStyle='#0c0905
     if(RAIDPEND===n&&S.tool==='raid'){c.strokeStyle='#ff4040';c.lineWidth=3;c.setLineDash([6,5]);c.beginPath();c.arc(X,Y,R0*2.1,0,7);c.stroke();c.setLineDash([])}
     if(S.sel&&S.sel.n===n){c.strokeStyle='#ffd23a';c.lineWidth=2;c.beginPath();c.arc(X,Y,R0*1.9,0,7);c.stroke()}}
   // ants: dots when far away, little bodies when close
-  if(z<5){for(let k=0;k<NC;k++){const C0=NCOL[k].rgb;c.fillStyle=night?NCOL[k].c:`rgb(${C0[0]*0.16|0},${C0[1]*0.12|0},${C0[2]*0.12|0})`;const s=Math.max(1.6,z*0.55);for(const a of ANTS)if(a.c===k)c.fillRect(sx(a.x)-s/2,sy(a.y)-s/2,s,s)}
+  if(z<5){for(let k=0;k<NC;k++){const C0=NCOL[k].rgb;c.fillStyle=night?NCOL[k].c:`rgb(${C0[0]*0.16|0},${C0[1]*0.12|0},${C0[2]*0.12|0})`;const s=Math.max(1.6,z*0.55);for(const a of ANTS)if(a.c===k){const q=a.role==='sol'?s*1.6:a.role==='sco'?s*0.75:s;c.fillRect(sx(a.x)-q/2,sy(a.y)-q/2,q,q)}}
     c.fillStyle='#ff4040';const rs=Math.max(2.4,z*0.8);for(const a of ANTS)if(a.raid)c.fillRect(sx(a.x)-rs/2,sy(a.y)-rs/2,rs,rs);
     c.fillStyle='#b8f070';for(const a of ANTS)if(a.carry)c.fillRect(sx(a.x+Math.cos(a.a)*0.5)-1,sy(a.y+Math.sin(a.a)*0.5)-1,2,2)}
   else{const L=z*0.45;for(const a of ANTS){const X=sx(a.x),Y=sy(a.y);if(X<-20||Y<-20||X>W+20||Y>H+20)continue;c.save();c.translate(X,Y);c.rotate(a.a);c.fillStyle=night?NCOL[a.c].c:'#1c0f06';c.strokeStyle=c.fillStyle;c.lineWidth=Math.max(1,L*0.12);
@@ -529,6 +531,7 @@ CC(1.6,{t:'Busy neighbourhood',g:'Have 5 colonies living at the same time.',hint
 CC(2.2,{t:'Raid party',g:'Raid the Azure nest and steal 10 food.',hint:'Pick ⚔️ Raid, tap the Ember nest, then tap the Azure nest. The war party needs at least 15 ants at home.',scen:'rivals',setup:()=>{for(let k=0;k<30;k++)spawnAnt(NESTS[0]);NESTS[1].store+=20},check:()=>{const n=CH.events.filter(e=>e.k==='steal').length;return[n>=10,n/10,`${n} of 10 stolen`]},stars:byTime(40,100)});
 CC(3.2,{t:'Plunder',g:'Steal 60 food from rival nests in the garden.',hint:'Raid the nests with full larders. Raiders fight harder than defenders.',scen:'garden',setup:()=>{for(const n of NESTS)n.store+=15},check:()=>{const n=CH.events.filter(e=>e.k==='steal').length;return[n>=60,n/60,`${n} of 60 stolen`]},stars:byTime(120,300)});
 CC(3.45,{t:'Peace treaty',g:'Make two colonies allies, then grow both to 120 ants.',hint:'Pick the Ally tool, tap one nest, then the other. Allies never fight or raid each other.',scen:'rivals',check:()=>{const ok=[...ALLY].some(k=>{const [a,b]=k.split('-').map(Number);return antsOf(a)>=120&&antsOf(b)>=120});const any=ALLY.size>0;return[ok,any?0.5+0.5*Math.min(1,Math.min(...CIDX.filter(k=>NESTS.some(n=>n.c===k)).map(antsOf))/120):0,any?'Allies made: now grow both':'Make an alliance first']},stars:byTime(120,300)});
+CC(3.5,{t:'Army ants',g:'Build an army: have 60 soldiers in one colony.',hint:'Raise the Soldiers slider in the Colony tab and keep the colony fed so it hatches lots of ants.',scen:'meadow',check:()=>{const n=Math.max(0,...CIDX.map(k=>ANTS.filter(a=>a.c===k&&a.role==='sol').length));return[n>=60,n/60,`${n} of 60 soldiers`]},stars:byTime(150,360)});
 CC(3.9,{t:'Conquest',g:'Make a rival colony fall.',hint:'Raid it again and again, spray its trails and wall off its food. A nest with no ants and an empty larder falls.',scen:'rivals',check:()=>[evN('fall')>0,evN('fall')>0?1:Math.max(0,1-antsOf(1)/80)*0.9,`Azure ants left: ${antsOf(1)}`],stars:byTime(200,450)});
 TSTEPS.push(
  ['Look around','Right-drag (or two fingers) to move. Scroll or pinch to zoom in on the ants.',r=>CNT.moved+CNT.zoomed*50>r.m+150,r=>{r.m=CNT.moved+CNT.zoomed*50}],
@@ -540,6 +543,7 @@ TSTEPS.push(
  ['Erase','Pick 🧽 Erase and remove some rock or food.',r=>ERASED>r.n,r=>{r.n=ERASED}],
  ['A new colony','Pick 🏠 New nest and click somewhere to found a rival colony. You can have up to 10 colonies, each with its own colour and its own scent trails. Or set Number of colonies in the Colony tab to jump straight to 1–10.',r=>NESTADD>r.n,r=>{r.n=NESTADD}],
  ['Allies','Pick 🤝 Ally, tap one nest, then another. Allied colonies never fight or raid each other.',r=>ALLY.size>0,r=>{if(NESTS.length<2)addNest(Math.max(10,Math.min(150,NESTS[0].x+60)),NESTS[0].y,null,30)}],
+ ['Ant types','Colonies hatch workers, big soldiers and fast scouts. Move the Soldiers or Scouts slider in the Colony tab to change the mix.',r=>ANTTYPE>r.n,r=>{r.n=ANTTYPE}],
  ['Raids','Pick ⚔️ Raid, tap one nest, then tap the other. A war party marches off to steal food.',r=>RAIDS>r.n,r=>{r.n=RAIDS;if(NESTS.length<2)addNest(Math.max(10,Math.min(150,NESTS[0].x+60)),NESTS[0].y,null,30);for(let k=0;k<20;k++)spawnAnt(NESTS[0])}],
  ['Follow an ant','Click an ant, then press Follow (or double-click it).',()=>S.follow&&S.sel&&S.sel.a],
  ['Weather','Press 🌧 Rain in the Colony tab.',()=>G.rain],
