@@ -109,7 +109,8 @@ function sndHit(kind){if(!SND.on||!SND.ctx||!$('home').hidden)return;const c=SND
 function nearClouds(){const vis=GL.camB===0&&GL.camAlt<40000;if(!GL.nc){if(!vis)return;const g=new THREE.Group(),T=BODIES[0],tex=puffTex(),c=PADDIR,up=[0,1,0];let e1=[c[1]*up[2]-c[2]*up[1],c[2]*up[0]-c[0]*up[2],c[0]*up[1]-c[1]*up[0]],l=Math.hypot(...e1);e1=e1.map(v=>v/l);const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]];
   let sd=11;const RN=()=>(sd=(sd*16807)%2147483647)/2147483647;const mats=[0.95,0.88,0.8].map(v=>new THREE.SpriteMaterial({map:tex,color:new THREE.Color(v,v,v*1.02),transparent:true,opacity:0.8,depthWrite:false,fog:false}));
   for(let i=0;i<150;i++){const ang=RN()*6.283,dist=(0.006+RN()*0.11),alt=2500+RN()*3500,cu=Math.cos(ang)*dist,cv=Math.sin(ang)*dist,n=3+(RN()*4|0);for(let k=0;k<n;k++){const ou=cu+(RN()-0.5)*0.003,ov=cv+(RN()-0.5)*0.003;let d=[c[0]+e1[0]*ou+e2[0]*ov,c[1]+e1[1]*ou+e2[1]*ov,c[2]+e1[2]*ou+e2[2]*ov];const L=Math.hypot(...d);d=d.map(x=>x/L);const r=T.R+alt+(RN()-0.3)*400,sp=new THREE.Sprite(mats[k%3]);sp.position.set(d[0]*r,d[1]*r,d[2]*r);const sz=500+RN()*900;sp.scale.set(sz*1.6,sz,1);g.add(sp)}}
-  GL.nc=g;GL.B[0].grp.add(g)}GL.nc.visible=vis}
+  GL.nc=g;GL.B[0].grp.add(g)}GL.nc.visible=vis;
+  if(typeof WX!=='undefined'&&GL.ncK!==WX.k){GL.ncK=WX.k;const ch=GL.nc.children,n=ch.length,dark=WX.k.storm?0.42:WX.k.c>0.9?0.72:1;ch.forEach((s,i)=>{s.visible=i<n*WX.k.c+1;s.material.color.setRGB(dark*0.95,dark*0.95,dark*0.98)})}}
 
 /* ---------- Terra's sea: is a spot open water, and a moving, wavy sea surface near you ---------- */
 function seaAtUnit(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]);return fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35<0.5}

@@ -109,7 +109,7 @@ function gravity(x,y,t,z){z=z||0;const b=domBody(x,y,t,z),p=bodyPos(b,t),dx=p[0]
 // engines need a moment to spool up to full thrust (and die away when cut)
 function spoolTick(r,dt){const want=r.lit&&r.thr>0&&liquid(r)>0?1:0;if(dt>0.5){r.spool=want;return}r.spool=r.spool==null?want:r.spool+(want-r.spool)*Math.min(1,dt*(want>r.spool?1.6:5))}
 // wind: steady breeze plus gusts, strongest low down, gone where the air is thin
-function windAt(b,alt,t){const B=BODIES[b];if(!B.atm||alt>B.atm*0.4)return[0,0,0];const k=Math.sqrt(clamp(rho(b,alt)/1.2,0,1)),base=(B.kind==='veil'?10:B.kind==='rust'?8:6)*(0.7+0.3*Math.sin(t*0.013+b)),g1=Math.sin(t*1.7+b*3)*Math.sin(t*0.37),g2=Math.sin(t*2.9+1.3)*Math.sin(t*0.21+b);return[(base+g1*3)*k,(g2*1.5)*k,Math.sin(t*0.9+b)*1.2*k]}
+function windAt(b,alt,t){const B=BODIES[b];if(!B.atm||alt>B.atm*0.4)return[0,0,0];const k=Math.sqrt(clamp(rho(b,alt)/1.2,0,1)),base=(B.kind==='veil'?10:B.kind==='rust'?8:6)*(0.7+0.3*Math.sin(t*0.013+b)),g1=Math.sin(t*1.7+b*3)*Math.sin(t*0.37),g2=Math.sin(t*2.9+1.3)*Math.sin(t*0.21+b);const wm=b===0&&typeof WX!=='undefined'?WX.k.w:1;return[(base+g1*3*wm)*k*wm,(g2*1.5)*k*wm,Math.sin(t*0.9+b)*1.2*k*wm]}
 function thrustNow(r,dt,alt,b){if(!r.lit||r.dead)return 0;spoolTick(r,dt);let F=0;const p=rho(b,alt)/1.2;for(const i of engines(r)){const P=PT[r.parts[i]],isp=lerp(P.isp[1],P.isp[0],clamp(p,0,1));
     if(P.k==='srb'){if(r.fuel[i]<=0)continue;const md=P.thr/(P.isp[0]*G0);r.fuel[i]=Math.max(0,r.fuel[i]-md*dt);F+=P.thr*isp/P.isp[0]}
     else{if(r.thr<=0)continue;const fl=liquid(r);if(fl<=0)continue;const f=P.thr*r.thr*isp/P.isp[0]*(r.spool??1),md=P.thr*r.thr/(P.isp[0]*G0)*dt;let need=md;for(const j of bottomSec(r)){if(PT[r.parts[j]].k!=='tank'||need<=0)continue;const take=Math.min(r.fuel[j],need*r.fuel[j]/fl+1e-9);r.fuel[j]-=take;need-=take}F+=f}}return F}
@@ -121,7 +121,7 @@ function milestones(r,dt,alt,den,F,B0){r.mf=r.mf||{};const f=r.mf;
   if(den>0.05&&!f.sup&&M>=1){f.sup=1;mlog(r,'Supersonic',true)}
   if(den>0&&!f.maxq&&(r.maxQ||0)>8000&&(r.q||0)<r.maxQ*0.95&&alt<(B0.atm||0)){f.maxq=1;mlog(r,'Max-Q passed: '+(r.maxQ/1000).toFixed(1)+' kPa',true)}
   if(B0.atm&&!f['space'+B0.id]&&alt>B0.atm&&r.maxAlt<=B0.atm+50){f['space'+B0.id]=1;mlog(r,B0.id==='terra'?'Space! Above the air':'Above the air of '+B0.nm,true)}
-  const burning=F>0;if(f.burn&&!burning&&r.lit&&alt>1000){mlog(r,liquid(r)<=0&&r.thr>0?'Engine cut-off: out of fuel':'Main engine cut-off',true)}if(!f.burn&&burning&&f.burnSeen)mlog(r,'Engine relit');f.burn=burning;if(burning)f.burnSeen=1;
+  const burning=F>0;if(f.burn&&!burning&&r.lit&&alt>1000&&!(typeof AP!=='undefined'&&AP.mode==='dock'&&r===R&&liquid(r)>0)){mlog(r,liquid(r)<=0&&r.thr>0?'Engine cut-off: out of fuel':'Main engine cut-off',true)}if(!f.burn&&burning&&f.burnSeen)mlog(r,'Engine relit');f.burn=burning;if(burning)f.burnSeen=1;
   if(!f['orb'+B0.id]){const o=orbitOf(r,S.t);if(o.e<1&&o.pe>(B0.atm||0)+1000&&o.b===r.mfB){f['orb'+B0.id]=1;mlog(r,'Orbit around '+B0.nm+'! '+fmtKm(o.ap)+' by '+fmtKm(o.pe),true)}r.mfB=o.b}
   const hot=(r.heat||0)>0.25;if(hot&&!f.black){f.black=1;mlog(r,'Radio blackout: plasma around the capsule')}else if(!hot&&f.black&&(r.heat||0)<0.12){f.black=0;mlog(r,'Radio contact again')}}
 function stepRocket(r,dt){if(r.dead)return;if(r.z==null){r.z=0;r.vz=0}if(r.el==null){r.el=0;r.oe=0}const t=S.t,q=rel(r,t),B0=BODIES[q.b],rr=Math.hypot(q.dx,q.dy,q.dz),alt=rr-B0.R,ux=q.dx/rr,uy=q.dy/rr,uz=q.dz/rr,m=rMass(r);
@@ -186,3 +186,9 @@ function predict(){PRED=[];PINFO={};if(!R||R.dead||R.landed>=0){PREDV++;return}c
     const fb=bodyPos(b0,t);PRED.push([x-fb[0]+f0[0],y-fb[1]+f0[1],z]);
     const bq=bodyPos(bn,t);if(Math.hypot(x-bq[0],y-bq[1],z)<BODIES[bn].R+groundH3(bn,x-bq[0],y-bq[1],z,t)){PINFO.impact=BODIES[bn].nm;PINFO.impT=t-t0;break}}
   if(tg!=null){PINFO.closest=closest-BODIES[tg].R;PINFO.closestT=closestT-t0}PREDV++}
+
+/* ---------- launch-day weather at the Terra pad: wind, cloud, storms; the weather officer says GO or NO-GO ---------- */
+const WXK=[{n:'Clear',w:0.6,c:0.08,p:3},{n:'Fair',w:1,c:0.4,p:4},{n:'Overcast',w:1.3,c:0.95,p:2},{n:'Windy',w:3.2,c:0.5,p:1.4,nogo:'wind too strong'},{n:'Thunderstorm',w:2.2,c:1,p:0.9,storm:1,nogo:'lightning in the area'}];
+const WX={day:1,k:WXK[1],scrubs:0};
+function wxRoll(){let s=WXK.reduce((a,k)=>a+k.p,0),r=Math.random()*s;for(const k of WXK){r-=k.p;if(r<=0){WX.k=k;break}}WX.day++;return WX.k}
+function wxWind(){return Math.round(6*WX.k.w*(0.85+0.3*Math.sin(WX.day*1.7)))}

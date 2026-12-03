@@ -12,12 +12,15 @@ const MISSIONS=[
  {id:'m7',nm:'Orbit Luna',g:'Get into orbit around Luna.',pay:80000,sci:12,ok:()=>mv('orbit1')>0},
  {id:'m8',nm:'Land on Luna',g:'Land safely on Luna.',pay:120000,sci:20,ok:()=>mv('land1')>0},
  {id:'m9',nm:'Moon rocks',g:'Take a surface sample on Luna and bring it back to Terra.',pay:150000,sci:25,ok:()=>CAR.rocks>0},
+ {id:'m15',nm:'Space station',g:'Dock with Station Halo, 150 km above Terra (Flight tab: Dock with station).',pay:90000,sci:14,ok:()=>mv('dock')>0},
  {id:'m11',nm:'Another planet',g:'Fly into the pull of another planet (Cinder, Veil, Rust, Goliath or Rime).',pay:250000,sci:40,ok:()=>[3,4,5,7,10].some(b=>mv('soi'+b)>0)},
  {id:'m12',nm:'Red dust',g:'Land on Rust.',pay:400000,sci:60,ok:()=>mv('land5')>0},
  {id:'m13',nm:'The giant',g:'Get into orbit around Goliath.',pay:500000,sci:70,ok:()=>mv('orbit7')>0},
  {id:'m14',nm:'Ice moon',g:'Land on Frost, a moon of Goliath.',pay:700000,sci:90,ok:()=>mv('land8')>0},
  {id:'m10',nm:'Escape',g:'Leave Terra’s pull for good (escape speed).',pay:100000,sci:15,ok:()=>mv('escape')>0},
 ];
+function crewRank(xp){return xp>=40?'Commander':xp>=18?'Veteran':xp>=6?'Pilot':'Rookie'}
+function crewBonus(){return 1+0.1*(R&&R.crew?R.crew.filter(n=>{const c=CAR.crew.find(c=>c.nm===n);return c&&c.xp>=18}).length:0)}
 const CREWPOOL=['Ada Vega','Yuri Kepler','Mae Orion','Neil Okafor','Sally Ride-Novak','Kalpana Ito','Chris Hadfield-Reyes','Valentina Peake','Rakesh Banerjee','Ellen Lovell','Kofi Mensah','Rin Tanaka'];
 const CAR={mode:'career',funds:60000,sci:0,tech:{t0:1},done:{},sciDone:{},crew:[],rocks:0,flights:0};
 function carNew(mode){Object.assign(CAR,{mode,funds:mode==='sandbox'?1e9:60000,sci:mode==='sandbox'?999:0,tech:mode==='sandbox'?Object.fromEntries(TECH.map(t=>[t.id,1])):{t0:1},done:{},sciDone:{},rocks:0,flights:0,crew:CREWPOOL.slice(0,4).map(n=>({nm:n,xp:0,st:'ready'}))});carSave()}
@@ -36,7 +39,7 @@ function runExp(k){if(!R||R.dead)return;const E=EXP[k];if(E.need==='crew'&&!R.cr
   const si=situation(R),key=`${k}:${BODIES[si.b].id}:${si.s}`;if(CAR.sciDone[key]||R.data.some(d=>d.key===key))return toast(`You already have a ${E.nm.toLowerCase()} from ${BODIES[si.b].nm} ${SITN[si.s]}`);
   const val=Math.round(E.base*si.m*(BODIES[si.b].sci||1));R.data.push({key,nm:`${E.nm}: ${BODIES[si.b].nm}, ${SITN[si.s]}`,val,moon:si.b===1&&k==='sample'});callout(`+${val} science stored`,R.x,R.y,'#9fe3ff');toast(`${E.nm} done ${SITN[si.s]} on ${BODIES[si.b].nm}. Worth ${val} science: send it home now for half, or bring it back for all of it.`,6000);ev('exp');chEv('exp',{k,b:si.b,s:si.s});syncPanel()}
 function transmit(){if(!R||!R.data.length)return toast('No science data on board yet');let got=0;for(const d of R.data){const v=d.val*0.5;got+=v;CAR.sciDone[d.key]=1}CAR.sci+=got;R.data=[];carSave();toast(`Sent home: +${got.toFixed(1)} science`);ev('transmit');chEv('transmit',{});syncPanel()}
-function recover(){if(!R)return;const onTerra=(R.landed===0||(R.onWheels&&R.wheelB===0))&&!R.dead;let got=0,pay=0;if(onTerra){for(const d of R.data){got+=d.val;CAR.sciDone[d.key]=1;if(d.moon)CAR.rocks++}pay=Math.round(designCost(R.parts)*0.8);CAR.sci+=got;CAR.funds+=pay;for(const c of CAR.crew)if(c.st==='flying'){c.st='ready';c.xp+=Math.round(R.maxAlt/20000)+1}}
+function recover(){if(!R)return;const onTerra=(R.landed===0||(R.onWheels&&R.wheelB===0))&&!R.dead;let got=0,pay=0;if(onTerra){for(const d of R.data){got+=Math.round(d.val*crewBonus());CAR.sciDone[d.key]=1;if(d.moon)CAR.rocks++}pay=Math.round(designCost(R.parts)*0.8);CAR.sci+=got;CAR.funds+=pay;for(const c of CAR.crew)if(c.st==='flying'){c.st='ready';c.xp+=Math.round(R.maxAlt/20000)+1}}
   carSave();checkMissions();if(onTerra)toast(`Recovered! +${got} science and ${pay.toLocaleString()} back for the parts.`,6000);R=null;DEB=[];PRED=[];toBuild()}
 /* ---------- missions pay money ---------- */
 function checkMissions(){if(CAR.mode==='sandbox'||S.scen!=='pad')return;for(const m of MISSIONS){if(CAR.done[m.id])continue;let ok=false;try{ok=m.ok()}catch(e){}if(ok){CAR.done[m.id]=1;CAR.funds+=m.pay;CAR.sci+=m.sci;carSave();toast(`Mission complete: ${m.nm}! +${m.pay.toLocaleString()} and +${m.sci} science`,6500);callout('Mission complete!',R?R.x:C0,R?R.y:C0,'#8fe39a');ev('mission');chEv('mission',{id:m.id})}}}
