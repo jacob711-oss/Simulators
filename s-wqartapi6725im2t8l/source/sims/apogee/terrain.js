@@ -27,7 +27,7 @@ function buildPatch(b,c,s){const B=BODIES[b],N=200,UV=new Float32Array((N+1)*(N+
   let e1=[c[1]*up[2]-c[2]*up[1],c[2]*up[0]-c[0]*up[2],c[0]*up[1]-c[1]*up[0]];let l=Math.hypot(...e1);e1=e1.map(v=>v/l);const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]];
   const fn=B.kind==='terra'?terraAt:B.kind==='moon'?lunaAt:WORLDTEX[B.kind],ts=Math.tan(s);let k=0;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u0=i/N*2-1,v0=j/N*2-1,u=Math.sign(u0)*Math.abs(u0)**1.9,v=Math.sign(v0)*Math.abs(v0)**1.9;let d=[c[0]+(e1[0]*u+e2[0]*v)*ts,c[1]+(e1[1]*u+e2[1]*v)*ts,c[2]+(e1[2]*u+e2[2]*v)*ts];l=Math.hypot(...d);d=d.map(x=>x/l);
-    const m=Math.max(Math.abs(u0),Math.abs(v0)),w=m<0.8?1:Math.max(0,1-(m-0.8)/0.2),wf=w*w*(3-2*w);let h=heightAt(b,d[0],d[1],d[2])*wf;if(B.kind==='terra'&&Math.hypot(d[0]-PADDIR[0],d[1]-PADDIR[1],d[2]-PADDIR[2])<0.0075)h-=0.6;
+    const m=Math.max(Math.abs(u0),Math.abs(v0)),w=m<0.8?1:Math.max(0,1-(m-0.8)/0.2),wf=w*w*(3-2*w);let h=heightAt(b,d[0],d[1],d[2])*wf;if(B.kind==='terra'){const pq=Math.hypot(d[0]-PADDIR[0],d[1]-PADDIR[1],d[2]-PADDIR[2]);if(pq<0.0078)h-=pq<0.0064?3:3*(0.0078-pq)/0.0014}
     const rr0=B.R+h-(1-wf)*15;HH[k/3]=h;const gs=ts*B.R/90;UV[k/3*2]=u*gs;UV[k/3*2+1]=v*gs;P[k]=d[0]*rr0;P[k+1]=d[1]*rr0;P[k+2]=d[2]*rr0;let col=fn(d[0],d[1],d[2]);
     C[k]=col[0]/255;C[k+1]=col[1]/255;C[k+2]=col[2]/255;k+=3}
   // what the ground is made of, from its height, steepness and whether it sits in a hollow or on a ridge
@@ -51,6 +51,9 @@ function buildPatch(b,c,s){const B=BODIES[b],N=200,UV=new Float32Array((N+1)*(N+
         if(h<30&&sl<0.1)col=mix(col,T.sand,clamp(1-h/30,0,1)*0.9);
         if(h>1100)col=mix(col,mix(T.rock,T.rock2,n1),clamp((h-1100)/900,0,1));
         if(sl>0.4)col=mix(col,mix(mix(T.rock,hx('#7a5a45'),band),hx('#9a7058'),reg>0.6?0.5:0),clamp((sl-0.4)/0.35,0,1));
+        // farmland around the launch site: a patchwork of crops, meadows and ploughed fields
+        if(z<0&&h<400){const u=x*640000,v=y*640000,pdm=Math.hypot(u,v);if(pdm<11000){const w=clamp((14000-pdm)/5000,0,1)*clamp((pdm-60)/120,0,1)*clamp(1-(sl-0.25)*4,0,1);if(w>0){const ca=0.948,sa=0.317,fu=u*ca-v*sa,fv=u*sa+v*ca,cu=Math.floor(fu/520),cv=Math.floor(fv/380),hs=Math.abs(Math.sin(cu*127.1+cv*311.7)*43758.5)%1,
+          FC=['#4f8a34','#77a83f','#d1b95c','#a8874e','#6c5638','#3f7330','#95b648','#dcc66e','#87a93c','#b49c46','#5a9a3c','#c7a34a'];let fc=hx(FC[Math.floor(hs*FC.length)]);fc=mix(fc,mix(fc,hx('#2e3b22'),0.35),n1*0.6);col=mix(col,fc,w)}if(pdm<800)col=mix(col,mix(hx('#2b5a1f'),hx('#3b6b28'),n1),clamp((800-pdm)/350,0,1))}}
         if(lat>0.55)col=mix(col,hx('#8c8f6e'),clamp((lat-0.55)*5,0,0.8));if(lat>0.78)col=mix(col,T.snow,clamp((lat-0.78)*8,0,1));
         if(h>3200){const sn=clamp((h-3200)/300,0,1)*clamp(1-(sl-0.3)/0.25,0,1);col=mix(col,T.snow,sn)}}}
     else if(B.kind==='rust'){const n2b=fbm(x*90,y*90,z*90,3);col=mix(T.rust,T.rust2,n1*0.7+n2b*0.3);if(reg>0.6)col=mix(col,hx('#3d2a24'),clamp((reg-0.6)*5,0,0.85));if(n2>0.66&&sl<0.15)col=mix(col,hx('#d9893f'),clamp((n2-0.66)*5,0,0.8));
