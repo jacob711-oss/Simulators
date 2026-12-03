@@ -1036,6 +1036,14 @@ function build(){if(document.getElementById('aqBtn'))return;const st=document.cr
   p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')open(false)});p.addEventListener('pointerdown',e=>e.stopPropagation())}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 window.askQuasar=q=>{const b=document.getElementById('aqBtn');if(b)b.click();if(q)ask(q)};
+/* Explain button: one tap asks Quasar to explain what is happening in the game right now */
+try{if(typeof TSTEPS!=='undefined')TSTEPS.push(['Explain','Press Explain (next to Ask Quasar) and Quasar tells you what is happening in your game right now, and why.',r=>(window.AQX||0)>r.n,r=>{r.n=window.AQX||0}])}catch(e){}
+(function(){let n=0;const t=setInterval(()=>{const b=document.getElementById('aqBtn');if(++n>40)clearInterval(t);if(!b||document.getElementById('aqEx'))return;clearInterval(t);
+ const x=document.createElement('button');x.id='aqEx';x.type='button';x.textContent='Explain';x.title='Quasar explains what is happening in your game right now';x.className=b.className;
+ x.style.cssText=b.classList.contains('aqIn')?'margin-left:6px':'position:fixed;right:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:70;padding:7px 13px;border-radius:999px;border:1px solid rgba(180,150,255,.55);background:rgba(14,12,26,.92);color:#efe8ff;font:600 12.5px system-ui,sans-serif;cursor:pointer';
+ if(b.classList.contains('aqIn'))b.after(x);else document.body.appendChild(x);
+ x.onclick=()=>{window.AQX=(window.AQX||0)+1;try{if(typeof chEv==='function')chEv('explain',{})}catch(e){}window.askQuasar('Explain what is happening in my game right now, and why. Keep it short and simple.')};
+ new MutationObserver(()=>{x.hidden=b.hidden}).observe(b,{attributes:true})},500)})();
 })();
 /* ==/ASKQ== */
 

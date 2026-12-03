@@ -64,7 +64,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-o
 .speed-row{display:flex;align-items:center;gap:10px}
 #speed{width:150px;accent-color:var(--flare)}
 #speedOut{min-width:84px;max-width:84px}#speedOut,#elapsed{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}#elapsed{min-width:78px;max-width:96px}
-.elapsed{display:flex;flex-direction:column;gap:3px;border-left:1px solid var(--line);padding-left:14px}
+.elapsed{display:flex;flex-direction:column;gap:3px;border-left:1px solid var(--line);padding-left:14px}#spdHelp{font-size:11.5px;padding:6px 9px;color:var(--flare);border-color:rgba(255,180,84,.5)}#spdHelp[hidden]{display:none}
 .right{margin-left:auto;display:flex;align-items:center;gap:16px;padding:8px 10px 8px 14px}
 .stat{display:flex;flex-direction:column;gap:3px}
 .capped{color:var(--flare)}
@@ -323,7 +323,7 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
       <div class="spds"><button class="spd" data-v="0.00274" title="1 day per second">1 d</button><button class="spd" data-v="0.0833" title="1 month per second">1 mo</button><button class="spd" data-v="1" title="1 year per second">1 yr</button><button class="spd" data-v="10" title="10 years per second">10 yr</button><button class="spd" data-v="100" title="100 years per second">100 yr</button></div>
       <div class="speed-row"><input type="range" id="speed" min="0" max="100" step="0.5" value="49"><output id="speedOut" class="v">0.50 yr/s</output></div>
     </div>
-    <div class="elapsed"><span class="k">Elapsed</span><span id="elapsed" class="v">0 days</span></div>
+    <div class="elapsed"><span class="k">Elapsed</span><span id="elapsed" class="v">0 days</span></div><button id="spdHelp" class="btn" hidden title="Merge tiny bodies and thin out dust so time can run at the speed you picked">Speed up</button>
   </div>
   <div class="right panel">
     <div class="stat"><span class="k">Bodies</span><span id="nBodies" class="v">0</span></div>
@@ -2831,7 +2831,7 @@ let tsAcc=0;
 function updateHud(){
   chTick();
   $('elapsed').textContent=fmtTime(S.t);
-  const so=$('speedOut'),lim=S.capped&&!S.paused&&S.achieved<0.95;so.textContent=fmtSpeed(lim?S.speed*S.achieved:S.speed);so.title=lim?`Running at ${fmtSpeed(S.speed*S.achieved)} of the ${fmtSpeed(S.speed)} asked for: too many bodies to go faster`:'';so.classList.toggle('capped',lim);
+  const so=$('speedOut'),lim=S.capped&&!S.paused&&S.achieved<0.95;so.textContent=fmtSpeed(lim?S.speed*S.achieved:S.speed);so.title=lim?`Running at ${fmtSpeed(S.speed*S.achieved)} of the ${fmtSpeed(S.speed)} asked for: too many bodies to go faster`:'';so.classList.toggle('capped',lim);{const h=$('spdHelp');S._capT=lim?(S._capT||0)+1:0;const sh=S._capT>240&&(S.parts.length>200||S.bodies.some(tinyB));if(h&&h.hidden===sh)h.hidden=!sh}
   so.title=lim?'Your computer can’t compute this many steps per second, so time runs slower than requested. Accuracy is kept.':'';
   document.querySelectorAll('.spd').forEach(b=>b.setAttribute('aria-pressed',Math.abs(Math.log10(S.speed/+b.dataset.v))<0.02));
   $('nBodies').textContent=S.bodies.length;$('nParts').textContent=S.parts.length;$('gridStep').textContent=S.grid?gridLabel:'off';
@@ -3521,6 +3521,11 @@ function frame(now){
 }
 resize();updateCam();setTool('select');showHome();
 requestAnimationFrame(frame);
+function tinyB(b){return b.m<1e-7&&(b.anon||b.comet||/asteroid|debris|rubble/i.test(b.kindLabel||''))}
+$('spdHelp').onclick=()=>{const big=S.bodies.filter(b=>!tinyB(b)&&!b.dead);let m=0;
+  for(const t of S.bodies.filter(b=>tinyB(b)&&!b.dead)){let best=null,bd=1e99;for(const b of big){const d=(b.x-t.x)**2+(b.y-t.y)**2+(b.z-t.z)**2;if(d<bd){bd=d;best=b}}if(best){merge(best,t);m++}}
+  S.bodies=S.bodies.filter(b=>!b.dead);const np=S.parts.length;if(np>200)S.parts=S.parts.filter((_,i)=>i%2===0);S.dirty=true;S._capT=0;$('spdHelp').hidden=true;
+  chEv('speedup',{});toast(`Sped up: ${m} tiny bodies merged${np>200?', dust thinned to '+S.parts.length:''}`)};
 /* ==WORLDS== */
 var SIM={id:"barycenter",name:"Barycenter",freeScen:"solar",home:"solar",defSpeed:1,scens:SCEN.filter(s=>!s.hidden).map(s=>({id:s.id,name:s.t||s.n||s.id,desc:s.d||""})),start:id=>{leaveHome();load(SCEN.find(x=>x.id===id)||SCEN[0]);countPlay("free")},saveState:()=>serialize(),loadState:t=>restoreScene(t)};window.SIM=SIM;SIM.dbg=()=>({S,fmtTime});
 })();
@@ -3690,6 +3695,14 @@ function build(){if(document.getElementById('aqBtn'))return;const st=document.cr
   p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')open(false)});p.addEventListener('pointerdown',e=>e.stopPropagation())}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 window.askQuasar=q=>{const b=document.getElementById('aqBtn');if(b)b.click();if(q)ask(q)};
+/* Explain button: one tap asks Quasar to explain what is happening in the game right now */
+try{if(typeof TSTEPS!=='undefined')TSTEPS.push(['Explain','Press Explain (next to Ask Quasar) and Quasar tells you what is happening in your game right now, and why.',r=>(window.AQX||0)>r.n,r=>{r.n=window.AQX||0}])}catch(e){}
+(function(){let n=0;const t=setInterval(()=>{const b=document.getElementById('aqBtn');if(++n>40)clearInterval(t);if(!b||document.getElementById('aqEx'))return;clearInterval(t);
+ const x=document.createElement('button');x.id='aqEx';x.type='button';x.textContent='Explain';x.title='Quasar explains what is happening in your game right now';x.className=b.className;
+ x.style.cssText=b.classList.contains('aqIn')?'margin-left:6px':'position:fixed;right:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:70;padding:7px 13px;border-radius:999px;border:1px solid rgba(180,150,255,.55);background:rgba(14,12,26,.92);color:#efe8ff;font:600 12.5px system-ui,sans-serif;cursor:pointer';
+ if(b.classList.contains('aqIn'))b.after(x);else document.body.appendChild(x);
+ x.onclick=()=>{window.AQX=(window.AQX||0)+1;try{if(typeof chEv==='function')chEv('explain',{})}catch(e){}window.askQuasar('Explain what is happening in my game right now, and why. Keep it short and simple.')};
+ new MutationObserver(()=>{x.hidden=b.hidden}).observe(b,{attributes:true})},500)})();
 })();
 /* ==/ASKQ== */
 
