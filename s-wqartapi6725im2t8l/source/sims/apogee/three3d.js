@@ -236,7 +236,7 @@ function gl3Controls(){const cv=$('world');const own=e=>e.target===cv;
   const up=e=>{if(!GL.ptrs.has(e.pointerId))return;GL.ptrs.delete(e.pointerId);if(!GL.ptrs.size)GL.drag=null;e.stopImmediatePropagation()};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
   addEventListener('wheel',e=>{if(!own(e)||!GL.ok)return;e.preventDefault();e.stopImmediatePropagation();GL.dist=clamp(GL.dist*Math.exp(e.deltaY*0.0012),glMinD(),3e8);CNT.zoomed++},{capture:true,passive:false});
   $('zIn').onclick=()=>{GL.dist=Math.max(glMinD(),GL.dist/1.6);CNT.zoomed++};$('zOut').onclick=()=>{GL.dist=Math.min(3e8,GL.dist*1.6);CNT.zoomed++};$('zFit').onclick=()=>{glReset();CNT.zoomed++}}
-function glMinD(){const L=R?rocketLen(R.parts):rocketLen(DESIGN);return GL.mode==='map'?BODIES[GL.mapB||0].R*1.2:Math.max(4,L*0.8)}
+function glMinD(){if(EVA.on&&GL.mode!=='map')return 2.5;const L=R?rocketLen(R.parts):rocketLen(DESIGN);return GL.mode==='map'?BODIES[GL.mapB||0].R*1.2:Math.max(4,L*0.8)}
 function glReset(){GL.mode='chase';GL.yaw=0.35;GL.pitch=0.22;GL.dist=Math.max(25,(R?rocketLen(R.parts):rocketLen(DESIGN))*2.6)}
 function glMap(b){if(!R&&b==null)return;const o=R?orbitOf(R,S.t):{b:b,e:2,r:BODIES[b].R*3};GL.mode='map';GL.mapB=b!=null?b:o.b;if(b!=null){const B0=BODIES[b];GL.yaw=0;GL.pitch=1.2;GL.dist=B0.kind==='star'?2.6e11:Math.max(B0.R*6,KIDS[b].length?Math.max(...KIDS[b].map(k=>BODIES[k].orbit))*2.6:B0.R*6);return}GL.yaw=0;GL.pitch=1.2;const span=o.e<1&&o.ap<5e7?o.ap+BODIES[o.b].R:Math.max(o.r,BODIES[o.b].R)*2.2;GL.dist=Math.max(span,BODIES[o.b].R*1.3)*2.4}
 /* ---------- drawing a frame ---------- */
@@ -246,13 +246,13 @@ function sepPuff(r){if(!GL.ok||!GL.smoke)return;const q=rel(r,S.t),b=q.b,ra=rotA
   for(let i=0;i<12;i++){const s=GL.smoke.find(s=>s.age>=1)||GL.smoke[i];const ph=i/12*6.283,tx=-Math.sin(r.a-ra),ty=Math.cos(r.a-ra);s.age=0;s.b=b;s.x=lx;s.y=ly;s.z=(r.z||0);s.vx=tx*Math.cos(ph)*9;s.vy=ty*Math.cos(ph)*9;s.vz=Math.sin(ph)*9;s.sz=w*0.7;s.grow=3;s.life=2.5;s.op=0.7;s.col=1;s.rgb=null;s.s.material.rotation=Math.random()*6}}
 function gl3Render(){if(!GL.ok)return false;const t=S.t,r=GL.r;if(r.domElement.width!==Math.round(W*DPR)||r.domElement.height!==Math.round(H*DPR))r.setSize(W,H,false);
   // what are we looking at?
-  let fx,fy;if(GL.mode==='map'){const bp=bodyPos(GL.mapB||0,t);fx=bp[0];fy=bp[1]}else if(R){fx=R.x;fy=R.y;GL.fz=R.z||0}else if(DPLANE){const tc=bodyPos(0,t),ra=padAngle(t)+0.0014,gd=gearDepth({parts:DESIGN,side:DSIDE});fx=tc[0]+Math.cos(ra)*(BODIES[0].R+gd);fy=tc[1]+Math.sin(ra)*(BODIES[0].R+gd)}else{const [x,y]=padPos(DESIGN);fx=x;fy=y}GL.focus=[fx,fy];const fz=(GL.mode!=='map'&&R)?(R.z||0):0;GL.fz=fz;
+  let fx,fy;if(GL.mode==='map'){const bp=bodyPos(GL.mapB||0,t);fx=bp[0];fy=bp[1]}else if(EVA.on){evaTick();fx=EVA.wx;fy=EVA.wy;GL.fz=EVA.wz}else if(R){fx=R.x;fy=R.y;GL.fz=R.z||0}else if(DPLANE){const tc=bodyPos(0,t),ra=padAngle(t)+0.0014,gd=gearDepth({parts:DESIGN,side:DSIDE});fx=tc[0]+Math.cos(ra)*(BODIES[0].R+gd);fy=tc[1]+Math.sin(ra)*(BODIES[0].R+gd)}else{const [x,y]=padPos(DESIGN);fx=x;fy=y}GL.focus=[fx,fy];const fz=GL.mode==='map'?0:EVA.on?EVA.wz:R?(R.z||0):0;GL.fz=fz;
   const P=(x,y,z)=>V3(x-fx,(z||0)-fz,y-fy);
   // the camera's frame: "up" is away from the nearest world's centre, "side" points out of the orbit plane
   const b=domBody(fx,fy,t,fz),bp=bodyPos(b,t);let ux=fx-bp[0],uz=fy-bp[1],uy=fz;const ul=Math.hypot(ux,uy,uz)||1;ux/=ul;uz/=ul;uy/=ul;const U=GL.mode==='map'?V3(0,1,0):V3(ux,uy,uz),N0=GL.mode==='map'?V3(0,0,-1):V3(0,1,0),E=new THREE.Vector3().crossVectors(N0,U).normalize(),N=GL.mode==='map'?N0:new THREE.Vector3().crossVectors(U,E).normalize();
-  const cp=Math.cos(GL.pitch),dir=new THREE.Vector3().addScaledVector(N,cp*Math.cos(GL.yaw)).addScaledVector(E,cp*Math.sin(GL.yaw)).addScaledVector(U,Math.sin(GL.pitch));
+  const cp=Math.cos(GL.pitch),dir=new THREE.Vector3().addScaledVector(N,cp*Math.cos(GL.yaw)).addScaledVector(E,cp*Math.sin(GL.yaw)).addScaledVector(U,Math.sin(GL.pitch));{const f=new THREE.Vector3().addScaledVector(N,-Math.cos(GL.yaw)).addScaledVector(E,-Math.sin(GL.yaw)),rt=new THREE.Vector3().crossVectors(f,U);GL.camFwd=[f.x,f.z,f.y];GL.camRight=[rt.x,rt.z,rt.y]}
   let dist=GL.dist;if(GL.mode!=='map'){const camAlt=Math.hypot(fx-bp[0]+dir.x*dist,fy-bp[1]+dir.z*dist)-BODIES[b].R;if(camAlt<3&&Math.abs(dir.y)<1)dist=dist}
-  const cam=GL.cam;cam.position.copy(dir).multiplyScalar(dist);if(GL.mode!=='map'){const cw=V3(cam.position.x+fx-bp[0],cam.position.y+fz,cam.position.z+fy-bp[1]);const gnd=BODIES[b].R+(typeof groundH3==='function'?(BODIES[b].kind==='terra'?Math.max(0,groundH3(b,cw.x,cw.z,cw.y,t)):groundH3(b,cw.x,cw.z,cw.y,t)):0)+4,rr0=cw.length();if(rr0<gnd){cw.multiplyScalar(gnd/rr0);cam.position.set(cw.x-fx+bp[0],cw.y-fz,cw.z-fy+bp[1])}}
+  const cam=GL.cam;cam.position.copy(dir).multiplyScalar(dist);if(GL.mode!=='map'){const cw=V3(cam.position.x+fx-bp[0],cam.position.y+fz,cam.position.z+fy-bp[1]);const gnd=BODIES[b].R+(typeof groundH3==='function'?(BODIES[b].kind==='terra'?Math.max(0,groundH3(b,cw.x,cw.z,cw.y,t)):groundH3(b,cw.x,cw.z,cw.y,t)):0)+(EVA.on?0.6:4),rr0=cw.length();if(rr0<gnd){cw.multiplyScalar(gnd/rr0);cam.position.set(cw.x-fx+bp[0],cw.y-fz,cw.z-fy+bp[1])}}
   cam.up.copy(U);cam.lookAt(0,0,0);
   // rocket cam: a camera bolted to the side of the rocket, looking back down past the engines
   if(GL.mode==='rcam'&&R&&!R.dead){const m=R.__m||null,ce=Math.cos(R.el||0),nx=Math.cos(R.a)*ce,ny=Math.sin(R.a)*ce,nz=Math.sin(R.el||0),L=rocketLen(R.parts),w=Math.max(...R.parts.map(p=>PT[p].w||0),2.4),N3=V3(nx,nz,ny),S3=V3(-Math.sin(R.a),0,Math.cos(R.a));
@@ -273,6 +273,7 @@ function gl3Render(){if(!GL.ok)return false;const t=S.t,r=GL.r;if(r.domElement.w
     const ol=GL.orbs[i];if(ol){const pp=bodyPos(B0.parent,t);ol.position.copy(P(pp[0],pp[1]));ol.visible=(GL.mode==='map'||GL.dist>B0.orbit*0.05)&&B0.orbit*1.0>GL.dist*0.004;ol.material.color.set(i===G.target?0xffd23a:0x8890a0);ol.material.opacity=i===G.target?0.7:0.28}});
   GL.clouds.rotation.y=OMEGA*t*0.88;GL.atm.position.copy(GL.terra.position);GL.atm.visible=true;GL.atm.material.uniforms.sun.value=GL.sunDir;GL.site.visible=Math.hypot(fx-bodyPos(0,t)[0],fy-bodyPos(0,t)[1])<BODIES[0].R+4e5;
   updatePatch(cb,cam,fx,fy,t);if(typeof nearClouds==='function')nearClouds();if(typeof seaTick==='function')seaTick();
+  evaRender(P);
   // rocket and debris
   const live=new Set();const BX=new THREE.Matrix4();const place=(obj,parts,x,y,a,side,z,el)=>{const m=rocketMesh(obj,parts,side);m.visible=true;m.position.copy(P(x,y,z));const ce=Math.cos(el||0),se=Math.sin(el||0),ca=Math.cos(a),sa=Math.sin(a);BX.makeBasis(V3(-sa,0,ca),V3(ca*ce,se,sa*ce),V3(-ca*se,ce,-sa*se));m.quaternion.setFromRotationMatrix(BX);live.add(m);return m};
   if(R&&!R.dead){const m=place(R,R.parts,R.x,R.y,R.a,R.side,R.z,R.el);const fl=m.getObjectByName('flame');const burning=R.lit&&((R.thr>0&&liquid(R)>0&&engines(R).some(i=>PT[R.parts[i]].k==='eng'))||engines(R).some(i=>PT[R.parts[i]].k==='srb'&&R.fuel[i]>0)||(R.thrAcc>0.05&&(R.sfuel||[]).some(f=>f>0)));
@@ -317,3 +318,92 @@ function gl3Render(){if(!GL.ok)return false;const t=S.t,r=GL.r;if(r.domElement.w
   const showLines=GL.dist>2000||GL.mode==='map';GL.path.visible=showLines&&PRED.length>1;GL.plan.visible=showLines&&PLANP.length>1;
   r.render(GL.scene,cam);return true}
 function gl3Project(x,y,z){const v=V3(x-GL.focus[0],z||0,y-GL.focus[1]).project(GL.cam);if(v.z>1)return null;return[(v.x+1)/2*W,(1-v.y)/2*H]}
+
+/* ---------- getting out: walk around on any world you land on, with a jetpack where there is no air ---------- */
+// the astronaut lives in the world's own spinning frame (body-fixed metres from its centre), so they stay put while the world turns
+const EVA={on:false,b:0,p:[0,0,0],v:[0,0,0],face:[1,0,0],fuel:1,grounded:true,phase:0,flags:[],keys:new Set(),mesh:null,who:'',wx:0,wy:0,wz:0,jet:false,lastT:0,msgT:0};
+const evaRot=(b,t)=>{const th=rotAng(b,t);return[Math.cos(th),Math.sin(th)]};
+const evaToWorld=(b,p,t)=>{const [c,s]=evaRot(b,t),bp=bodyPos(b,t);return[bp[0]+c*p[0]-s*p[1],bp[1]+s*p[0]+c*p[1],p[2]]};
+const evaFromRel=(b,dx,dy,dz,t)=>{const [c,s]=evaRot(b,t);return[c*dx+s*dy,-s*dx+c*dy,dz]};
+const evaVecToWorld=(b,v,t)=>{const [c,s]=evaRot(b,t);return[c*v[0]-s*v[1],s*v[0]+c*v[1],v[2]]};
+function evaGround(b,p,t){const [c,s]=evaRot(b,t),dx=c*p[0]-s*p[1],dy=s*p[0]+c*p[1];let h=groundH3(b,dx,dy,p[2],t);if(BODIES[b].kind==='terra')h=Math.max(0,h);return BODIES[b].R+h}
+const evaCanJet=b=>!BODIES[b].atm||(BODIES[b].rho0||0)<0.05;
+function evaCanStart(){return R&&!R.dead&&R.landed>=0&&R.crew&&R.crew.length>0&&!(EVA.on&&EVA.r===R)}
+function evaStart(){if(!evaCanStart())return toast(R&&R.crew&&!R.crew.length?'There is nobody on board to get out':'Land first, then get out');
+  const t=S.t,q=rel(R,t),b=q.b,B=BODIES[b],cp=evaFromRel(b,q.dx,q.dy,q.dz||0,t),r=Math.hypot(...cp),u=cp.map(x=>x/r);
+  let e1=[-u[1],u[0],0];if(Math.hypot(...e1)<1e-6)e1=[1,0,0];const l=Math.hypot(...e1);e1=e1.map(x=>x/l);
+  const w=Math.max(...R.parts.map(p=>PT[p].w||2.4),2.4),off=w/2+2.2,p=cp.map((x,i)=>x+e1[i]*off),rr0=Math.hypot(...p),g=evaGround(b,p,t);
+  Object.assign(EVA,{on:true,r:R,b,p:p.map(x=>x/rr0*(g+0.02)),v:[0,0,0],face:e1.map(x=>-x),fuel:1,grounded:true,phase:0,who:(R.crew[0]&&(typeof R.crew[0]==='string'?R.crew[0]:R.crew[0].nm))||'The astronaut',lastT:performance.now(),jet:false});
+  EVA.camSave={mode:GL.mode,dist:GL.dist,pitch:GL.pitch};GL.mode='chase';GL.dist=9;GL.pitch=0.28;
+  if(EVA.mesh)EVA.mesh.visible=true;evaUI();ev&&ev('eva');chEv('eva',{b});
+  toast(`${EVA.who} climbs out onto ${B.nm}. W A S D (or arrows) to walk, Shift to run, Space to jump${evaCanJet(b)?', J for the jetpack':''}. F plants a flag, Q takes a sample, E climbs back in.`,9000)}
+function evaBoard(){if(!EVA.on)return;const d=evaDistToCraft();if(d>evaReach())return toast('Walk back to your craft to climb in ('+Math.round(d)+' m away)');EVA.on=false;if(EVA.mesh)EVA.mesh.visible=false;if(EVA.camSave)Object.assign(GL,EVA.camSave);evaUI();toast(EVA.who+' is back on board')}
+function evaReach(){const w=R?Math.max(...R.parts.map(p=>PT[p].w||2.4),2.4):3;return w/2+4.5}
+function evaDistToCraft(){if(!R)return 1e9;const t=S.t,q=rel(R,t),cp=evaFromRel(EVA.b,q.dx,q.dy,q.dz||0,t),r=Math.hypot(...EVA.p),u=EVA.p.map(x=>x/r),d=cp.map((x,i)=>x-EVA.p[i]),dn=d[0]*u[0]+d[1]*u[1]+d[2]*u[2];return Math.hypot(...d.map((x,i)=>x-dn*u[i]))}
+function evaFlag(){if(!EVA.on)return;const r=Math.hypot(...EVA.p),u=EVA.p.map(x=>x/r),p=EVA.p.map((x,i)=>x+EVA.face[i]*1.2);EVA.flags.push({b:EVA.b,p,u,mesh:null});chEv('flag',{b:EVA.b});ev&&ev('flag');toast(`${EVA.who} plants a flag on ${BODIES[EVA.b].nm}`)}
+function evaSample(){if(!EVA.on)return;if(typeof runExp==='function'){runExp('sample')}else toast('Sample taken')}
+// the astronaut: white suit, gold visor, backpack with jetpack nozzles, arms and legs that swing as they walk
+function evaBuildMesh(){const g=new THREE.Group(),suit=new THREE.MeshStandardMaterial({color:0xf1f2f4,roughness:0.75}),dark=new THREE.MeshStandardMaterial({color:0x4a4e57,roughness:0.6,metalness:0.4}),visor=new THREE.MeshStandardMaterial({color:0xd9a441,roughness:0.12,metalness:0.95,envMap:GL.env||null}),stripe=new THREE.MeshStandardMaterial({color:0xe0552a,roughness:0.6});
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.24,0.62,16),suit);torso.position.y=1.12;g.add(torso);const band=new THREE.Mesh(new THREE.CylinderGeometry(0.275,0.275,0.07,16),stripe);band.position.y=1.24;g.add(band);
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(0.2,20,14),suit);helm.position.y=1.6;g.add(helm);const vs=new THREE.Mesh(new THREE.SphereGeometry(0.172,20,14,-0.95,1.9,0.55,1.25),visor);vs.position.set(0,1.6,0);vs.rotation.y=Math.PI/2;g.add(vs);
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.56,0.24),suit);pack.position.set(0,1.18,-0.25);g.add(pack);for(const x of [-0.12,0.12]){const n=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.12,10),dark);n.position.set(x,0.86,-0.27);g.add(n)}
+  const jf=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.6,12,1,true),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false}));jf.rotation.x=Math.PI;jf.position.set(0,0.5,-0.27);jf.name='jet';jf.visible=false;g.add(jf);
+  const limb=(len,r,x,y,z,nm)=>{const p=new THREE.Group();p.position.set(x,y,z);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.9,len,10),suit);m.position.y=-len/2;p.add(m);const b2=new THREE.Mesh(new THREE.SphereGeometry(r*1.15,10,8),dark);b2.position.y=-len;p.add(b2);p.name=nm;g.add(p);return p};
+  limb(0.82,0.1,-0.12,0.82,0,'legL');limb(0.82,0.1,0.12,0.82,0,'legR');limb(0.58,0.075,-0.34,1.38,0,'armL');limb(0.58,0.075,0.34,1.38,0,'armR');
+  g.traverse(o=>{if(o.isMesh&&o.name!=='jet')o.castShadow=true});return g}
+function evaFlagMesh(){const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,2.4,8),new THREE.MeshStandardMaterial({color:0xd8dce2,roughness:0.3,metalness:0.8}));pole.position.y=1.2;g.add(pole);
+  const c=document.createElement('canvas');c.width=192;c.height=128;const x=c.getContext('2d');x.fillStyle='#1f4f9e';x.fillRect(0,0,192,128);x.fillStyle='#e0552a';x.fillRect(0,46,192,36);x.fillStyle='#ffd23a';x.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,rr=i%2?9:22;x.lineTo(40+Math.cos(a)*rr,64+Math.sin(a)*rr)}x.fill();
+  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const cl=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.72),new THREE.MeshStandardMaterial({map:tx,side:THREE.DoubleSide,roughness:0.8}));cl.position.set(0.56,2.0,0);g.add(cl);const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,1.12,6),pole.material);bar.rotation.z=Math.PI/2;bar.position.set(0.56,2.37,0);g.add(bar);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+// called every frame (real time, so walking feels the same at any time warp)
+function evaTick(){if(!EVA.on)return;if(!R||R.dead||R.landed<0||R!==EVA.r){EVA.on=false;if(EVA.mesh)EVA.mesh.visible=false;evaUI();return}
+  const now=performance.now(),dt=Math.min(0.05,(now-EVA.lastT)/1000);EVA.lastT=now;if(S.paused||dt<=0)return;const t=S.t,b=EVA.b,B=BODIES[b],r=Math.hypot(...EVA.p),u=EVA.p.map(x=>x/r),g=B.mu/(r*r),K=EVA.keys;
+  // walking directions from the camera: forward is where the camera looks, along the ground
+  let fw=[0,0,0],rt=[0,0,0];if(GL.camFwd){const [c,s]=evaRot(b,t),f=GL.camFwd,rr=GL.camRight;fw=[c*f[0]+s*f[1],-s*f[0]+c*f[1],f[2]];rt=[c*rr[0]+s*rr[1],-s*rr[0]+c*rr[1],rr[2]]}
+  const flat=v=>{const d=v[0]*u[0]+v[1]*u[1]+v[2]*u[2],w=v.map((x,i)=>x-d*u[i]),l=Math.hypot(...w)||1;return w.map(x=>x/l)};fw=flat(fw);rt=flat(rt);
+  const ix=(K.has('d')||K.has('arrowright')||K.has('pad-r')?1:0)-(K.has('a')||K.has('arrowleft')||K.has('pad-l')?1:0),iy=(K.has('w')||K.has('arrowup')||K.has('pad-u')?1:0)-(K.has('s')||K.has('arrowdown')||K.has('pad-d')?1:0);
+  let want=[0,0,0];if(ix||iy){const l=Math.hypot(ix,iy);want=fw.map((x,i)=>(x*iy+rt[i]*ix)/l);EVA.face=want.slice()}
+  const low=g<4,run=K.has('shift'),spd=(low?(run?3.2:2):(run?4:1.5))*(EVA.grounded?1:0);const vr=EVA.v[0]*u[0]+EVA.v[1]*u[1]+EVA.v[2]*u[2];
+  const jetOn=evaCanJet(b)&&(K.has('j')||K.has('pad-jet'))&&EVA.fuel>0;EVA.jet=jetOn;
+  if(EVA.grounded){const vh=EVA.v.map((x,i)=>x-vr*u[i]),k=Math.min(1,dt*(low?40:8));for(let i=0;i<3;i++)EVA.v[i]=vh[i]+(want[i]*spd-vh[i])*k;
+    if((K.has(' ')||K.has('pad-jump'))&&!EVA.jumpHeld){const jv=low?2.4:3.0;for(let i=0;i<3;i++)EVA.v[i]+=u[i]*jv;EVA.grounded=false;EVA.jumpHeld=true}
+    else if(low&&(ix||iy)){for(let i=0;i<3;i++)EVA.v[i]+=u[i]*0.7;EVA.grounded=false} // the bouncy low-gravity hop}
+  }else{const ac=jetOn?1.6:0.25;for(let i=0;i<3;i++)EVA.v[i]+=want[i]*ac*dt}
+  if(!(K.has(' ')||K.has('pad-jump')))EVA.jumpHeld=false;
+  if(jetOn){const up=Math.max(g*1.35,2);for(let i=0;i<3;i++)EVA.v[i]+=u[i]*up*dt;EVA.fuel=Math.max(0,EVA.fuel-dt/40);EVA.grounded=false;if(EVA.fuel<=0)toast('The jetpack is empty. Climb back in to refill it.')}
+  for(let i=0;i<3;i++){EVA.v[i]-=u[i]*g*dt;EVA.p[i]+=EVA.v[i]*dt}
+  // air slows you a little on worlds with air
+  if(B.atm){const k=Math.exp(-dt*0.15*(B.rho0||1));for(let i=0;i<3;i++)EVA.v[i]*=k}
+  const r2=Math.hypot(...EVA.p),gr=evaGround(b,EVA.p,t);if(r2<=gr){const u2=EVA.p.map(x=>x/r2),vn=EVA.v[0]*u2[0]+EVA.v[1]*u2[1]+EVA.v[2]*u2[2];if(vn<-7&&now-EVA.msgT>3000){EVA.msgT=now;toast('Ouch! That was a hard landing')}if(vn<0)for(let i=0;i<3;i++)EVA.v[i]-=vn*u2[i];for(let i=0;i<3;i++)EVA.p[i]=u2[i]*gr;EVA.grounded=true}
+  else if(r2>gr+0.05)EVA.grounded=false;
+  // when you are near the craft, the jetpack refills
+  if(EVA.grounded&&evaDistToCraft()<evaReach())EVA.fuel=Math.min(1,EVA.fuel+dt/8);
+  const hs=Math.hypot(...EVA.v.map((x,i)=>x-(EVA.v[0]*u[0]+EVA.v[1]*u[1]+EVA.v[2]*u[2])*u[i]));EVA.phase+=hs*dt*3.2;EVA.speed=hs;
+  const wp=evaToWorld(b,EVA.p,t);EVA.wx=wp[0];EVA.wy=wp[1];EVA.wz=wp[2];evaHud()}
+// draw the astronaut and the flags
+function evaRender(P){if(!GL.ok)return;if(!EVA.mesh&&EVA.on){EVA.mesh=evaBuildMesh();GL.scene.add(EVA.mesh)}
+  const t=S.t,orient=(obj,b,p,u,fwd)=>{const w=evaToWorld(b,p,t),uw=evaVecToWorld(b,u,t),fw=evaVecToWorld(b,fwd,t);obj.position.copy(P(w[0],w[1],w[2]));const U=V3(uw[0],uw[2],uw[1]).normalize(),F0=V3(fw[0],fw[2],fw[1]),F=F0.sub(U.clone().multiplyScalar(F0.dot(U))).normalize(),X=new THREE.Vector3().crossVectors(U,F).normalize();
+    const M=new THREE.Matrix4().makeBasis(X,U,F);obj.quaternion.setFromRotationMatrix(M)};
+  if(EVA.mesh){EVA.mesh.visible=EVA.on;if(EVA.on){const r=Math.hypot(...EVA.p),u=EVA.p.map(x=>x/r);orient(EVA.mesh,EVA.b,EVA.p,u,EVA.face);const sw=EVA.grounded?Math.sin(EVA.phase)*Math.min(0.7,EVA.speed*0.35):0.25;
+      const L=n=>EVA.mesh.getObjectByName(n);L('legL').rotation.x=sw;L('legR').rotation.x=-sw;L('armL').rotation.x=-sw*0.8;L('armR').rotation.x=sw*0.8;const j=L('jet');j.visible=EVA.jet;if(EVA.jet)j.scale.set(1,0.8+Math.random()*0.5,1)}}
+  for(const f of EVA.flags){if(!f.mesh){f.mesh=evaFlagMesh();GL.scene.add(f.mesh)}const near=Math.hypot(...evaToWorld(f.b,f.p,t).map((x,i)=>x-[GL.focus[0],GL.focus[1],GL.fz||0][i]))<3000;f.mesh.visible=near&&GL.mode!=='map';if(f.mesh.visible){let e=[-f.u[1],f.u[0],0];if(Math.hypot(...e)<1e-6)e=[1,0,0];orient(f.mesh,f.b,f.p,f.u,e)}}}
+// on-screen buttons and a small status line
+function evaUI(){let box=document.getElementById('evaBox');if(!box){box=document.createElement('div');box.id='evaBox';box.innerHTML=`<style>
+#evaOut{position:fixed;left:50%;bottom:122px;transform:translateX(-50%);z-index:60;padding:12px 26px;border-radius:999px;border:2px solid #b9e3ff;background:linear-gradient(180deg,#3aa0ff,#1f6fd1);color:#fff;font:700 17px "Oxanium",system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 24px rgba(31,111,209,.5)}
+#evaPanel{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:calc(100vw - 32px)}
+#evaPanel .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto}#evaPanel button{font:600 13px "IBM Plex Sans",system-ui,sans-serif;padding:9px 13px;border-radius:10px;border:1px solid #3a4560;background:rgba(16,21,33,.92);color:#e8ecf4;cursor:pointer;touch-action:none;user-select:none}
+#evaPanel button.hot{background:#1f6fd1;border-color:#8fc6ff}#evaStat{font:500 12px "IBM Plex Mono",monospace;color:#e8ecf4;background:rgba(16,21,33,.85);border:1px solid #3a4560;border-radius:8px;padding:5px 10px}
+#evaPad{display:none}@media (pointer:coarse),(max-width:700px){#evaPad{display:grid;grid-template-columns:repeat(3,46px);gap:4px;pointer-events:auto}#evaPanel{bottom:100px}#evaOut{bottom:110px}}#evaPad button{padding:10px 0}
+</style><button id="evaOut" type="button" hidden>GET OUT</button><div id="evaPanel" hidden><div id="evaStat"></div><div id="evaPad"><span></span><button data-k="pad-u">Fwd</button><span></span><button data-k="pad-l">Left</button><button data-k="pad-d">Back</button><button data-k="pad-r">Right</button></div>
+<div class="row"><button data-k="pad-jump">Jump</button><button data-k="pad-jet" id="evaJetB">Jetpack</button><button id="evaFlagB" type="button">Plant flag (F)</button><button id="evaSampB" type="button">Take sample (Q)</button><button id="evaInB" class="hot" type="button">Climb in (E)</button></div></div>`;document.body.appendChild(box);
+    $('evaOut').onclick=evaStart;$('evaInB').onclick=evaBoard;$('evaFlagB').onclick=evaFlag;$('evaSampB').onclick=evaSample;
+    box.querySelectorAll('[data-k]').forEach(bt=>{const k=bt.dataset.k,on=e=>{e.preventDefault();EVA.keys.add(k)},off=()=>EVA.keys.delete(k);bt.addEventListener('pointerdown',on);bt.addEventListener('pointerup',off);bt.addEventListener('pointerleave',off);bt.addEventListener('pointercancel',off)})}
+  $('evaPanel').hidden=!EVA.on;$('evaJetB').hidden=!(EVA.on&&evaCanJet(EVA.b))}
+function evaHud(){const st=$('evaStat');if(!st)return;const d=evaDistToCraft(),jet=evaCanJet(EVA.b)?` · jetpack ${Math.round(EVA.fuel*100)}%`:'';st.textContent=`${EVA.who} on ${BODIES[EVA.b].nm} · ${d<evaReach()?'next to the craft':Math.round(d)+' m from the craft'}${jet}`}
+// keys go to the astronaut (not the rocket) while they are outside
+addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();
+  if(!EVA.on){if(k==='g'&&evaCanStart()&&typeof MODE!=='undefined'&&MODE==='flight'){e.preventDefault();e.stopImmediatePropagation();evaStart()}return}
+  if(k==='e'){evaBoard()}else if(k==='f'){if(!e.repeat)evaFlag()}else if(k==='q'){if(!e.repeat)evaSample()}else EVA.keys.add(k);
+  if(!['escape','m','p','tab'].includes(k)){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('keyup',e=>{EVA.keys.delete(e.key.toLowerCase());if(e.key==='Shift')EVA.keys.delete('shift')},true);
+addEventListener('blur',()=>EVA.keys.clear());
+setInterval(()=>{if(!document.getElementById('evaBox')){if(typeof $==='function'&&document.body)evaUI();else return}const o=$('evaOut');const show=!!(evaCanStart()&&typeof MODE!=='undefined'&&MODE==='flight'&&(!$('home')||$('home').hidden));if(o.hidden===show)o.hidden=!show},300);
