@@ -154,13 +154,14 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
 <label>How should Quasar reply?<textarea id="pStyle2" rows="2" maxlength="400" placeholder="For example: short answers, with examples. Explain things simply."></textarea></label>
 <label class="chk"><input type="checkbox" id="pSpeak"> Read every answer aloud automatically</label>
 <label>Quasar server address (optional). With your own server, Quasar searches and reads the web without browser limits.<input id="pServer" type="url" placeholder="https://quasar-server.yourname.workers.dev" style="width:100%"></label>
+<label>Google Gemini key (free). Needed for the Google model, which answers using Google Search. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved on this device only and sent only to Google.<input id="pGkey" type="password" autocomplete="off" placeholder="Paste your Gemini key" style="width:100%"></label>
 <label class="chk"><input type="checkbox" id="pTrack"> Let Quasar track my progress in the simulators</label>
 <div class="memh">What Quasar remembers about you</div><div id="memList" class="memlist"></div>
 <p class="capt">Saved on this device only. Quasar uses it in every chat.</p>
 <div class="dact"><button class="hbtn" id="pClear" type="button">Clear memory</button><button class="hbtn pri" id="pSave" type="button">Save</button></div></div></div><div class="drop">Drop photos or files here</div>
 <div class="col">
 <header><button class="ibtn" id="menuBtn" aria-label="Chats"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-<div class="logo" aria-hidden="true"><svg class="qface qf-live" viewBox="0 0 48 48"></svg></div><h1>QUASAR</h1><select id="model" class="msel" aria-label="AI model" title="AI model"><option value="openai">Normal 1</option><option value="openai-large">Smart</option><option value="deepseek-reasoning">Deep thinking</option></select><span class="hsp"></span><button class="ibtn" id="setBtn" title="Settings and memory" aria-label="Settings and memory"><svg width="17" height="17" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+<div class="logo" aria-hidden="true"><svg class="qface qf-live" viewBox="0 0 48 48"></svg></div><h1>QUASAR</h1><select id="model" class="msel" aria-label="AI model" title="AI model"><option value="openai">Normal 1</option><option value="openai-large">Smart</option><option value="deepseek-reasoning">Deep thinking</option><option value="gemini">Google</option><option value="chrome">Chrome AI</option></select><span class="hsp"></span><button class="ibtn" id="setBtn" title="Settings and memory" aria-label="Settings and memory"><svg width="17" height="17" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 <a class="hbtn wide" href="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/">Simulators</a></header>
 <main id="main"><div class="wrap" id="log"></div></main>
 <footer>
@@ -343,15 +344,46 @@ async function webSearch(q,signal){const out=[];const add=(title,url,text,max)=>
       (j.RelatedTopics||[]).slice(0,2).forEach(t=>{if(t.Text&&t.FirstURL)add(t.Text.split(' - ')[0].slice(0,60),t.FirstURL,t.Text)})})()];
   await Promise.allSettled(jobs.map(p=>Promise.race([p,sleep(5000)])));return out.slice(0,9)}
 const wantsSearch=t=>/(search|look up|google|latest|news|today|tonight|this week|this year|right now|current(ly)?|recent(ly)?|who won|price of|weather|score|20[2-9]\d)\b/i.test(t);
+/* ---------- Google and Chrome models ---------- */
+// Google: Gemini with Google Search, using the person's own free key (kept on this device, sent only to Google)
+const GKEY=()=>{try{return (localStorage.getItem('quasar_gkey')||'').trim()}catch(e){return ''}};
+const qerr=m=>Object.assign(new Error(m),{qmsg:m});
+const partsOf=c=>!Array.isArray(c)?[{text:String(c||'')}]:c.map(p=>{if(p.type==='text')return{text:p.text||''};const u=p.image_url&&(p.image_url.url||p.image_url),m=typeof u==='string'&&u.match(/^data:([^;]+);base64,(.*)$/);return m?{inline_data:{mime_type:m[1],data:m[2]}}:{text:''}}).filter(p=>p.inline_data||p.text);
+async function askGemini(msgs,signal,onText,system){const k=GKEY();if(!k)throw qerr('The Google model needs your free Gemini key: open Settings (the gear) and paste it in. Using Normal 1 for now…');
+  const contents=[];for(const m of msgs){const role=m.role==='assistant'?'model':'user',parts=partsOf(m.content);if(!parts.length)continue;const l=contents[contents.length-1];if(l&&l.role===role)l.parts.push(...parts);else contents.push({role,parts})}
+  const body=JSON.stringify({system_instruction:{parts:[{text:system||SYSTEM}]},contents,tools:[{google_search:{}}]});let r;
+  for(const mdl of ['gemini-flash-latest','gemini-2.5-flash']){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mdl+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body,signal});if(r.status!==404)break}
+  if([400,401,403].includes(r.status))throw qerr('Google did not accept your Gemini key. Check it in Settings. Using Normal 1 for now…');
+  if(!r.ok||!r.body)throw qerr('Google is busy right now. Using Normal 1 for now…');
+  const rd=r.body.getReader(),dec=new TextDecoder(),src=new Map();let buf='',text='';
+  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;
+      try{const c=(JSON.parse(line.slice(5)).candidates||[])[0];if(!c)continue;for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought){text+=p.text;onText(text)}
+        for(const g of (c.groundingMetadata&&c.groundingMetadata.groundingChunks)||[])if(g.web&&g.web.uri)src.set(g.web.uri,g.web.title||g.web.uri)}catch(e){}}}
+  if(!text)throw qerr('Google sent no answer. Using Normal 1 for now…');
+  if(src.size){text+='\n\n**Sources (Google Search):** '+[...src].slice(0,6).map(([u,ti])=>'['+String(ti).replace(/[\[\]]/g,'')+']('+u+')').join(' · ');onText(text)}
+  return text}
+// Chrome AI: the model built into Google Chrome (Gemini Nano). It runs on this computer, so it even works offline.
+const CHROME=()=>typeof LanguageModel!=='undefined'?LanguageModel:(self.ai&&self.ai.languageModel)||null;
+async function askChrome(msgs,signal,onText,system){const LM=CHROME();if(!LM)throw qerr('Chrome AI only works in Google Chrome on a computer (version 138 or newer). Using Normal 1 for now…');
+  let av='available';try{av=LM.availability?await LM.availability():await LM.capabilities().then(c=>c.available==='readily'?'available':c.available==='after-download'?'downloadable':'unavailable')}catch(e){}
+  if(av==='unavailable'||av==='no')throw qerr('This computer cannot run Chrome AI (it needs a newer computer with enough memory). Using Normal 1 for now…');
+  const txt=c=>Array.isArray(c)?c.filter(p=>p.type==='text').map(p=>p.text).join('\n'):String(c||'');
+  const hist=msgs.slice(0,-1).slice(-6).map(m=>({role:m.role==='assistant'?'assistant':'user',content:txt(m.content)})).filter(m=>m.content);
+  if(av!=='available')onText('Downloading Chrome AI to this computer (one time only)…');
+  let s;try{s=await LM.create({initialPrompts:[{role:'system',content:system||SYSTEM},...hist],expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}],signal,
+    monitor(m){m.addEventListener('downloadprogress',e=>onText('Downloading Chrome AI to this computer (one time only): '+Math.round(e.total>1?e.loaded/e.total*100:e.loaded*100)+'%'))}})}
+  catch(e){if(signal.aborted)throw e;throw qerr('Chrome AI could not start on this computer. Using Normal 1 for now…')}
+  try{let text='';const st=s.promptStreaming(txt(msgs[msgs.length-1].content),{signal});for await(const ch of st){text=text&&ch.startsWith(text)?ch:text+ch;onText(text)}
+    if(!text)throw qerr('Chrome AI sent no answer. Using Normal 1 for now…');return text}finally{try{s.destroy()}catch(e){}}}
 /* ---------- talking to the AI ---------- */
 // streams the answer as it is written (fast), falls back to waiting for the whole reply
-async function askStream(msgs,signal,onText,model,system){const r=await fetch(SRV()?SRV()+'/chat':'https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model||'openai',messages:[{role:'system',content:system||SYSTEM},...msgs],private:true,stream:true}),signal});
+async function askStream(msgs,signal,onText,model,system){if(model==='gemini')return askGemini(msgs,signal,onText,system);if(model==='chrome')return askChrome(msgs,signal,onText,system);const r=await fetch(SRV()?SRV()+'/chat':'https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model||'openai',messages:[{role:'system',content:system||SYSTEM},...msgs],private:true,stream:true}),signal});
   if(!r.ok||!r.body)throw new Error('no stream '+r.status);const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
   for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
       try{const j=JSON.parse(d);const c=j.choices&&j.choices[0]&&(j.choices[0].delta&&j.choices[0].delta.content||j.choices[0].message&&j.choices[0].message.content);if(c){text+=c;onText(text)}}catch(e){}}}
   if(!text)throw new Error('empty');return text}
 let ctrl=null;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function askAI(msgs,signal,model,system){const body=JSON.stringify({model:model||'openai',messages:[{role:'system',content:system||SYSTEM},...msgs],private:true});
+async function askAI(msgs,signal,model,system){if(model==='gemini'||model==='chrome')return (model==='gemini'?askGemini:askChrome)(msgs,signal,()=>{},system);const body=JSON.stringify({model:model||'openai',messages:[{role:'system',content:system||SYSTEM},...msgs],private:true});
   for(let attempt=0;attempt<2;attempt++){try{const r=await fetch(attempt===0&&SRV()?SRV()+'/chat':'https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
       if(r.ok){const j=await r.json();const t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(t)return t}}catch(e){if(signal.aborted)throw e}
     if(attempt<1)await sleep(1200)}
@@ -389,7 +421,7 @@ async function reply(q,forced){const H=hist();const body=addAI(),bub=body.queryS
         if(t&&!parseTool(t)&&/(\d\s*[-+*\/^%x×÷]\s*\d|solve|equation|calculat|probabilit|percent)/i.test(q)){const chip=document.createElement('span');chip.className='st run';chip.textContent='Double-checking…';stepsEl.appendChild(chip);face('think');
           try{const v=(await askAI([...convo,{role:'assistant',content:t.trim()},{role:'user',content:'Check your answer above very carefully for any mistake in maths, logic, facts or code. Redo any calculation step by step. If it is completely correct, reply with exactly: OK\nIf anything is wrong, reply with the complete corrected answer only (no mention of checking).'}],ctrl.signal,MOD,system)).replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
             if(v&&!/^ok\b[.!]?$/i.test(v)&&v.length>20&&!parseTool(v)){t=v;chip.textContent='Corrected a mistake ✓';bub.innerHTML=md(strip(t))}else chip.textContent='Double-checked ✓'}catch(e){if(ctrl.signal.aborted)throw e;chip.remove()}chip.classList.remove('run')}}
-        else{face('talk');t=await askStream(msgs,ctrl.signal,live,MOD,system)}}catch(e){if(ctrl.signal.aborted)throw e;try{if(MOD==='openai')throw e;bub.innerHTML='<p class="capt">That model is busy, switching to Normal 1…</p>';t=await askStream(msgs,ctrl.signal,live,'openai',system)}catch(e2){if(ctrl.signal.aborted)throw e2;bub.innerHTML='<div class="dots"><i></i><i></i><i></i></div>';t=await askAI(msgs,ctrl.signal,null,system);await typeOut(bub,strip(t),ctrl.signal)}}
+        else{face('talk');t=await askStream(msgs,ctrl.signal,live,MOD,system)}}catch(e){if(ctrl.signal.aborted)throw e;try{if(MOD==='openai')throw e;bub.innerHTML='<p class="capt">'+((e&&e.qmsg)||'That model is busy, switching to Normal 1…')+'</p>';t=await askStream(msgs,ctrl.signal,live,'openai',system)}catch(e2){if(ctrl.signal.aborted)throw e2;bub.innerHTML='<div class="dots"><i></i><i></i><i></i></div>';t=await askAI(msgs,ctrl.signal,null,system);await typeOut(bub,strip(t),ctrl.signal)}}
       bub.classList.remove('caret');t=t.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();let img=null,vid=null;
       const clean=t.replace(/\[IMAGE:\s*([^\]]+)\]/i,(_,p)=>{img=p.trim();return''}).replace(/\[VIDEO:\s*([^\]]+)\]/i,(_,v)=>{vid=v.trim();return''}).trim();
       if(!img&&TOOLIMG)img=TOOLIMG;m={role:'assistant',content:clean,img:img||undefined,vid:vid||undefined,count:1,size:SIZE(),seed:Math.floor(Math.random()*1e9),sources:sources&&sources.length?sources.map(s=>({title:s.title,url:s.url})):undefined}}
@@ -431,10 +463,10 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse
 let PREFS=ls('quasar_prefs',{about:'',style:'',speak:false});
 // the normal model is the default (switch anyone who was moved to Smart automatically back to it, once)
 try{if(!localStorage.getItem('quasar_model_v2')){localStorage.setItem('quasar_model','"openai"');localStorage.setItem('quasar_model_v2','1')}}catch(e){}
-$('model').value=ls('quasar_model','openai');if(!$('model').value)$('model').value='openai';$('model').onchange=()=>lsw('quasar_model',$('model').value);
-$('setBtn').onclick=()=>{$('pAbout').value=PREFS.about||'';$('pStyle2').value=PREFS.style||'';$('pSpeak').checked=!!PREFS.speak;$('pServer').value=PREFS.server||'';$('pTrack').checked=trackOn();renderMem();$('setDlg').hidden=false;$('pAbout').focus()};
+$('model').value=ls('quasar_model','openai');if(!$('model').value)$('model').value='openai';$('model').onchange=()=>{lsw('quasar_model',$('model').value);if($('model').value==='gemini'&&!GKEY()){$('setBtn').click();setTimeout(()=>$('pGkey').focus(),50)}if($('model').value==='chrome'&&!CHROME())alert('Chrome AI only works in Google Chrome on a computer (version 138 or newer). Until then Quasar will use Normal 1.')};
+$('setBtn').onclick=()=>{$('pAbout').value=PREFS.about||'';$('pStyle2').value=PREFS.style||'';$('pSpeak').checked=!!PREFS.speak;$('pServer').value=PREFS.server||'';$('pGkey').value=GKEY();$('pTrack').checked=trackOn();renderMem();$('setDlg').hidden=false;$('pAbout').focus()};
 $('setDlg').onclick=e=>{if(e.target.id==='setDlg')$('setDlg').hidden=true};
-$('pSave').onclick=()=>{PREFS={about:$('pAbout').value.trim(),style:$('pStyle2').value.trim(),speak:$('pSpeak').checked,server:$('pServer').value.trim()};lsw('quasar_prefs',PREFS);lsw('quasar_track',$('pTrack').checked);if(!$('pTrack').checked)try{localStorage.removeItem('quasar_activity')}catch(e){}renderProg();$('setDlg').hidden=true};
+$('pSave').onclick=()=>{PREFS={about:$('pAbout').value.trim(),style:$('pStyle2').value.trim(),speak:$('pSpeak').checked,server:$('pServer').value.trim()};try{localStorage.setItem('quasar_gkey',$('pGkey').value.trim())}catch(e){}lsw('quasar_prefs',PREFS);lsw('quasar_track',$('pTrack').checked);if(!$('pTrack').checked)try{localStorage.removeItem('quasar_activity')}catch(e){}renderProg();$('setDlg').hidden=true};
 $('pClear').onclick=()=>{$('pAbout').value='';$('pStyle2').value=''};
 // the + menu: create an image, find a video, search the web (shown as removable chips, like other AI chats)
 const menu=$('toolMenu'),plus=$('plusBtn');const closeMenu=()=>{menu.hidden=true;plus.setAttribute('aria-expanded','false')};
