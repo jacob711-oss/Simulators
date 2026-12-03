@@ -28,6 +28,15 @@ const SKYCOL={terra:[0.32,0.55,0.92],veil:[0.5,0.32,0.62],rust:[0.78,0.55,0.42],
 function sphereTex(fn,w,h,alpha){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),img=x.createImageData(w,h),d=img.data;
   for(let j=0;j<h;j++){const th=(j+0.5)/h*Math.PI,sy=Math.cos(th),r=Math.sin(th);for(let i=0;i<w;i++){const ph=(i+0.5)/w*Math.PI*2,sx0=-Math.cos(ph)*r,sz=Math.sin(ph)*r;const col=fn(sx0,sy,sz),o=(j*w+i)*4;d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=alpha?col[3]:255}}
   x.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+/* the same texture, but drawn without freezing the page: a quick blurry version straight away, then the full detail filled in a few rows at a time */
+const TEXQ=[];let TEXBUSY=false;
+function sphereTexP(fn,w,h,alpha){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  const lw=Math.max(32,w>>3),lh=Math.max(16,h>>3),lc=document.createElement('canvas');lc.width=lw;lc.height=lh;const lx=lc.getContext('2d'),li=lx.createImageData(lw,lh),ld=li.data;
+  for(let j=0;j<lh;j++){const th=(j+0.5)/lh*Math.PI,sy=Math.cos(th),r=Math.sin(th);for(let i=0;i<lw;i++){const ph=(i+0.5)/lw*Math.PI*2,col=fn(-Math.cos(ph)*r,sy,Math.sin(ph)*r),o=(j*lw+i)*4;ld[o]=col[0];ld[o+1]=col[1];ld[o+2]=col[2];ld[o+3]=alpha?col[3]:255}}
+  lx.putImageData(li,0,0);x.imageSmoothingEnabled=true;x.drawImage(lc,0,0,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+  const img=x.createImageData(w,h),d=img.data;let j=0;TEXQ.push(()=>{const t0=performance.now();const j0=j;while(j<h&&performance.now()-t0<12){const th=(j+0.5)/h*Math.PI,sy=Math.cos(th),r=Math.sin(th);for(let i=0;i<w;i++){const ph=(i+0.5)/w*Math.PI*2,col=fn(-Math.cos(ph)*r,sy,Math.sin(ph)*r),o=(j*w+i)*4;d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=alpha?col[3]:255}j++}
+    if(j>=h||j-j0>0&&(j%64<j-j0||j>=h)){x.putImageData(img,0,0,0,0,w,j);t.needsUpdate=true}return j>=h});
+  if(!TEXBUSY){TEXBUSY=true;const step=()=>{if(!TEXQ.length){TEXBUSY=false;return}if(TEXQ[0]())TEXQ.shift();setTimeout(step,4)};setTimeout(step,60)}return t}
 function puffTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   for(let i=0;i<22;i++){const a=R()*6.283,d=R()*30,cx=64+Math.cos(a)*d,cy=64+Math.sin(a)*d,r=18+R()*22,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(0.6,'rgba(245,245,248,.3)');g.addColorStop(1,'rgba(240,240,245,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.283);x.fill()}
   return new THREE.CanvasTexture(c)}
@@ -50,8 +59,8 @@ function gl3Init(){if(GL.ok||typeof THREE==='undefined')return;try{
   GL.sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:gradTex([[0,'rgba(255,255,240,1)'],[0.12,'rgba(255,240,200,.95)'],[0.35,'rgba(255,200,120,.25)'],[1,'rgba(255,180,90,0)']],256,1),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sc0.add(GL.sunSpr);
   // Terra: land, sea, clouds and a glowing rim of air
   const T=BODIES[0];GL.terra=new THREE.Group();sc0.add(GL.terra);
-  const tm=new THREE.Mesh(new THREE.SphereGeometry(T.R,160,120),new THREE.MeshStandardMaterial({map:sphereTex(terraAt,1024,512),roughness:0.85,metalness:0}));GL.terra.add(tm);
-  const ct=sphereTex((x,y,z)=>{const v=fbm(x*3.2+20,y*3.2*1.6,z*3.2,5);const a=clamp((v-0.5)*4,0,1)*255;return[255,255,255,a]},1024,512,true);GL.clouds=new THREE.Mesh(new THREE.SphereGeometry(T.R*1.006,128,96),new THREE.MeshStandardMaterial({map:ct,transparent:true,depthWrite:false,roughness:1}));GL.terra.add(GL.clouds);
+  const tm=new THREE.Mesh(new THREE.SphereGeometry(T.R,160,120),new THREE.MeshStandardMaterial({map:sphereTexP(terraAt,1024,512),roughness:0.85,metalness:0}));GL.terra.add(tm);
+  const ct=sphereTexP((x,y,z)=>{const v=fbm(x*3.2+20,y*3.2*1.6,z*3.2,5);const a=clamp((v-0.5)*4,0,1)*255;return[255,255,255,a]},1024,512,true);GL.clouds=new THREE.Mesh(new THREE.SphereGeometry(T.R*1.006,128,96),new THREE.MeshStandardMaterial({map:ct,transparent:true,depthWrite:false,roughness:1}));GL.terra.add(GL.clouds);
   const atm=new THREE.ShaderMaterial({uniforms:{sun:{value:GL.sunDir},col:{value:new THREE.Vector3(0.35,0.6,1)}},vertexShader:'varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader:'uniform vec3 sun;uniform vec3 col;varying vec3 vN;varying vec3 vV;void main(){float r=1.0-max(dot(vN,vV),0.0);float i=pow(r,3.0)*1.3;float d=clamp(dot(vN,sun)*0.8+0.35,0.0,1.0);gl_FragColor=vec4(col*i*d,i*d);}',side:THREE.FrontSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
   GL.atm=new THREE.Mesh(new THREE.SphereGeometry(T.R+T.atm*1.1,96,64),atm);sc0.add(GL.atm);
@@ -64,7 +73,7 @@ function gl3Init(){if(GL.ok||typeof THREE==='undefined')return;try{
     GL.B[i]=o});
   GL.B[0]={grp:GL.terra,tex:true,atm:null};
   // Luna
-  GL.luna=new THREE.Mesh(new THREE.SphereGeometry(BODIES[1].R,128,96),new THREE.MeshStandardMaterial({map:sphereTex(lunaAt,1024,512),roughness:0.95,metalness:0}));sc0.add(GL.luna);GL.B[1]={grp:GL.luna,mesh:GL.luna,tex:true};
+  GL.luna=new THREE.Mesh(new THREE.SphereGeometry(BODIES[1].R,128,96),new THREE.MeshStandardMaterial({map:sphereTexP(lunaAt,1024,512),roughness:0.95,metalness:0}));sc0.add(GL.luna);GL.B[1]={grp:GL.luna,mesh:GL.luna,tex:true};
   // the launch site, fixed to the spinning ground
   const site=new THREE.Group();const pd=PADDIR;site.position.set(pd[0]*T.R,0,pd[2]*T.R);site.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(pd[0],0,pd[2]));GL.terra.add(site);GL.site=site;
   const grassC=document.createElement('canvas');grassC.width=grassC.height=512;{const g=grassC.getContext('2d');g.fillStyle='#4a7d3c';g.fillRect(0,0,512,512);for(let i=0;i<9000;i++){g.fillStyle=`hsl(${95+Math.random()*30},${35+Math.random()*20}%,${22+Math.random()*16}%)`;g.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,2+Math.random()*3)}}
@@ -269,7 +278,7 @@ function gl3Render(){if(!GL.ok)return false;const t=S.t,r=GL.r;if(r.domElement.w
   const sd=Math.hypot(sunP[0]-fx,sunP[1]-fy);GL.sunSpr.position.set(sunP[0]-fx,0,sunP[1]-fy);GL.sunSpr.scale.setScalar(Math.max(BODIES[SUN].R*9,sd*0.06));
   // worlds
   BODIES.forEach((B0,i)=>{const o=GL.B[i];if(!o)return;const p=bodyPos(i,t),pos=P(p[0],p[1]);o.grp.position.copy(pos);o.grp.rotation.y=-(B0.rot||0)*t-(i===1?B0.m0:0);if(o.atm){o.atm.position.copy(pos);o.atm.material.uniforms.sun.value=GL.sunDir}
-    const dcam=pos.distanceTo(cam.position),px=B0.R/Math.max(1,dcam)*H;if(!o.tex&&px>3&&WORLDTEX[B0.kind]){o.tex=true;o.mesh.material.map=sphereTex(WORLDTEX[B0.kind],B0.R>1e6?1024:768,B0.R>1e6?512:384);o.mesh.material.color.set(0xffffff);o.mesh.material.needsUpdate=true}
+    const dcam=pos.distanceTo(cam.position),px=B0.R/Math.max(1,dcam)*H;if(!o.tex&&px>3&&WORLDTEX[B0.kind]){o.tex=true;o.mesh.material.map=sphereTexP(WORLDTEX[B0.kind],B0.R>1e6?1024:768,B0.R>1e6?512:384);o.mesh.material.color.set(0xffffff);o.mesh.material.needsUpdate=true}
     const ol=GL.orbs[i];if(ol){const pp=bodyPos(B0.parent,t);ol.position.copy(P(pp[0],pp[1]));ol.visible=(GL.mode==='map'||GL.dist>B0.orbit*0.05)&&B0.orbit*1.0>GL.dist*0.004;ol.material.color.set(i===G.target?0xffd23a:0x8890a0);ol.material.opacity=i===G.target?0.7:0.28}});
   GL.clouds.rotation.y=OMEGA*t*0.88;GL.atm.position.copy(GL.terra.position);GL.atm.visible=true;GL.atm.material.uniforms.sun.value=GL.sunDir;GL.site.visible=Math.hypot(fx-bodyPos(0,t)[0],fy-bodyPos(0,t)[1])<BODIES[0].R+4e5;
   updatePatch(cb,cam,fx,fy,t);if(typeof nearClouds==='function')nearClouds();if(typeof seaTick==='function')seaTick();

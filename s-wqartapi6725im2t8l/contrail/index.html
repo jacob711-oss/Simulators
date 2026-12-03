@@ -701,7 +701,7 @@ try{if(typeof TSTEPS!=='undefined')TSTEPS.push(['Explain','Press Explain (next t
 (function(){let n=0;const t=setInterval(()=>{const b=document.getElementById('aqBtn');if(++n>40)clearInterval(t);if(!b||document.getElementById('aqEx'))return;clearInterval(t);
  const x=document.createElement('button');x.id='aqEx';x.type='button';x.textContent='Explain';x.title='Quasar explains what is happening in your game right now';x.className=b.className;
  x.style.cssText=b.classList.contains('aqIn')?'margin-left:6px':'position:fixed;right:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:70;padding:7px 13px;border-radius:999px;border:1px solid rgba(180,150,255,.55);background:rgba(14,12,26,.92);color:#efe8ff;font:600 12.5px system-ui,sans-serif;cursor:pointer';
- if(b.classList.contains('aqIn'))b.after(x);else document.body.appendChild(x);
+ if(b.classList.contains('aqIn'))b.after(x);else document.body.appendChild(x);if(!document.getElementById('aqExCss')){const st=document.createElement('style');st.id='aqExCss';st.textContent='@media (max-width:760px){#aqEx.aqIn{font-size:0!important;padding:6px 10px!important;margin-left:4px!important}#aqEx.aqIn::before{content:"?";font-size:15px;font-weight:700}}';document.head.appendChild(st)}
  x.onclick=()=>{window.AQX=(window.AQX||0)+1;try{if(typeof chEv==='function')chEv('explain',{})}catch(e){}window.askQuasar('Explain what is happening in my game right now, and why. Keep it short and simple.')};
  new MutationObserver(()=>{x.hidden=b.hidden}).observe(b,{attributes:true})},500)})();
 })();
