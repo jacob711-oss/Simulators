@@ -1,7 +1,7 @@
 /* ================= Apogee: challenges, tutorial, demo ================= */
 const sb=parts=>()=>{carNew('sandbox');DESIGN=parts.slice()};
 const evAny=f=>CH.events.some(f);
-CC(1,{t:'Lift-off',g:'Launch a rocket and fly higher than 1 km.',hint:'Press Launch, then Space to light the engine. Hold W for full throttle.',scen:'sandbox',setup:sb(PRESETS.hopper.parts),check:()=>{const a=R?R.maxAlt:0;return[a>1000,a/1000,`${fmtKm(a)} of 1 km`]},stars:byTime(30,90)});
+CC(1,{t:'Lift-off',g:'Launch a rocket and fly higher than 1 km.',hint:'Press the big orange LAUNCH button at the bottom of the screen, then Space to light the engine. Hold W for full throttle.',scen:'sandbox',setup:sb(PRESETS.hopper.parts),check:()=>{const a=R?R.maxAlt:0;return[a>1000,a/1000,`${fmtKm(a)} of 1 km`]},stars:byTime(30,90)});
 CC(1.1,{t:'Edge of space',g:'Climb above 60 km, where the air runs out.',hint:'Point straight up (Straight up button) and use full throttle.',scen:'sandbox',setup:sb(PRESETS.hopper.parts),check:()=>{const a=R?R.maxAlt:0;return[a>60000,a/60000,`${fmtKm(a)} of 60 km`]},stars:byTime(90,240)});
 CC(1.2,{t:'Safe return',g:'Go above 60 km and land safely back on Terra.',hint:'On the way down, the parachute opens by itself once you are low and slow (press C to arm it).',scen:'sandbox',setup:sb(PRESETS.hopper.parts),check:()=>[mv('returned')>0,mv('returned')?1:R&&R.maxAlt>60000?0.5:0,''],fail:()=>R&&R.dead?'The capsule crashed':'',stars:byTime(240,600)});
 CC(1.3,{t:'Rocket designer',g:'Change the rocket by adding a part, then fly it above 10 km.',hint:'In the Rocket tab, press any part to add it. Check the push is more than 1× before you launch.',scen:'sandbox',setup:sb(['chute','pod1','tankS','spark']),check:()=>{const ok=evN('add')>0,a=R?R.maxAlt:0;return[ok&&a>10000,(ok?0.3:0)+Math.min(0.7,a/10000*0.7),ok?`${fmtKm(a)} of 10 km`:'Add a part first']},stars:byTime(90,240)});
@@ -35,7 +35,7 @@ TSTEPS.push(
  ['A ready-made rocket','In the Rocket tab, use “Load a ready-made rocket” and pick the Orbiter.',r=>mv('preset')>r.n||evN('preset')>r.e,r=>{r.n=mv('preset');r.e=evN('preset')}],
  ['Add a part','Click a part in the list (a parachute, a fuel tank…) to add it. Click a row first to add under it.',r=>evN('add')>r.n,r=>{r.n=evN('add')}],
  ['Remove a part','Press ✕ on a row to remove that part.',r=>evN('remove')>r.n,r=>{r.n=evN('remove')}],
- ['Launch','Check the push is more than 1× its weight, then press Launch.',r=>evN('launch')>r.n,r=>{r.n=evN('launch')}],
+ ['Launch','Check the push is more than 1× its weight, then press the big orange LAUNCH button.',r=>evN('launch')>r.n,r=>{r.n=evN('launch')}],
  ['Light the engines','Press Space (or the STAGE button) to start the engines.',r=>mv('stage')>0],
  ['Throttle','Hold W to go faster, S to slow down. Z is full power, X is off.',r=>mv('thr')>0],
  ['Steer','Hold A or D to tilt the rocket. To reach orbit you climb, then tilt to the right.',r=>mv('steer')>0],
