@@ -18,13 +18,40 @@ function camPad(){if(GL.ok&&MODE==='build'){GL.mode='chase';GL.yaw=0.4;GL.pitch=
 function placeOrbit(parts,b,alt,ang,extra){const bp=bodyPos(b,S.t),bv=bodyVel(b,S.t),r=BODIES[b].R+alt,v=Math.sqrt(BODIES[b].mu/r)*(extra||1);const ro=newRocket(parts,bp[0]+Math.cos(ang)*r,bp[1]+Math.sin(ang)*r,bv[0]-Math.sin(ang)*v,bv[1]+Math.cos(ang)*v,ang+Math.PI/2);ro.data=[];ro.lit=true;ro.thr=0;ro.maxAlt=alt;ro.sas='pro';return ro}
 /* ---------- autopilot ---------- */
 function apStart(m){if(!R||R.dead)return;if(m==='land'&&R.landed>=0)return toast('You are already on the ground');if(m==='home'&&rel(R,S.t).b!==0)return toast('The autopilot can only bring you home from around Terra. From Luna, plan a burn back.');if(m==='burn'&&!PLAN.dv&&!PLAN.dvn)return toast('Plan a burn first: set the speed change or tilt change below');
-  AP.mode=m;AP.ph='';AP.tgt=null;AP.tgtE=null;AP.spot=null;AP.done=0;AP.falling=false;if(m==='burn')AP.node={...PLANI.node};if($('home').hidden)toast({orbit:'Autopilot: flying to orbit',home:'Autopilot: bringing you home',burn:'Autopilot: warping to the planned burn, then burning',land:'Autopilot: landing. It drops out of orbit, then brakes along a safe-speed curve to touch down gently'}[m]);ev('ap_'+m);chEv('ap',{m});syncPanel()}
+  if(m==='land'&&R.plane&&R.landed<0&&rel(R,S.t).b===0||m==='land'&&R.plane&&BODIES[rel(R,S.t).b].atm&&R.landed<0)m='pland';
+  AP.mode=m;AP.ph='';AP.tgt=null;AP.pp=null;AP.tgtE=null;AP.spot=null;AP.done=0;AP.falling=false;if(m==='burn')AP.node={...PLANI.node};if($('home').hidden)toast({orbit:'Autopilot: flying to orbit',home:'Autopilot: bringing you home',burn:'Autopilot: warping to the planned burn, then burning',land:'Autopilot: landing. It drops out of orbit, then brakes along a safe-speed curve to touch down gently',pland:'Landing autopilot: lining up a gentle glide, then a flare and a soft touchdown'}[m]);ev('ap_'+m);chEv('ap',{m});syncPanel()}
+
+/* ---------- plane landing autopilot: a steady 3.5 degree glide to the runway (or flat ground ahead), a flare, a soft touchdown, then brakes ---------- */
+function planeLand(dt){const t=S.t,q=rel(R,t),b=q.b,B0=BODIES[b],r0=Math.hypot(q.dx,q.dy),ux=q.dx/r0,uy=q.dy/r0,tx=-uy,ty=ux,sv=airVel(b,q.dx,q.dy),rvx=q.vx-sv[0],rvy=q.vy-sv[1],vt=rvx*tx+rvy*ty,vr=rvx*ux+rvy*uy;
+  let ra=1e9;try{ra=radarAlt(R)}catch(e){}const s=vt>=0?1:-1,fx=tx*s,fy=ty*s,gs=Math.abs(vt);
+  {const ang=Math.atan2(q.dy,q.dx);for(const k of [2,4,7]){const hA=r0-B0.R-groundH(b,ang+s*gs*k/B0.R,t);if(hA<ra)ra=Math.max(0,hA)}}
+  const nose=p=>Math.atan2(fy*Math.cos(p)+uy*Math.sin(p),fx*Math.cos(p)+ux*Math.sin(p));
+  if(AP.pp==null){const na=R.a,d=Math.atan2(Math.sin(na-Math.atan2(fy,fx)),Math.cos(na-Math.atan2(fy,fx)));AP.pp=clamp(-d*s,-0.3,0.35);AP.ppI=0.1;AP.thrI=R.thr||0.4;AP.rw=null;
+    // aim for the runway when it is ahead and in reach, otherwise land straight ahead
+    if(b===0){const ang=Math.atan2(q.dy,q.dx),rwC=padAngle(t)+2100/B0.R,d0=Math.atan2(Math.sin(rwC-ang),Math.cos(rwC-ang))*B0.R*s;if(d0>-1200&&d0<250000){AP.rw={near:s>0?900:3300};sayT('Landing autopilot: heading for the runway '+fmtKm(Math.max(0,d0))+' ahead',4500)}}
+    if(!AP.rw)sayT('Landing autopilot: no runway ahead, landing on the ground in front',4500)}
+  {const fac=-(-Math.sin(R.a)*ux+Math.cos(R.a)*uy)*(R.inv?-1:1);if(fac<-0.3&&!R.onWheels){R.inv=!R.inv;sayT('Landing autopilot: rolling the plane upright',3500)}}
+  if(R.onWheels){AP.tgt=Math.atan2(fy,fx);R.thr=0;if(DRAG)DRAG.padB=true;if(gs<0.8){if(DRAG)DRAG.padB=false;apOff('Landed. The plane has stopped.')}return}
+  // where the glide should be: a 3.5 degree path down to the touchdown point
+  let distTo=Infinity;if(AP.rw){const ang=Math.atan2(q.dy,q.dx),tp=padAngle(t)+AP.rw.near/B0.R;distTo=Math.atan2(Math.sin(tp-ang),Math.cos(tp-ang))*B0.R*s;if(distTo<-1500)AP.rw=null}
+  const vApp=clamp(AP.vApp||85,60,110),slope=Math.tan(3.5*Math.PI/180);let vzWant;
+  if(ra<14)vzWant=-Math.max(0.5,ra*0.11); // flare: ease the sink rate right down just before the wheels touch
+  else if(AP.rw&&distTo>0){const hWant=distTo*slope;vzWant=-gs*slope+clamp((hWant-ra)*0.03,-6,3);vzWant=clamp(vzWant,-14,1)}
+  else vzWant=clamp(-gs*slope-(ra>400?(ra-400)*0.01:0),-14,-1.5);
+  if(ra>=14)vzWant=Math.max(vzWant,-(1.5+ra*0.06));
+  if(!AP.rw&&ra<220&&ra>=14&&gs>vApp+8)vzWant=Math.max(vzWant,0); // too fast to land: level off low down and let the speed bleed away first
+  // pitch: nudge the nose until the climb/sink rate matches
+  if(AP.ppI==null)AP.ppI=0.1;AP.ppI=clamp(AP.ppI+(vzWant-vr)*0.006*dt,-0.08,0.2);AP.pp=clamp(AP.ppI+(vzWant-vr)*0.012,-0.12,ra<14?0.24:0.2);AP.tgt=nose(AP.pp);AP.tgtE=0;
+  // throttle: hold the approach speed, idle in the flare
+  if(ra<14){R.thr=0}else{const sink=clamp((vzWant-vr)*0.15+(AP.pp>=0.19?0.15:0),0,1);AP.thrI=clamp(AP.thrI+(vApp-gs)*0.02*dt,0,1);R.thr=clamp(Math.max(AP.thrI+(vApp-gs)*0.04,sink),0,1);if(R.thr>0&&!R.lit)stage(R)}
+  if(gs<vApp-18&&ra>30){AP.pp=Math.min(AP.pp,0.05)} // too slow: lower the nose before it stalls
+}
 function apOff(msg){AP.mode='';AP.tgt=null;if(R)R.sasA=R.a;if(msg)toast(msg,5000);syncPanel()}
 function apSteer(){return null}
 function engOut(r){return r.lit&&engines(r).length&&!engines(r).some(i=>{const P=PT[r.parts[i]];return P.k==='srb'?r.fuel[i]>0:liquid(r)>0})}
 // like real rockets: throttle back through thick air so the air pressure (Q) and heating stay safe
 function apLimit(dt){let k=1;const q=R.q||0;if(q>22000)k=22000/q;if((R.heat||0)>0.3)k=Math.min(k,Math.max(0,(0.65-R.heat)/0.35));const want=clamp(k,0.1,1);return clamp((R.thr||0)+(want-(R.thr||0))*Math.min(1,dt*4),0.1,1)}
-function apTick(dt){if(!AP.mode||!R||R.dead)return;const t=S.t,q=rel(R,t),o=orbitOf(R,t),ua=Math.atan2(q.dy,q.dx),pro=Math.atan2(q.vy,q.vx),B0=BODIES[q.b],acc=PT_thrust(R)/rMass(R),[,uaE]=dirAE(q.dx,q.dy,q.dz),[,proE]=dirAE(q.vx,q.vy,q.vz);AP.t=(AP.t||0)+dt;AP.tgtE=0;
+function apTick(dt){if(!AP.mode||!R||R.dead)return;if(AP.mode==='pland')return planeLand(dt);const t=S.t,q=rel(R,t),o=orbitOf(R,t),ua=Math.atan2(q.dy,q.dx),pro=Math.atan2(q.vy,q.vx),B0=BODIES[q.b],acc=PT_thrust(R)/rMass(R),[,uaE]=dirAE(q.dx,q.dy,q.dz),[,proE]=dirAE(q.vx,q.vy,q.vz);AP.t=(AP.t||0)+dt;AP.tgtE=0;
   if(AP.mode==='orbit'){if(!R.lit&&!(R.count>0)){stage(R);R.thr=1}if(R.count>0)return;if(engOut(R)&&sections(R.parts).length>1&&AP.t>0.6){AP.t=0;stage(R)}
     if(!AP.ph)AP.ph='up';if(AP.ph==='up'){const p=Math.PI/2*Math.pow(clamp((o.alt-900)/62000,0,1),0.5);AP.tgt=ua+Math.min(p,ua!==null?Math.PI/2:p);R.thr=apLimit(dt);if(o.ap>84000){R.thr=0;AP.ph='coast'}}
     else if(AP.ph==='coast'){AP.tgt=pro;if(o.ap<78000&&o.alt<B0.atm)AP.boost=1;if(o.ap>84000)AP.boost=0;R.thr=AP.boost?apLimit(dt):0;if(o.alt>B0.atm-2000){const g=B0.mu/(o.r*o.r),tAp=Math.max(0,o.vr)/g,rA=o.ap+B0.R,need=Math.sqrt(B0.mu/rA)-o.h/rA;

@@ -64,17 +64,17 @@ function jetFactor(den,mach){if(den<0.02)return 0;return clamp(den/1.2,0,1.2)**0
 function liftForces(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||den<=0||vs<1)return null;const va=Math.atan2(vry,vrx),aoa=Math.atan2(Math.sin(r.a-va),Math.cos(r.a-va)),q=0.5*den*vs*vs,nx=-Math.sin(va),ny=Math.cos(va),d=[Math.cos(r.a),Math.sin(r.a)];
   const cm=craftMass(r.parts,r.fuel,r.side,r.sfuel),stall=0.3;let Lx=0,Ly=0,Dm=0,tau=0,damp=0,area=0;
   for(const s of S0){// wings are set at a small angle (like real planes), so they lift even with the nose level and the plane glides
-    const ai=aoa+(s.tail?-0.07:0.025),a=Math.abs(ai)<=stall?ai:Math.sign(ai)*stall*Math.max(0.25,1-(Math.abs(ai)-stall)*1.6);const cl=5.2*a,L=q*s.A*cl/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Dm+=q*s.A*(0.012+0.05*cl*cl)/1000;
+    const ai=aoa+(s.tail?-0.07:0.025)*(r.inv?-1:1),a=Math.abs(ai)<=stall?ai:Math.sign(ai)*stall*Math.max(0.25,1-(Math.abs(ai)-stall)*1.6);const cl=5.2*a*((r.onWheels||S.t-(r.whT||-99)<2.5)?0.25:1),L=q*s.A*cl/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Dm+=q*s.A*(0.012+0.05*cl*cl)/1000;
     // turning effect of this surface about the centre of mass (2D cross product of arm×force)
     tau+=arm*(d[0]*L*ny-d[1]*L*nx);damp+=q*s.A*5.2*arm*arm/Math.max(vs,1)/1000;area+=s.A}
   const I=Math.max(1,cm.m*(cm.lay.L*cm.lay.L/12+4));return{area,ax:Lx/m,ay:Ly/m,drag:Dm/m,alpha:(tau)/I,damp:damp/I,aoa,stalled:Math.abs(aoa)>stall,ctrl:q*area*0.35/1000/I*Math.max(2,cm.lay.L*0.35)}}
 /* ---------- wheels: roll along the ground, brake with B ---------- */
 function wheels(r,dt){if(!hasGear(r)||r.dead)return;const t=S.t+dt,q=rel(r,t),B0=BODIES[q.b],rr0=Math.hypot(q.dx,q.dy,q.dz||0),ux=q.dx/rr0,uy=q.dy/rr0,d=[Math.cos(r.a),Math.sin(r.a)],dn=[-Math.sin(r.a),Math.cos(r.a)];
-  const facing=-(dn[0]*ux+dn[1]*uy),gd=gearDepth(r),cont=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t)-gd*Math.max(0.2,facing);r.onWheels=false;if(cont>0.05||facing<0.6)return;
-  const sv=airVel(q.b,q.dx,q.dy),rvx=q.vx-sv[0],rvy=q.vy-sv[1],vr=rvx*ux+rvy*uy;if(vr<-7&&r.maxAlt>30){boom(r,`slammed into the ground at ${Math.round(-vr)} m/s`);return}
+  let facing=-(dn[0]*ux+dn[1]*uy)*(r.inv?-1:1);const gd=gearDepth(r);{const hc=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t);if(facing<-0.4&&hc<120&&hc>-1){r.inv=!r.inv;facing=-facing;callout('Rolled upright for landing',r.x,r.y,'#8fc6ff')}}const cont=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t)-gd*Math.max(0.2,facing);r.onWheels=false;if((cont>0.05&&!(cont<4&&S.t-(r.whT||-99)<0.6))||facing<0.5)return;
+  const sv=airVel(q.b,q.dx,q.dy),rvx=q.vx-sv[0],rvy=q.vy-sv[1],vr=rvx*ux+rvy*uy;if(vr<(S.t-(r.whT||-99)<4?-18:-9)&&r.maxAlt>30){boom(r,`slammed into the ground at ${Math.round(-vr)} m/s`);return}
   const fix=-cont;r.x+=ux*fix;r.y+=uy*fix;if(vr<0){r.vx-=ux*vr;r.vy-=uy*vr}
   const tx=-uy,ty=ux,vt=(r.vx-sv[0]-(q.vx-rvx))*0+(rvx*tx+rvy*ty),dec=(0.12+(DRAG.keys.has('b')||DRAG.padB?4:0))*dt;const nv=Math.sign(vt)*Math.max(0,Math.abs(vt)-dec);r.vx+=tx*(nv-vt);r.vy+=ty*(nv-vt);
-  const up=d[0]*ux+d[1]*uy;if(up<-0.01){const hor=Math.atan2(ty,tx),alt2=hor+Math.PI;r.a=Math.cos(r.a-hor)>0?hor:alt2;r.om=Math.max(0,r.om*0)}r.onWheels=true;r.wheelB=q.b;
+  const up=d[0]*ux+d[1]*uy;if(up<-0.01){const hor=Math.atan2(ty,tx),alt2=hor+Math.PI;r.a=Math.cos(r.a-hor)>0?hor:alt2;r.om=Math.max(0,r.om*0)}r.onWheels=true;r.wheelB=q.b;r.whT=S.t;
   const spd=Math.hypot(rvx,rvy);if(spd<0.6&&r.maxAlt>200&&!r.parked){r.parked=1;callout(`Landed on ${B0.nm}!`,r.x,r.y,'#8fe39a');toast(`Wheels down and stopped on ${B0.nm}. ${q.b===0?'Press Recover to bring it home.':''}`,6000);ev('land'+q.b);ev('planeLand');if(r.maxAlt>B0.atm&&q.b===0)ev('returned');chEv('land',{b:q.b,v:spd})}if(spd>3)r.parked=0}
 /* ---------- the hangar: a top-down picture of your craft. Tap to place parts, drag to move them ---------- */
 let PLACING=null,SIDESEL=-1,SYM2=true,EDRAG=null;
