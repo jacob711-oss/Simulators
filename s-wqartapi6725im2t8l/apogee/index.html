@@ -1209,9 +1209,9 @@ function evaTick(){if(!EVA.on)return;if(!R||R.dead||R.landed<0||R!==EVA.r){EVA.o
   if(EVA.grounded){const vh=EVA.v.map((x,i)=>x-vr*u[i]),k=Math.min(1,dt*(low?40:8));for(let i=0;i<3;i++)EVA.v[i]=vh[i]+(want[i]*spd-vh[i])*k;
     if((K.has(' ')||K.has('pad-jump'))&&!EVA.jumpHeld){const jv=low?2.4:3.0;for(let i=0;i<3;i++)EVA.v[i]+=u[i]*jv;EVA.grounded=false;EVA.jumpHeld=true}
     else if(low&&(ix||iy)){for(let i=0;i<3;i++)EVA.v[i]+=u[i]*0.7;EVA.grounded=false} // the bouncy low-gravity hop}
-  }else{const ac=jetOn?1.6:0.25;for(let i=0;i<3;i++)EVA.v[i]+=want[i]*ac*dt}
+  }else{const ac=jetOn?4*((K.has('shift')||K.has('Shift'))?1.8:1):0.25;for(let i=0;i<3;i++)EVA.v[i]+=want[i]*ac*dt}
   if(!(K.has(' ')||K.has('pad-jump')))EVA.jumpHeld=false;
-  if(jetOn){const up=Math.max(g*1.35,2);for(let i=0;i<3;i++)EVA.v[i]+=u[i]*up*dt;EVA.fuel=Math.max(0,EVA.fuel-dt/40);EVA.grounded=false;if(EVA.fuel<=0)toast('The jetpack is empty. Climb back in to refill it.')}
+  if(jetOn){const up=g+4*((K.has('shift')||K.has('Shift'))?1.8:1);for(let i=0;i<3;i++)EVA.v[i]+=u[i]*up*dt;EVA.fuel=Math.max(0,EVA.fuel-dt/40);EVA.grounded=false;if(EVA.fuel<=0)toast('The jetpack is empty. Climb back in to refill it.')}
   for(let i=0;i<3;i++){EVA.v[i]-=u[i]*g*dt;EVA.p[i]+=EVA.v[i]*dt}
   // air slows you a little on worlds with air
   if(B.atm){const k=Math.exp(-dt*0.15*(B.rho0||1));for(let i=0;i<3;i++)EVA.v[i]*=k}
