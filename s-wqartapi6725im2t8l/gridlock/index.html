@@ -265,11 +265,6 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     <span class="k">Your stock</span>
     <div class="inv" id="inv"></div>
     <div class="row"><span class="k">Relaxed mode (no game over)</span><button class="btn" id="relaxBtn" aria-pressed="false">Off</button></div>
-    <span class="k">Events · press again to stop</span>
-    <div class="evs">
-      <button class="btn" data-ev="rush">🚦 Rush hour</button><button class="btn" data-ev="snow">❄ Snow</button>
-      <button class="btn" data-ev="boom">🏗 Growth spurt</button><button class="btn" data-ev="normal">↺ Stop all events</button>
-    </div>
     <span class="k">Views</span>
     <div class="views"><button class="btn" data-view="normal" aria-pressed="true">Day</button><button class="btn" data-view="night" aria-pressed="false">Night</button><button class="btn" data-view="traffic" aria-pressed="false">Traffic</button></div>
     <p class="note">Homes and buildings come in colours. When a building shows pins, cars from homes of the same colour drive there. Busy junctions slow cars down: roundabouts help, and motorways let cars fly across town.</p>
@@ -630,12 +625,12 @@ tripCh('Meadowfield commute',2,150,'meadow');tripCh('Riverside run',2.2,200,'riv
 CC(1.7,{t:'Bus service',g:'Open a bus route and let buses make 30 trips.',hint:'With 🚌 Bus route, drag from a road next to red homes to the road beside the red building.',scen:'meadow',setup:()=>{G.buses=1;G.roads+=40;for(let k=0;k<4;k++)addHouse(0)},check:()=>{const n=CH.events.filter(e=>e.k==='trip'&&e.bus).length;return[n>=30,n/30,`${n} of 30 bus trips`]},stars:byTime(60,150)});
 CC(2.3,{t:'All stops',g:'Run a bus route with at least 4 stops and make 20 bus trips.',hint:'Open a route, then tap the yellow route line to add stops in between, near more homes and buildings.',scen:'meadow',setup:()=>{G.buses=1;G.roads+=60;for(let k=0;k<5;k++)addHouse()},check:()=>{const ok=BUSES.some(r=>r.stops.length>=4),n=CH.events.filter(e=>e.k==='trip'&&e.bus).length;return[ok&&n>=20,(ok?0.3:0.1*Math.max(0,...BUSES.map(r=>r.stops.length-1)))+0.7*Math.min(1,n/20),`${Math.max(0,...BUSES.map(r=>r.stops.length))} stops · ${n} of 20 bus trips`]},stars:byTime(90,200)});
 CC(3.4,{t:'Public transport',g:'Make 100 bus trips with at least 3 bus routes.',hint:'Pick buses as weekly upgrades. Each route needs homes near one stop and their building near the other.',scen:'riverside',setup:()=>{G.buses=3;G.roads+=60;G.relaxed=false},check:()=>{const n=CH.events.filter(e=>e.k==='trip'&&e.bus).length,ok=BUSES.length>=3;return[ok&&n>=100,(ok?0.3:0.1*BUSES.length)+0.7*Math.min(1,n/100),`${BUSES.length} routes · ${n} of 100 bus trips`]},fail:()=>G.over?'A building overflowed':'',stars:byTime(200,420)});
-CC(2.0,{t:'Sound the alarm',g:'Hear an alarm, then calm every building down.',hint:'Let pins pile up, then connect more homes of that colour.',scen:'meadow',setup:()=>{G.relaxed=false;G.rush=true},check:()=>{const a=evN('alarm')>0,calm=BL.every(b=>b.over<0.05);return[a&&calm,a?(calm?1:0.5):0,a?(calm?'All calm':'Now fix the busy building'):'Waiting for an alarm']},fail:()=>G.over?'A building overflowed':'',stars:byTime(90,200)});
+CC(2.0,{t:'Sound the alarm',g:'Hear an alarm, then calm every building down.',hint:'Let pins pile up, then connect more homes of that colour.',scen:'meadow',setup:()=>{G.relaxed=false},check:()=>{const a=evN('alarm')>0,calm=BL.every(b=>b.over<0.05);return[a&&calm,a?(calm?1:0.5):0,a?(calm?'All calm':'Now fix the busy building'):'Waiting for an alarm']},fail:()=>G.over?'A building overflowed':'',stars:byTime(90,200)});
 CC(2.4,{t:'Survive 5 weeks',g:'Keep Meadowfield moving until week 6.',hint:'Each week brings 20 road tiles and an upgrade. Watch for red rings.',scen:'meadow',setup:()=>{G.relaxed=false},check:()=>[wk()>=6,(wk()-1)/5,`Week ${wk()}`],fail:()=>G.over?'A building overflowed':'',stars:byTime(240,360)});
 CC(3.6,{t:'Survive 10 weeks',g:'Keep Saltbay moving until week 11.',hint:'Motorways and roundabouts keep big towns flowing.',scen:'bay',setup:()=>{G.relaxed=false},check:()=>[wk()>=11,(wk()-1)/10,`Week ${wk()}`],fail:()=>G.over?'A building overflowed':'',stars:byTime(470,700)});
-CC(2.8,{t:'Rush hour',g:'Make 60 trips in rush hour without gridlock.',hint:'Short roads, roundabouts at junctions.',scen:'meadow',setup:()=>{G.relaxed=false;G.rush=true},check:()=>[trips()>=60,trips()/60,`${trips()} of 60`],fail:()=>G.over?'A building overflowed':'',stars:byTime(90,200)});
+
 CC(3.0,{t:'Thrifty planner',g:'Make 120 trips using no more than 50 road tiles.',hint:'Erase roads you no longer need with 🧽 Erase.',scen:'meadow',setup:()=>{G.relaxed=false},check:()=>{const u=tilesUsed(),ok=u<=50;return[trips()>=120&&ok,ok?trips()/120:0,ok?`${trips()} of 120 · ${u} tiles`:`${u} tiles: use 50 or fewer`]},fail:()=>G.over?'A building overflowed':'',stars:byTime(150,320)});
-CC(3.2,{t:'Snow day',g:'Make 80 trips in the snow.',hint:'Cars crawl in snow: keep routes short.',scen:'lakes',setup:()=>{G.relaxed=false;G.snow=true},check:()=>[trips()>=80,trips()/80,`${trips()} of 80`],fail:()=>G.over?'A building overflowed':'',stars:byTime(130,280)});
+
 TSTEPS.push(
  ['Look around','Right-drag (or two fingers) to move around the town. Scroll or pinch to zoom.',r=>CNT.moved+CNT.zoomed*50>r.m+150,r=>{r.m=CNT.moved+CNT.zoomed*50}],
  ['Paint a road','With 🛣️ Road, drag across the map to paint road tiles.',r=>PAINTED>=r.n+4,r=>{r.n=PAINTED}],

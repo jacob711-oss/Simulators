@@ -40,8 +40,8 @@ TSTEPS.push(
  ['Change the water','Pick 🔥 Heat or 🧊 Cool and paint in the water.',r=>HEATED>r.n,r=>{r.n=HEATED}],
  ['Clean up','Press 🧴 Plastic patch in the Ocean tab, then pick 🧽 Clean up and paint over it.',r=>CLEANED>r.n,r=>{r.n=CLEANED}],
  ['Fishing boats','In the Ocean tab, drag the Fishing boats slider.',r=>SLIDED>r.n,r=>{r.n=SLIDED}],
- ['Cause an event','Press one of the events, such as ☀ Marine heatwave.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same button again (it now says ■ Stop) or ↺ Stop all events.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['Views','Switch to the Oxygen or Plankton view.',()=>S.view==='oxygen'||S.view==='plankton'],
  ['The Life tab','Open the Life tab to see every species and the endangered list.',r=>(CNT.tab_life||0)>r.n,r=>{r.n=CNT.tab_life||0}],
  ['Other oceans','Press Oceans in the top bar and pick another one.',r=>CNT.scen>r.n,r=>{r.n=CNT.scen}],

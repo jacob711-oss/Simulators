@@ -265,11 +265,6 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     <div class="inv" id="inv"></div>
     <div class="row"><span class="k">Relaxed mode (no crashes)</span><button class="btn" id="relaxBtn" aria-pressed="false">Off</button></div>
     <div class="row"><span class="k">Flight labels</span><button class="btn" id="lblBtn" aria-pressed="true">On</button></div>
-    <span class="k">Events · press again to stop</span>
-    <div class="evs">
-      <button class="btn" data-ev="rush">🛬 Rush hour</button><button class="btn" data-ev="storm">⛈ Storms</button>
-      <button class="btn" data-ev="wind">🌬 Strong wind</button><button class="btn" data-ev="normal">↺ Stop all events</button>
-    </div>
     <span class="k">Views</span>
     <div class="views"><button class="btn" data-view="normal" aria-pressed="true">Map</button><button class="btn" data-view="radar" aria-pressed="false">Radar</button><button class="btn" data-view="night" aria-pressed="false">Night</button></div>
     <p class="note">🟡 Small props need a short (yellow) runway or longer. 🔵 Jets and 🔴 jumbos need a long (blue) runway. 🟢 Helicopters land on helipads or any runway. Planes can land from either end of a runway. Drag a path near a runway end and it locks on, lining the plane up for you. Planes that touch crash, in the air or on the runway.</p>
@@ -555,7 +550,7 @@ landCh('Rush hour',2,30,'regional');landCh('Hub controller',2.6,50,'hub','Use th
 CC(2.4,{t:'Survive 5 weeks',g:'Keep the skies safe until week 6.',hint:'Each week brings an upgrade. Hold planes when the runways are busy.',scen:'regional',setup:()=>{G.relaxed=false},check:()=>[G.week>=6,(G.week-1)/5,`Week ${G.week}`],fail:()=>G.over?'Two planes collided':'',stars:byTime(330,480)});
 CC(2.8,{t:'Jumbo',g:'Land 5 jumbo jets.',hint:'Jumbos are slow to turn: start lining them up early.',scen:'hub',setup:()=>{G.relaxed=false;for(let k=0;k<2;k++)spawnArrival('jumbo')},check:()=>{const n=landed('jumbo');return[n>=5,n/5,`${n} of 5`]},fail:()=>G.over?'Two planes collided':'',stars:byTime(150,320)});
 CC(3.4,{t:'Twin fields',g:'Land 15 planes at each airport.',hint:'Split the traffic: planes from the north to North Field, from the south to South Field.',scen:'twin',setup:()=>{G.relaxed=false},check:()=>{const a=CH.events.filter(e=>e.k==='land'&&e.ap===0).length,b=CH.events.filter(e=>e.k==='land'&&e.ap===1).length;return[a>=15&&b>=15,(Math.min(a,15)+Math.min(b,15))/30,`North ${a} · South ${b}`]},fail:()=>G.over?'Two planes collided':'',stars:byTime(200,420)});
-CC(3.6,{t:'Storm front',g:'Land 25 planes while storms drift through.',hint:'Planes crawl inside storm cells. Route them round.',scen:'hub',setup:()=>{G.relaxed=false;G.storm=true},check:()=>[landed()>=25,landed()/25,`${landed()} of 25`],fail:()=>G.over?'Two planes collided':'',stars:byTime(200,400)});
+
 CC(4,{t:'Tower legend',g:'Land 150 planes at Grand Central without a crash.',hint:'Hold planes when it gets busy, and keep departures in mind.',scen:'hub',setup:()=>{G.relaxed=false},check:()=>[landed()>=150,landed()/150,`${landed()} of 150`],fail:()=>G.over?'Two planes collided':'',stars:byTime(700,1200)});
 TSTEPS.push(
  ['Look around','Right-drag (or two fingers) to move around the sky. Scroll or pinch to zoom.',r=>CNT.moved+CNT.zoomed*50>r.m+150,r=>{r.m=CNT.moved+CNT.zoomed*50}],

@@ -266,13 +266,6 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     <div class="sl"><div class="row"><span class="k">Sea level</span><span id="seaV">0 m</span></div><input type="range" id="seaS" min="-100" max="100" step="2" value="0"></div>
     <div class="sl"><div class="row"><span class="k">Human hunting limit</span><span id="quotaV">20 per hunter per year</span></div><input type="range" id="quotaS" min="1" max="40" step="1" value="20"></div>
     <div class="row"><span class="k">Seasons</span><button class="btn" id="seasonBtn" aria-pressed="true">On</button></div>
-    <span class="k">Events · press again to stop</span>
-    <div class="evs">
-      <button class="btn" data-ev="ice">❄ Ice age</button><button class="btn" data-ev="heat">☀ Heat wave</button>
-      <button class="btn" data-ev="drought">🏜 Drought</button><button class="btn" data-ev="flood">🌊 Floods</button>
-      <button class="btn" data-ev="plague">🦠 Plague</button><button class="btn" data-ev="meteor">☄ Meteor</button>
-      <button class="btn" data-ev="fire">🔥 Wildfire</button><button class="btn" data-ev="normal">↺ Stop all events</button>
-    </div>
     <span class="k">Views</span>
     <div class="views" id="views"><button class="btn" data-view="normal" aria-pressed="true">Natural</button><button class="btn" data-view="temp" aria-pressed="false">Temperature</button><button class="btn" data-view="food" aria-pressed="false">Food</button><button class="btn" data-view="rain" aria-pressed="false">Rain</button><button class="btn" data-view="microbe" aria-pressed="false">Microbes</button></div>
     <div class="row"><span class="k">Colour animals by gene</span><select id="geneSel" class="gsel"><option value="">Off</option><option value="speed">Speed</option><option value="size">Size</option><option value="sense">Senses</option><option value="fur">Fur</option><option value="heat">Heat tolerance</option><option value="life">Lifespan</option><option value="fert">Fertility</option><option value="immune">Immunity</option><option value="coat">Coat colour</option></select></div>
@@ -1687,7 +1680,7 @@ CC(4.4,{t:'Stop the plague',g:'A disease spreads through the rabbits. Have 60 ra
 CC(5.2,{t:'Firefighter',g:'A wildfire breaks out. Keep at least 70% of the trees alive for a year.',hint:'Pause, then paint water or remove dry grass in a line ahead of the flames to make firebreaks.',setup:scn('meadow',()=>{CH.ref.t0=S.trees.length;for(let k=0;k<5;k++){const p=randomCell(i=>!isWater(i)&&veg[i]>.5);if(p)ignite(idx(p[0],p[1]))}}),check:()=>{const f=S.trees.length/(CH.ref.t0||1),y=yrs();return[y>=1&&f>=.7,Math.min(1,y),`${Math.round(f*100)}% of trees left · ${(y*12).toFixed(0)} of 12 months`]},fail:()=>S.trees.length<CH.ref.t0*.7?'Too many trees burned':'',stars:byTime(40,100)});
 CC(6,{t:'After the meteor',g:'A meteor strikes. Have 6 species alive 4 years later.',hint:'The dust cools the world for a few years. Keep the survivors fed; you can release new animals too.',setup:scn('pangaea',()=>{meteor(GW*.5,GH*.5,14)}),check:()=>{const n=speciesAlive().length,y=yrs();return[y>=4&&n>=6,Math.min(1,y/4)*.7+Math.min(.3,n/20),`${n} species · year ${y.toFixed(1)} of 4`]},stars:byTime(60,150)});
 CC(5.6,{t:'Rising seas',g:'The seas rise 60 m. Keep 5 land species alive for 3 years.',hint:'Raise land for the animals, or move them to the hills.',setup:scn('meadow',()=>{CL.seaM=60;syncClimateUI();terrainChanged()}),check:()=>{const n=speciesAlive().filter(k=>SP[k].hab==='land').length,p=hold('h',n>=5,3);return[p>=1,p,`${n} land species · ${holdTxt(p,3)}`]},stars:byTime(45,120)});
-CC(3.3,{t:'Call it off',g:'Start an ice age, then stop it again.',hint:'In the World tab, press ❄ Ice age, then press the same button (■ Stop ice age).',setup:scn('meadow'),check:()=>{const s=evN('event')>0,st=CH.events.some(e=>e.k==='stop'&&e.ev==='ice');return[st,st?1:s?.5:0,st?'Stopped':s?'Now stop it':'Start an ice age first']},stars:byTime(15,40)});
+
 CC(4.5,{t:'Emergency response',g:'A wildfire and a plague break out at once. Stop both, then keep 100 rabbits alive for a year.',hint:'Press 🔥 Wildfire and 🦠 Plague in the World tab (they show ■ Stop while running) to stop them.',setup:scn('meadow',()=>{for(let k=0;k<5;k++){const p=randomCell(i=>!isWater(i)&&veg[i]>.5);if(p)ignite(idx(p[0],p[1]))}plague('rabbit')}),
   check:()=>{const fire=S.burning.size>0,sick=S.animals.some(a=>a.sick>0),calm=!fire&&!sick,n=cnt('rabbit'),p=hold('e',calm&&n>=100,1);return[p>=1,calm?0.3+0.7*p:0,calm?`${n} rabbits · ${holdTxt(p,1)}`:[fire?'Fire still burning':'',sick?'Plague still spreading':''].filter(Boolean).join(' · ')]},fail:()=>cnt('rabbit')?'':'The rabbits died out',stars:byTime(40,100)});
 CC(1.9,{t:'Exotic visitors',g:'Use the search bar to release 3 different animals that are not in the toolbar.',hint:'Type an animal such as elephant, tiger or penguin in the search bar and pick “Release … here”.',setup:scn('meadow'),check:()=>{const n=Object.keys(PLACED).filter(k=>k.startsWith('x_')&&k!=='x_human_hunter'&&PLACED[k]>0).length;return[n>=3,n/3,`${n} of 3 new species released`]},stars:byTime(40,100)});
@@ -1801,8 +1794,8 @@ const TSTEPS=[
  ['Make it rain','Pick Rain under Land and paint over some dry ground: a rain cloud forms and waters it.',r=>RAINED>r.n,r=>{r.n=RAINED}],
  ['Fire','Animals keep away from fire. Pick 🔥 Fire under Land and light a fire near some animals: watch them run.',r=>FIRELIT>r.n,r=>{r.n=FIRELIT}],
  ['Change the climate','In the World tab, drag the Global temperature slider.',r=>CLIMCH>r.n,r=>{r.n=CLIMCH}],
- ['Cause an event','Press one of the events, such as 🔥 Wildfire or ☄ Meteor.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same event button again (it now says ■ Stop) to stop it.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['Watch the populations','Open the Life tab to see every species, the population graph and the endangered list (fewer than 15 left).',r=>LIFEOPEN>r.n,r=>{r.n=LIFEOPEN}],
  ['Microbes','Tiny life is everywhere. Switch to the Microbes view in the World tab, or zoom right in to see bacteria and fungi in the soil.',()=>S.view==='microbe'||cam.z>=6],
  ['Views','In the World tab, switch to the Temperature or Food view.',r=>VIEWCH>r.n,r=>{r.n=VIEWCH}],

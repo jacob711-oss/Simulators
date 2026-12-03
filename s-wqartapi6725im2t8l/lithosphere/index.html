@@ -264,13 +264,6 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     <div class="sl"><div class="row"><span class="k">Plate speed</span><span id="spdV">100%</span></div><input type="range" id="spdS" min="0" max="400" step="5" value="100"></div>
     <div class="sl"><div class="row"><span class="k">Erosion</span><span id="eroV">100%</span></div><input type="range" id="eroS" min="0" max="400" step="5" value="100"></div>
     <div class="sl"><div class="row"><span class="k">Volcanism</span><span id="volV">100%</span></div><input type="range" id="volS" min="0" max="300" step="5" value="100"></div>
-    <span class="k">Events · press again to stop</span>
-    <div class="evs">
-      <button class="btn" data-ev="supervolcano">🌋 Supervolcano</button><button class="btn" data-ev="snowball">❄ Snowball Earth</button>
-      <button class="btn" data-ev="hothouse">☀ Hothouse</button><button class="btn" data-ev="megaquake">💥 Mega-quake</button>
-      <button class="btn" data-ev="meteor">☄ Meteor</button><button class="btn" data-ev="plume">🔥 Mantle plume</button>
-      <button class="btn" data-ev="breakup">✂ Break a continent</button><button class="btn" data-ev="normal">↺ Stop all events</button>
-    </div>
     <span class="k">Views</span>
     <div class="views"><button class="btn" data-view="normal" aria-pressed="true">Natural</button><button class="btn" data-view="plates" aria-pressed="false">Plates</button><button class="btn" data-view="elev" aria-pressed="false">Elevation</button><button class="btn" data-view="age" aria-pressed="false">Seafloor age</button><button class="btn" data-view="quake" aria-pressed="false">Earthquakes</button><button class="btn" data-view="temp" aria-pressed="false">Temperature</button></div>
     <div class="row"><span class="k">Plate boundaries</span><button class="btn" id="bndBtn" aria-pressed="true">On</button></div>
@@ -901,8 +894,8 @@ TSTEPS.push(
  ['Earthquake','Pick 💥 Quake and click. The Brush slider sets the magnitude.',r=>QUAKES>r.q&&QLOG[0]&&!QLOG[0].nat,r=>{r.q=QUAKES}],
  ['Meteor','Pick ☄️ Meteor and click to blast a crater.',r=>METEORS>r.n,r=>{r.n=METEORS}],
  ['Sea level','In the World tab, drag the Sea level slider.',r=>SLIDED>r.n,r=>{r.n=SLIDED}],
- ['Cause an event','Press one of the World tab events, such as ❄ Snowball Earth or ☀ Hothouse.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same button again (it now says ■ Stop) or ↺ Stop all events.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['The Planet tab','Open the Planet tab to see land, continents, peaks, every plate and recent earthquakes.',r=>(CNT.tab_planet||0)>r.n,r=>{r.n=CNT.tab_planet||0}],
  ['Seafloor age','Switch to the Seafloor age view: red seafloor is brand new, born at mid-ocean ridges.',()=>S.view==='age'],
  ['Other worlds','Press Worlds in the top bar and pick a different planet.',r=>CNT.scen>r.n,r=>{r.n=CNT.scen}],

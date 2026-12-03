@@ -61,8 +61,8 @@ TSTEPS.push(
  ['Lightning','Pick ⚡ Lightning and click.',r=>LIGHT>r.n,r=>{r.n=LIGHT}],
  ['Mountain','Pick ⛰️ Mountain and paint a ridge. Winds blowing up it drop their rain.',r=>RAISEDM>r.n,r=>{r.n=RAISEDM}],
  ['Greenhouse','In the World tab, drag the Carbon dioxide slider.',r=>SLIDED>r.n,r=>{r.n=SLIDED}],
- ['Cause an event','Press one of the events, such as ☀ Heat wave or 🌀 Hurricane season.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same button again (it now says ■ Stop) or ↺ Stop all events.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['The Climate tab','Open the Climate tab to see the average temperature, ice, storms and records.',r=>(CNT.tab_climate||0)>r.n,r=>{r.n=CNT.tab_climate||0}],
  ['Other worlds','Press Worlds in the top bar and pick a different planet.',r=>CNT.scen>r.n,r=>{r.n=CNT.scen}],
 );

@@ -262,13 +262,6 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     <div class="sl"><div class="row"><span class="k">Carbon dioxide (acidity)</span><span id="co2V">420 ppm</span></div><input type="range" id="co2S" min="280" max="1200" step="10" value="420"></div>
     <div class="sl"><div class="row"><span class="k">River nutrients</span><span id="nutV">100%</span></div><input type="range" id="nutS" min="0" max="500" step="10" value="100"></div>
     <div class="sl"><div class="row"><span class="k">Fishing boats</span><span id="boatV">0</span></div><input type="range" id="boatS" min="0" max="8" step="1" value="0"></div>
-    <span class="k">Events · press again to stop</span>
-    <div class="evs">
-      <button class="btn" data-ev="heatwave">☀ Marine heatwave</button><button class="btn" data-ev="oil">🛢 Oil spill</button>
-      <button class="btn" data-ev="plastic">🧴 Plastic patch</button><button class="btn" data-ev="bloom">🟢 Algae bloom</button>
-      <button class="btn" data-ev="upwell">⬆ Upwelling</button><button class="btn" data-ev="migrate">🐋 Whale migration</button>
-      <button class="btn" data-ev="storm">🌊 Storm</button><button class="btn" data-ev="normal">↺ Stop all events</button>
-    </div>
     <span class="k">Views</span>
     <div class="views"><button class="btn" data-view="normal" aria-pressed="true">Natural</button><button class="btn" data-view="plankton" aria-pressed="false">Plankton</button><button class="btn" data-view="oxygen" aria-pressed="false">Oxygen</button><button class="btn" data-view="temp" aria-pressed="false">Temperature</button><button class="btn" data-view="nutrients" aria-pressed="false">Nutrients</button></div>
     <div class="row"><span class="k">Labels</span><button class="btn" id="lblBtn" aria-pressed="true">On</button></div>
@@ -708,8 +701,8 @@ TSTEPS.push(
  ['Change the water','Pick 🔥 Heat or 🧊 Cool and paint in the water.',r=>HEATED>r.n,r=>{r.n=HEATED}],
  ['Clean up','Press 🧴 Plastic patch in the Ocean tab, then pick 🧽 Clean up and paint over it.',r=>CLEANED>r.n,r=>{r.n=CLEANED}],
  ['Fishing boats','In the Ocean tab, drag the Fishing boats slider.',r=>SLIDED>r.n,r=>{r.n=SLIDED}],
- ['Cause an event','Press one of the events, such as ☀ Marine heatwave.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same button again (it now says ■ Stop) or ↺ Stop all events.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['Views','Switch to the Oxygen or Plankton view.',()=>S.view==='oxygen'||S.view==='plankton'],
  ['The Life tab','Open the Life tab to see every species and the endangered list.',r=>(CNT.tab_life||0)>r.n,r=>{r.n=CNT.tab_life||0}],
  ['Other oceans','Press Oceans in the top bar and pick another one.',r=>CNT.scen>r.n,r=>{r.n=CNT.scen}],

@@ -51,8 +51,8 @@ TSTEPS.push(
  ['Electrolysis','Pick ⚡ Electrolysis and paint over water to split it.',r=>ZAPS>r.n,r=>{r.n=ZAPS}],
  ['Remove','Pick 🧽 Remove and paint to take atoms out.',r=>ERASED>r.n,r=>{r.n=ERASED}],
  ['Temperature','In the Lab tab, drag the Wall temperature slider.',r=>SLIDED>r.n,r=>{r.n=SLIDED}],
- ['Cause an event','Press one of the events, such as ☀ UV light or 〰 Shake.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same button again (it now says ■ Stop) or ↺ Stop all events.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['Views','Switch to the Solid / liquid / gas view.',()=>S.view==='phase'],
  ['The Molecules tab','Open the Molecules tab to see everything in the box and the latest reactions.',r=>(CNT.tab_mols||0)>r.n,r=>{r.n=CNT.tab_mols||0}],
  ['Other experiments','Press Experiments in the top bar and pick another one.',r=>CNT.scen>r.n,r=>{r.n=CNT.scen}],

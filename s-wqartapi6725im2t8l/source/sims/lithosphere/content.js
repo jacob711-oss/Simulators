@@ -60,8 +60,8 @@ TSTEPS.push(
  ['Earthquake','Pick 💥 Quake and click. The Brush slider sets the magnitude.',r=>QUAKES>r.q&&QLOG[0]&&!QLOG[0].nat,r=>{r.q=QUAKES}],
  ['Meteor','Pick ☄️ Meteor and click to blast a crater.',r=>METEORS>r.n,r=>{r.n=METEORS}],
  ['Sea level','In the World tab, drag the Sea level slider.',r=>SLIDED>r.n,r=>{r.n=SLIDED}],
- ['Cause an event','Press one of the World tab events, such as ❄ Snowball Earth or ☀ Hothouse.',r=>EVN>r.n,r=>{r.n=EVN}],
- ['Stop the event','Press the same button again (it now says ■ Stop) or ↺ Stop all events.',r=>EVSTOP>r.n,r=>{r.n=EVSTOP}],
+ 
+ 
  ['The Planet tab','Open the Planet tab to see land, continents, peaks, every plate and recent earthquakes.',r=>(CNT.tab_planet||0)>r.n,r=>{r.n=CNT.tab_planet||0}],
  ['Seafloor age','Switch to the Seafloor age view: red seafloor is brand new, born at mid-ocean ridges.',()=>S.view==='age'],
  ['Other worlds','Press Worlds in the top bar and pick a different planet.',r=>CNT.scen>r.n,r=>{r.n=CNT.scen}],
