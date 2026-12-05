@@ -45,8 +45,9 @@ function jetFactor(den,mach){if(den<0.02)return 0;return clamp(den/1.2,0,1.2)**0
   // engines mounted on the side
   {const se=sideOnBottom(r).filter(i=>sideP(r.side[i]).k==='eng');if(se.length&&r.thr>0){const fl=liquid(r);if(fl>0){const p=clamp(den/1.2,0,1);for(const i of se){const P=sideP(r.side[i]),n=r.side[i].sym||1,isp=lerp(P.isp[1],P.isp[0],p);F+=P.thr*n*r.thr*isp/P.isp[0]*(r.spool??1);let need=P.thr*n*r.thr/(P.isp[0]*G0)*dt;for(const ii of bottomSec(r)){if(PT[r.parts[ii]].k!=='tank'||need<=0)continue;const take=Math.min(r.fuel[ii],need);r.fuel[ii]-=take;need-=take}}crossfeed(r)}}}
   // jets in the stack (back of a plane) and on the wings: need air with oxygen (only Terra's)
-  const jets=[];bottomSec(r).forEach(i=>{if(PT[r.parts[i]].k==='jet')jets.push({thr:PT[r.parts[i]].thr,isp:PT[r.parts[i]].isp[0]})});sideOnBottom(r).forEach(i=>{const P=sideP(r.side[i]);if(P.k==='jet')jets.push({thr:P.thr*(r.side[i].sym||1),isp:P.isp[0]})});
-  if(jets.length&&r.thr>0&&air){const fl=liquid(r);if(fl>0){const k=jetFactor(den,r.mach||0);for(const j of jets){const f=j.thr*r.thr*k,md=j.thr*r.thr/(j.isp*G0)*dt;let need=md;for(const ii of bottomSec(r)){if(PT[r.parts[ii]].k!=='tank'||need<=0)continue;const take=Math.min(r.fuel[ii],need*r.fuel[ii]/fl+1e-9);r.fuel[ii]-=take;need-=take}F+=f}}}
+  const jets=[];bottomSec(r).forEach(i=>{const P=PT[r.parts[i]];if(P.k==='jet')jets.push({thr:P.thr,isp:P.isp[0],P})});sideOnBottom(r).forEach(i=>{const P=sideP(r.side[i]);if(P.k==='jet')jets.push({thr:P.thr*(r.side[i].sym||1),isp:P.isp[0],P,n:r.side[i].sym||1})});
+  r.abOn=false;if(jets.length)n1Tick(r,dt,air&&liquid(r)>0);
+  if(jets.length&&r.thr>0&&air){const fl=liquid(r);if(fl>0){for(const j of jets){const e=jetEff(r,j,den,alt),f=j.thr*e.f,md=f/(e.isp*G0)*dt;let need=md;for(const ii of bottomSec(r)){if(PT[r.parts[ii]].k!=='tank'||need<=0)continue;const take=Math.min(r.fuel[ii],need*r.fuel[ii]/fl+1e-9);r.fuel[ii]-=take;need-=take}F+=f}}}
   // side boosters burn their own fuel
   if(!r.sfuel)r.sfuel=(r.side||[]).map(s=>sideP(s).fuel||0);sideOnBottom(r).forEach(i=>{const s=r.side[i],P=sideP(s);if(P.k!=='srb'||r.sfuel[i]<=0)return;const p=clamp(den/1.2,0,1),isp=lerp(P.isp[1],P.isp[0],p);r.sfuel[i]=Math.max(0,r.sfuel[i]-P.thr/(P.isp[0]*G0)*dt);F+=P.thr*(s.sym||1)*isp/P.isp[0]});return F}})();
 // staging: empty side boosters drop off first, then whole stages as before
@@ -70,7 +71,7 @@ function liftForces(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||d
   const I=Math.max(1,cm.m*(cm.lay.L*cm.lay.L/12+4));return{area,ax:Lx/m,ay:Ly/m,drag:Dm/m,alpha:(tau)/I,damp:damp/I,aoa,stalled:Math.abs(aoa)>stall,ctrl:q*area*0.35/1000/I*Math.max(2,cm.lay.L*0.35)}}
 /* ---------- wheels: roll along the ground, brake with B ---------- */
 function wheels(r,dt){if(!hasGear(r)||r.dead)return;const t=S.t+dt,q=rel(r,t),B0=BODIES[q.b],rr0=Math.hypot(q.dx,q.dy,q.dz||0),ux=q.dx/rr0,uy=q.dy/rr0,d=[Math.cos(r.a),Math.sin(r.a)],dn=[-Math.sin(r.a),Math.cos(r.a)];
-  let facing=-(dn[0]*ux+dn[1]*uy)*(r.inv?-1:1);const gd=gearDepth(r);{const hc=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t);if(facing<-0.4&&hc<120&&hc>-1){r.inv=!r.inv;facing=-facing;callout('Rolled upright for landing',r.x,r.y,'#8fc6ff')}}const cont=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t)-gd*Math.max(0.2,facing);r.onWheels=false;if((cont>0.05&&!(cont<4&&S.t-(r.whT||-99)<0.6))||facing<0.5)return;
+  let facing=-(dn[0]*ux+dn[1]*uy)*(r.inv?-1:1);const gd=gearDepth(r);{const hc=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t);if(facing<-0.4&&hc<120&&hc>-1){r.inv=!r.inv;facing=-facing;callout('Rolled upright for landing',r.x,r.y,'#8fc6ff')}}const cont=rr0-B0.R-groundH(q.b,Math.atan2(q.dy,q.dx),t)-gd*Math.max(0.2,facing);r.onWheels=false;const _sv=airVel(q.b,q.dx,q.dy),_vr=(q.vx-_sv[0])*ux+(q.vy-_sv[1])*uy;if((cont>0.05&&!(cont<4&&S.t-(r.whT||-99)<0.6&&_vr<0.8))||facing<0.5)return;
   const sv=airVel(q.b,q.dx,q.dy),rvx=q.vx-sv[0],rvy=q.vy-sv[1],vr=rvx*ux+rvy*uy;if(vr<(S.t-(r.whT||-99)<4?-18:-9)&&r.maxAlt>30){boom(r,`slammed into the ground at ${Math.round(-vr)} m/s`);return}
   const fix=-cont;r.x+=ux*fix;r.y+=uy*fix;if(vr<0){r.vx-=ux*vr;r.vy-=uy*vr}
   const tx=-uy,ty=ux,vt=(r.vx-sv[0]-(q.vx-rvx))*0+(rvx*tx+rvy*ty),dec=(0.12+(DRAG.keys.has('b')||DRAG.padB?4:0))*dt;const nv=Math.sign(vt)*Math.max(0,Math.abs(vt)-dec);r.vx+=tx*(nv-vt);r.vy+=ty*(nv-vt);
@@ -123,3 +124,103 @@ function initEditor(){const cv=$('edit');if(!cv)return;const pos=e=>{const r=cv.
 }
 function edStackChanged(kind,i,j){// keep side parts on the right host when the stack changes
   if(kind==='insert'){for(const s of DSIDE)if(s.host>=i)s.host++}else if(kind==='remove'){DSIDE=DSIDE.filter(s=>s.host!==i);for(const s of DSIDE)if(s.host>i)s.host--}else if(kind==='swap'){for(const s of DSIDE){if(s.host===i)s.host=j;else if(s.host===j)s.host=i}}SIDESEL=-1}
+/* ================= Aviation: real engines, real wings, a cockpit display ================= */
+Object.assign(PT,{
+ cockpit2:{nm:'Airliner flight deck (2 crew)',k:'pod',m:2.6,h:4.6,w:3.4,crew:2,trq:40,plane:1},
+ fuseW:{nm:'Airliner fuselage (cabin and fuel)',k:'tank',m:3.4,fuel:9,h:12,w:3.4,plane:1},
+ abjet:{nm:'Afterburning jet (fighter; full throttle lights the afterburner)',k:'jet',jt:'ab',m:1.8,thr:80,ab:1.6,isp:[4000,4000],h:3.2,w:1.6,plane:1},
+ wfan:{nm:'Turbofans (pair, airliner)',k:'jet',jt:'fan',m:2.4,thr:85,isp:[6500,6500],h:3.6,w:2.4,side:1,sym:2},
+ prop:{nm:'Turboprops (pair, propellers)',k:'jet',jt:'prop',m:0.9,thr:30,pw:2400,isp:[9000,9000],h:2.4,w:1.2,side:1,sym:2},
+ swept:{nm:'Swept wing (pair, airliner)',k:'wing',m:2.4,side:1,span:13,chord:6,area:50,sym:2,sweep:0.55,taper:0.3},
+ delta:{nm:'Delta wing (pair, supersonic)',k:'wing',m:1.3,side:1,span:4.6,chord:8.5,area:32,sym:2,sweep:0.96,taper:0.1},
+ sail:{nm:'Long straight wing (pair, gliders and props)',k:'wing',m:0.4,side:1,span:9,chord:1.6,area:13,sym:2,sweep:0,taper:0.5},
+ tailB:{nm:'Big tail (airliner)',k:'tail',m:0.5,side:1,span:4.6,chord:2.8,area:11,sym:2,sweep:0.5,taper:0.4},
+});
+Object.assign(COST,{cockpit2:14000,fuseW:4200,abjet:30000,wfan:26000,prop:9000,swept:6000,delta:7000,sail:1800,tailB:1800});
+TECH.splice(2,0,{id:'tJ',nm:'Jet age (airliners, fighters, props)',cost:30,parts:['cockpit2','fuseW','abjet','wfan','prop','swept','delta','sail','tailB']});
+Object.assign(PRESETS,{
+ airliner:{nm:'Airliner (twin turbofan)',plane:1,parts:['cockpit2','fuseW','fuseW'],side:[{id:'swept',host:1,f:0.72,sym:2},{id:'wfan',host:1,f:0.62,sym:2},{id:'tailB',host:2,f:0.9,sym:2},{id:'gear',host:0,f:0.6,sym:1},{id:'gear',host:2,f:0.05,sym:1}]},
+ fighter:{nm:'Fighter jet (afterburner, Mach 2)',plane:1,parts:['cockpit','fuse','fuseL','abjet'],side:[{id:'delta',host:2,f:0.55,sym:2},{id:'tail',host:3,f:0.45,sym:2},{id:'gear',host:1,f:0.3,sym:1},{id:'gear',host:2,f:0.95,sym:1}]},
+ turboprop:{nm:'Turboprop (short runways)',plane:1,parts:['cockpit','fuseL','fuse'],side:[{id:'sail',host:1,f:0.45,sym:2},{id:'prop',host:1,f:0.3,sym:2},{id:'tail',host:2,f:0.85,sym:2},{id:'gear',host:0,f:0.5,sym:1},{id:'gear',host:1,f:0.75,sym:1}]},
+});
+for(const k of ['wing','bigwing'])PT[k].taper=0.6;PT.tail.taper=0.6;PT.tail.sweep=0.35;
+const wingAR=P=>2*P.span*P.span/P.area;
+// lift-curve slope (per radian) of a finite, swept wing (Helmbold / DATCOM), and the supersonic limit 4/sqrt(M^2-1)
+function liftSlope(ar,sw,M){if(M<0.9){const b2=1-M*M,t=Math.tan(sw);return 2*Math.PI*ar/(2+Math.sqrt(4+ar*ar*b2*(1+t*t/b2)))}const sub=liftSlope(ar,sw,0.89);return M>1.05?Math.min(sub,4/Math.sqrt(M*M-1)):sub}
+// wave drag: rises sharply past the critical Mach number (later for swept wings), peaks near Mach 1, then eases off
+function waveCd(M,sw){const c=Math.cos(sw),mc=Math.min(0.93,0.7/Math.sqrt(c)),pk=0.04*c*c+0.012;if(M<=mc)return 0;if(M<1.05)return pk*((M-mc)/(1.05-mc))**2.2;return pk*0.32/Math.sqrt(M*M-1)}
+surfaces=function(r){const out=[];const lay=layout(r.parts,r.side);(r.side||[]).forEach((s,i)=>{const P=sideP(s);if(P.k==='wing'||P.k==='tail')out.push({A:P.area*(s.sym||1),ax:lay.sd[i].ax,tail:P.k==='tail',P,off:lay.sd[i].off})});return out};
+function gLimits(r){const has2=id=>r.parts.includes(id)||(r.side||[]).some(s=>s.id===id);return has2('cockpit2')||has2('wfan')?[2.5,4.6]:has2('abjet')?[9,13.5]:[6,10]}
+liftForces=function(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||den<=0||vs<1)return null;const va=Math.atan2(vry,vrx),aoa=Math.atan2(Math.sin(r.a-va),Math.cos(r.a-va)),q=0.5*den*vs*vs,nx=-Math.sin(va),ny=Math.cos(va),d=[Math.cos(r.a),Math.sin(r.a)],M=r.mach||0;
+  // sg turns the sim's sign convention into the usual one: alpha > 0 = nose above the airflow, lift > 0 = toward the canopy
+  const sg=r.inv?1:-1,al=sg*aoa,cm=craftMass(r.parts,r.fuel,r.side,r.sfuel),fl=(r.flap||0)/3,gnd=r.onWheels||S.t-(r.whT||-99)<2.5,spoil=r.spoil||(gnd&&r.thr<0.5&&r.maxAlt>30);
+  if(S.t-(r._raT||-9)>0.2||dt>0.2){try{r._ra=radarAlt(r)}catch(e){r._ra=1e4}r._raT=S.t}const h=Math.max(0.5,r._ra||1e4);
+  const span=Math.max(4,...S0.filter(s=>!s.tail).map(s=>2*(s.P.span+s.off)));const ge=(16*h/span)**2,phi=ge/(1+ge);
+  let Lx=0,Ly=0,Dm=0,tau=0,damp=0,area=0,stalled=false,warn=false,Lt=0,clW=0;
+  for(const s of S0){const P=s.P,sw=P.sweep||0,ar=wingAR(P),cla=s.tail?5.2*liftSlope(ar,sw,M)/liftSlope(ar,sw,0):liftSlope(ar,sw,M);
+    const ai=al+(s.tail?-0.02:0.035),fw=s.tail?0:fl,aSt=(s.tail?0.32:0.25+0.22*Math.sin(sw))-0.035*fw,dcl=s.tail?0:fw*0.95*Math.cos(sw);
+    let cl,cdp=0.0075+waveCd(M,sw)+fw*0.04;if(Math.abs(ai)<=aSt){cl=cla*ai+dcl;if(!s.tail&&ai>aSt-0.04)warn=true}else{const ex=Math.abs(ai)-aSt;cl=Math.sign(ai)*cla*aSt*Math.max(0.5,1-ex*1.6)+dcl*0.4;cdp+=1.1*Math.sin(ex)**2+0.05;if(!s.tail)stalled=warn=true}
+    if(!s.tail&&spoil){cl*=0.35;cdp+=0.07}
+    const cdi=cl*cl/(Math.PI*0.8*ar)*(s.tail?1:phi);let clc=sg*cl;
+    if(s.tail&&r.elev){const cr=d[0]*ny-d[1]*nx,sgn=Math.sign((s.ax-cm.com)*cr)||1;clc+=clamp(r.elev,-1,1)*0.75*sgn;cdp+=Math.abs(r.elev)*0.02}
+    const L=q*s.A*clc/1000,arm=s.ax-cm.com;Lx+=L*nx;Ly+=L*ny;Lt+=sg*L;Dm+=q*s.A*(cdp+cdi)/1000;if(!s.tail)clW=cl;
+    tau+=arm*(d[0]*L*ny-d[1]*L*nx);damp+=q*s.A*cla*arm*arm/Math.max(vs,1)/1000;area+=s.A}
+  const I=Math.max(1,cm.m*(cm.lay.L*cm.lay.L/12+4));r.stallWarn=warn&&!gnd;r.cl=clW;r.nz=Lt/m/9.81;r.alpha=al;
+  // structure: wings bend, then break, if you pull too many g
+  if(dt<0.2&&!gnd){const [gw,gb]=gLimits(r),n=Math.abs(r.nz);r.overG=n>gw;if(n>gb){r.ogT=(r.ogT||0)+dt;if(r.ogT>0.35){boom(r,`the wings broke: you pulled ${n.toFixed(1)} g (this plane is built for ${gw} g)`);return null}}else r.ogT=0}else r.overG=false;
+  return{area,ax:Lx/m,ay:Ly/m,drag:Dm/m,alpha:tau/I,damp:damp/I,aoa,stalled,ctrl:q*area*0.35/1000/I*Math.max(2,cm.lay.L*0.35)}};
+// engines spool up and down over a few seconds, like real turbines (N1 = fan speed)
+function n1Tick(r,dt,run){const want=run&&r.thr>0?0.2+0.8*r.thr:0;if(r.n1==null||dt>0.5){r.n1=want;return}const up=want>r.n1,rate=up?0.1+0.22*r.n1:0.35;r.n1+=clamp(want-r.n1,-rate*dt,rate*dt)}
+function jetEff(r,j,den,alt){const P=j.P||{},jt=P.jt||'jet',sg=clamp(den/1.225,0,1.3),M=r.mach||0,te=clamp(((r.n1??1)-0.2)/0.8,0,1);
+  if(jt==='ab'){const ab=r.thr>0.97&&te>0.9;if(ab)r.abOn=true;const L=sg**0.7*(ab?(M<2.2?1+0.55*M:Math.max(0,2.21-(M-2.2)*1.6)):(M<2?1+0.25*M:Math.max(0,1.5-(M-2)*1.2)));return{f:ab?P.ab*L:te*L,isp:ab?j.isp/2.3:j.isp}}
+  if(jt==='fan'){const L=sg**0.55*(M<0.95?1-0.4*M+0.12*M*M:Math.max(0,0.66-(M-0.95)*2));return{f:te*L,isp:j.isp/(1+0.5*M)}}
+  if(jt==='prop'){const V=Math.max(25,M*soundSpeed(alt)),pl=Math.min(1,P.pw*0.85/(V*P.thr)),mf=M<0.62?1:Math.max(0,1-(M-0.62)*4);return{f:te*sg**0.75*pl*mf,isp:j.isp}}
+  return{f:te*jetFactor(den,M),isp:j.isp}}
+// touchdown: remember how hard the wheels hit (for the smooth-landing challenge and the cockpit display)
+(()=>{const oW=wheels;wheels=(r,dt)=>{const was=r.onWheels;let vs=0;try{const q=rel(r,S.t),rr0=Math.hypot(q.dx,q.dy,q.dz||0),sv=airVel(q.b,q.dx,q.dy);vs=((q.vx-sv[0])*q.dx+(q.vy-sv[1])*q.dy)/rr0}catch(e){}oW(r,dt);if(r.onWheels&&!was&&r.maxAlt>30&&S.t-(r.whT0||-99)>3){r.tdVs=vs;r.whT0=S.t;const fpm=Math.round(-vs*196.85);if(typeof sayT==='function')sayT(`Touchdown: ${fpm} ft/min${fpm<120?' (butter!)':fpm<300?' (smooth)':fpm<600?' (firm)':' (hard)'}`,3500);ev('touchdown');if(-vs<1.5)ev('butter');chEv('touchdown',{vs:-vs})}if(!r.onWheels&&was)r.whT0=S.t}})();
+const isPlane=r=>!!r&&(r.side||[]).some(s=>sideP(s).k==='wing');
+/* ---------- cockpit display (primary flight display) ---------- */
+const PFD={t:0};
+function pfdData(){const r=R,q=rel(r,S.t),B0=BODIES[q.b],rr0=Math.hypot(q.dx,q.dy,q.dz||0),u=[q.dx/rr0,q.dy/rr0,(q.dz||0)/rr0],sv=airVel(q.b,q.dx,q.dy),v=[q.vx-sv[0],q.vy-sv[1],(q.vz||0)],vs=Math.hypot(...v)||1e-6,ce=Math.cos(r.el||0),dn=[Math.cos(r.a)*ce,Math.sin(r.a)*ce,Math.sin(r.el||0)];
+  const alt=rr0-B0.R,den=rho(q.b,alt),vsp=v[0]*u[0]+v[1]*u[1]+v[2]*u[2];return{alt,ra:(()=>{try{return radarAlt(r)}catch(e){return alt}})(),den,ias:Math.sqrt(Math.max(0,den/1.225))*vs,tas:vs,M:r.mach||0,vsp,pitch:Math.asin(clamp(dn[0]*u[0]+dn[1]*u[1]+dn[2]*u[2],-1,1)),fpa:Math.asin(clamp(vsp/vs,-1,1)),aoa:r.alpha||0,b:q.b}}
+function pfdDraw(){const el=$('pfd');const show=typeof flying==='function'&&flying()&&isPlane(R)&&!(typeof SITE!=='undefined'&&SITE.on)&&!(typeof GL!=='undefined'&&GL.mode==='map');if(!el){return}el.hidden=!show;if(!show)return;const D=pfdData(),cv=el.querySelector('canvas'),dpr=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const sm=W<260,HA=H-(sm?30:36),kt=1.94384,ft=3.28084,cx=W/2,cy=HA*0.52,ppd=HA/50;// pixels per degree of pitch
+  // attitude: sky and ground split by the horizon
+  const ph=D.pitch*57.3;c.save();c.beginPath();c.rect(56,0,W-112,HA);c.clip();c.fillStyle='#2f78c4';c.fillRect(0,0,W,H);const hy=cy+ph*ppd;c.fillStyle='#7a5530';c.fillRect(0,hy,W,H);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(0,hy);c.lineTo(W,hy);c.stroke();
+  c.font='10px system-ui';c.fillStyle='#fff';c.textAlign='left';for(let p=-30;p<=30;p+=10){if(!p)continue;const y=hy-p*ppd,w=p%20?18:28;c.beginPath();c.moveTo(cx-w,y);c.lineTo(cx+w,y);c.stroke();c.fillText(Math.abs(p),cx+w+3,y+3)}
+  // flight path marker: where the plane is actually going
+  const fy=cy+(D.pitch-D.fpa)*57.3*ppd;c.strokeStyle='#3fe07a';c.lineWidth=2;c.beginPath();c.arc(cx,fy,5,0,7);c.moveTo(cx-13,fy);c.lineTo(cx-5,fy);c.moveTo(cx+5,fy);c.lineTo(cx+13,fy);c.moveTo(cx,fy-5);c.lineTo(cx,fy-10);c.stroke();
+  // aircraft symbol
+  c.strokeStyle='#ffd23a';c.lineWidth=3;c.beginPath();c.moveTo(cx-40,cy);c.lineTo(cx-14,cy);c.lineTo(cx-8,cy+6);c.moveTo(cx+40,cy);c.lineTo(cx+14,cy);c.lineTo(cx+8,cy+6);c.stroke();c.fillStyle='#ffd23a';c.fillRect(cx-2,cy-2,4,4);c.restore();
+  // tapes: airspeed (knots) left, altitude (feet) right
+  const tape=(x,val,step,lab,fmt,right)=>{c.fillStyle='rgba(20,24,32,.92)';c.fillRect(x,0,56,HA);c.save();c.beginPath();c.rect(x,0,56,HA);c.clip();c.fillStyle='#fff';c.strokeStyle='#fff';c.lineWidth=1;c.font='10px system-ui';c.textAlign=right?'left':'right';const pp=HA/6/step,base=Math.floor(val/step)*step;for(let k=-4;k<=4;k++){const vv=base+k*step,y=cy-(vv-val)*pp;if(vv<0&&!right)continue;c.beginPath();c.moveTo(right?x:x+56,y);c.lineTo(right?x+6:x+50,y);c.stroke();c.fillText(fmt(vv),right?x+9:x+47,y+3)}c.restore();
+    c.fillStyle='#000';c.strokeStyle='#fff';c.fillRect(x+2,cy-10,52,20);c.strokeRect(x+2,cy-10,52,20);c.fillStyle='#fff';c.font='700 12px system-ui';c.textAlign='center';c.fillText(fmt(Math.round(val)),x+28,cy+4);c.font='9px system-ui';c.fillStyle='#9fb3d6';c.fillText(lab,x+28,11)};
+  tape(0,D.ias*kt,20,'IAS kt',v=>String(Math.round(v)));tape(W-56,D.alt*ft,D.alt*ft>20000?1000:D.alt*ft>3000?500:100,'ALT ft',v=>Math.round(v)>=10000?(v/1000).toFixed(v%1000?1:0)+'k':String(Math.round(v)),true);
+  // stall-speed band on the speed tape
+  // bottom data strip
+  const yb=HA;c.fillStyle='#0b0f16';c.fillRect(0,yb,W,H-yb);c.font=sm?'600 9px system-ui':'600 11px system-ui';c.textAlign='left';const n1=Math.round(((R.n1??0))*100),cells=[['M',D.M.toFixed(2)],['VS',`${Math.round(D.vsp*196.85)}${sm?'':' fpm'}`],['AoA',`${(D.aoa*57.3).toFixed(1)}°`],['G',(R.nz||1).toFixed(1)],['N1',`${n1}%`+(R.abOn?' AB':'')],['FLAP',String(R.flap||0)],[R.spoil?'SPLR':'',R.spoil?'UP':''],['RA',D.ra<760?`${Math.round(D.ra*ft)} ft`:'']].filter(c2=>c2[0]&&c2[1]&&(!sm||['M','VS','G','N1','FLAP','AoA'].includes(c2[0])));
+  const cw=W/Math.ceil(cells.length/2);cells.forEach((cc,i)=>{const x=(i%Math.ceil(cells.length/2))*cw+4,y=yb+(sm?12:14)+Math.floor(i/Math.ceil(cells.length/2))*(sm?13:15);c.fillStyle='#8fa3c0';c.fillText(cc[0],x,y);c.fillStyle=cc[0]==='N1'&&R.abOn?'#ff9a3a':'#fff';c.fillText(cc[1],x+(sm?22:30),y)});
+  // warnings
+  const tti=D.vsp<-2?D.ra/-D.vsp:99,wn=[];if(R.stallWarn)wn.push(['STALL','#ff3b3b']);if(R.overG)wn.push(['OVER-G','#ff3b3b']);if(tti<7&&D.ra<600&&!R.onWheels&&!(D.vsp>-6&&R.flap>0))wn.push(['PULL UP','#ff3b3b']);const [gw]=gLimits(R),qmax=gw>8?90000:gw<3?22000:40000;if(R.q>qmax)wn.push(['OVERSPEED','#ffb02e']);if(D.den<0.08&&D.b===0&&R.thrAcc===0&&R.thr>0&&(R.side||[]).some(s=>sideP(s).k==='jet'))wn.push(['FLAMEOUT','#ffb02e']);
+  wn.forEach((w,i)=>{c.font='800 15px system-ui';const tw=c.measureText(w[0]).width+16,x=cx-tw/2,y=8+i*24;c.fillStyle='rgba(0,0,0,.75)';c.fillRect(x,y,tw,21);c.strokeStyle=w[1];c.lineWidth=2;c.strokeRect(x,y,tw,21);c.fillStyle=w[1];c.textAlign='center';c.fillText(w[0],cx,y+16)});
+  // warning tones
+  const now=performance.now();if(wn.length&&wn[0][1]==='#ff3b3b'&&now-PFD.t>(R.stallWarn?260:700)&&!S.paused){PFD.t=now;try{const ac=sndCtx();if(ac&&SND.on){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=R.stallWarn?720:520;o.type='square';g.gain.value=0.035;g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+0.18);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.19)}}catch(e){}}}
+function pfdInit(){if($('pfd')||!document.body)return;const el=document.createElement('div');el.id='pfd';el.hidden=true;el.innerHTML='<canvas></canvas><div class="pfdB"><button data-pf="flap" title="Flaps: more lift at low speed for take-off and landing (L)">Flaps (L)</button><button data-pf="spoil" title="Airbrakes / spoilers: dump lift and slow down (K)">Airbrake (K)</button></div>';document.body.appendChild(el);
+  const st=document.createElement('style');st.textContent='#pfd{position:fixed;left:134px;bottom:104px;width:300px;z-index:39;background:#0b0f16;border:1px solid #3a4a62;border-radius:10px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.5)}#pfd[hidden]{display:none}#pfd canvas{display:block;width:100%;height:220px}#pfd .pfdB{display:flex;gap:6px;padding:6px}#pfd .pfdB button{flex:1;background:#22324a;color:#fff;border:1px solid #435a7c;border-radius:7px;padding:6px;font:600 12px system-ui;cursor:pointer}#pfd .pfdB button.on{background:#3d5f8f}@media(max-width:760px){#pfd{left:8px;bottom:auto;top:calc(var(--hth,240px) + 8px);width:200px}#pfd canvas{height:170px}#pfd .pfdB button{font-size:11px;padding:5px 3px}}';document.head.appendChild(st);
+  el.onclick=e=>{const b=e.target.closest('[data-pf]');if(!b||!R)return;if(b.dataset.pf==='flap')flapCycle();else spoilToggle()};setInterval(()=>{try{pfdDraw();const b=el.querySelectorAll('.pfdB button');if(R&&b.length){b[0].classList.toggle('on',(R.flap||0)>0);b[0].textContent=`Flaps ${R.flap||0} (L)`;b[1].classList.toggle('on',!!R.spoil)}}catch(e){}},90)}
+function flapCycle(){if(!R||!isPlane(R))return;R.flap=((R.flap||0)+1)%4;toast(R.flap?`Flaps ${R.flap}: more lift, more drag. Use 1-2 for take-off, 3 for landing.`:'Flaps up',2200);ev('flaps');chEv('flaps',{n:R.flap})}
+function spoilToggle(){if(!R||!isPlane(R))return;R.spoil=!R.spoil;toast(R.spoil?'Airbrakes out: less lift, much more drag':'Airbrakes in',1800);ev('spoil')}
+addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;if(typeof flying!=='function'||!flying()||!isPlane(R))return;const k=e.key.toLowerCase();if(k==='l')flapCycle();else if(k==='k')spoilToggle()});
+setTimeout(function w(){if(document.body&&typeof flying==='function')pfdInit();else setTimeout(w,300)},300);
+/* ---------- looks: dry jets have a faint heat haze, afterburners a blue-orange plume with shock diamonds; contrails up high ---------- */
+function jetLook(r,m,fl,L,w,dtR){const rocket=engines(r).some(i=>{const P=PT[r.parts[i]];return P.k==='srb'?r.fuel[i]>0:(P.k==='eng'&&r.thr>0&&liquid(r)>0)});
+  const jets=(r.parts.some(p=>PT[p].k==='jet')||(r.side||[]).some(s=>sideP(s).k==='jet'));if(!jets||rocket)return false;
+  const fc=m.getObjectByName('fcore'),fg=m.getObjectByName('fglow');if(!r.abOn){fl.visible=false;if(fc)fc.visible=false;if(fg){fg.visible=true;fg.scale.setScalar(w*1.2);fg.material.opacity=0.12}for(let k=0;k<4;k++){const d=m.getObjectByName('fd'+k);if(d)d.visible=false}m.traverse(o=>{if(o.name==='sflame')o.visible=false})}
+  else{const len=w*(3.2+Math.random()*0.4);fl.visible=true;fl.scale.set(w*0.32,len,w*0.32);fl.position.set(0,-L/2-len/2,0);fl.material.color.setRGB(1,0.62,0.35);fl.material.opacity=0.85;if(fc){fc.visible=true;fc.scale.set(w*0.2,len*0.45,w*0.2);fc.position.y=-L/2-len*0.22;fc.material&&fc.material.color&&fc.material.color.setRGB(0.6,0.75,1)}
+    for(let k=0;k<4;k++){const d=m.getObjectByName('fd'+k);if(d){d.visible=true;d.position.y=-L/2-w*0.35-len*(0.16+0.17*k);d.scale.setScalar(w*0.42*(1-k*0.15));d.material.opacity=0.85-k*0.17;d.material.color&&d.material.color.setRGB(0.75,0.85,1)}}}
+  // turboprop blades spin with N1
+  m.traverse(o=>{if(o.name==='propR')o.rotation.y+=(r.n1||0)*0.9})
+  // contrails: hot, wet exhaust freezes in the cold air between about 8 and 13 km
+  try{const q=rel(r,S.t),alt=Math.hypot(q.dx,q.dy,q.dz||0)-BODIES[q.b].R;if(q.b===0&&alt>7800&&alt<14000&&(r.n1||0)>0.45&&GL.smoke&&!S.paused){const ra=rotAng(0,S.t),c=Math.cos(-ra),sn=Math.sin(-ra),ex=q.dx-Math.cos(r.a)*L/2,ey=q.dy-Math.sin(r.a)*L/2,lx=ex*c-ey*sn,ly=ex*sn+ey*c;const wjet=(r.side||[]).find(s=>sideP(s).k==='jet'),zo=wjet?3.5+(PT[wjet.id].span||0):0;
+    for(const zs of wjet?[1,-1]:[0]){if(GL.smoke.filter(s2=>s2.age<1&&s2.ctr).length>220)break;const s=GL.smoke.find(s2=>s2.age>=1);if(!s)break;s.age=0;s.ctr=1;s.b=0;s.x=lx;s.y=ly;s.z=(r.z||0)+zs*zo;s.vx=0;s.vy=0;s.vz=0;s.sz=1.1;s.grow=4;s.life=14;s.op=0.6;s.col=1;s.rgb=null;s.s.material.rotation=Math.random()*6}}}catch(e){}
+  return true}
