@@ -158,7 +158,7 @@ liftForces=function(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||d
   const span=Math.max(4,...S0.filter(s=>!s.tail).map(s=>2*(s.P.span+s.off)));const ge=(16*h/span)**2,phi=ge/(1+ge);
   let Lx=0,Ly=0,Dm=0,tau=0,damp=0,area=0,stalled=false,warn=false,Lt=0,clW=0;
   for(const s of S0){const P=s.P,sw=P.sweep||0,ar=wingAR(P),cla=s.tail?5.2*liftSlope(ar,sw,M)/liftSlope(ar,sw,0):liftSlope(ar,sw,M);
-    const ai=al+(s.tail?-0.02:0.035),fw=s.tail?0:fl,aSt=(s.tail?0.32:0.25+0.22*Math.sin(sw))-0.035*fw,dcl=s.tail?0:fw*0.95*Math.cos(sw);
+    const ai=al+(s.tail?-0.02:0.035),fw=s.tail?0:fl,aSt=(s.tail?0.32:0.25+0.22*Math.sin(Math.abs(sw)))-0.035*fw,dcl=s.tail?0:fw*0.95*Math.cos(sw);
     let cl,cdp=0.0075+waveCd(M,sw)+fw*0.04;if(Math.abs(ai)<=aSt){cl=cla*ai+dcl;if(!s.tail&&ai>aSt-0.04)warn=true}else{const ex=Math.abs(ai)-aSt;cl=Math.sign(ai)*cla*aSt*Math.max(0.5,1-ex*1.6)+dcl*0.4;cdp+=1.1*Math.sin(ex)**2+0.05;if(!s.tail)stalled=warn=true}
     if(!s.tail&&spoil){cl*=0.35;cdp+=0.07}
     const cdi=cl*cl/(Math.PI*0.8*ar)*(s.tail?1:phi);let clc=sg*cl;
@@ -224,3 +224,49 @@ function jetLook(r,m,fl,L,w,dtR){const rocket=engines(r).some(i=>{const P=PT[r.p
   try{const q=rel(r,S.t),alt=Math.hypot(q.dx,q.dy,q.dz||0)-BODIES[q.b].R;if(q.b===0&&alt>7800&&alt<14000&&(r.n1||0)>0.45&&GL.smoke&&!S.paused){const ra=rotAng(0,S.t),c=Math.cos(-ra),sn=Math.sin(-ra),ex=q.dx-Math.cos(r.a)*L/2,ey=q.dy-Math.sin(r.a)*L/2,lx=ex*c-ey*sn,ly=ex*sn+ey*c;const wjet=(r.side||[]).find(s=>sideP(s).k==='jet'),zo=wjet?3.5+(PT[wjet.id].span||0):0;
     for(const zs of wjet?[1,-1]:[0]){if(GL.smoke.filter(s2=>s2.age<1&&s2.ctr).length>220)break;const s=GL.smoke.find(s2=>s2.age>=1);if(!s)break;s.age=0;s.ctr=1;s.b=0;s.x=lx;s.y=ly;s.z=(r.z||0)+zs*zo;s.vx=0;s.vy=0;s.vz=0;s.sz=1.1;s.grow=4;s.life=14;s.op=0.6;s.col=1;s.rgb=null;s.s.material.rotation=Math.random()*6}}}catch(e){}
   return true}
+/* ================= the Plane Hangar's big parts list ================= */
+Object.assign(PT,{
+ cockpitF:{nm:'Fighter canopy (1 seat, pointed nose)',k:'pod',m:1.2,h:4,w:1.6,crew:1,trq:14,plane:1},
+ cockpitT:{nm:'Tandem trainer cockpit (2 seats)',k:'pod',m:1.5,h:4.4,w:1.7,crew:2,trq:12,plane:1},
+ cockpitBiz:{nm:'Business jet nose (2 crew)',k:'pod',m:1.8,h:3.6,w:2.2,crew:2,trq:16,plane:1},
+ cockpitJ:{nm:'Jumbo flight deck (2 crew)',k:'pod',m:4,h:6,w:4.4,crew:2,trq:70,plane:1},
+ drone:{nm:'Drone brain (no crew, flown remotely)',k:'pod',m:0.3,h:1.4,w:1,crew:0,trq:6,plane:1},
+ fuseS:{nm:'Short fuselage tank',k:'tank',m:0.2,fuel:1.2,h:1.6,w:1.6,plane:1},
+ fuseBiz:{nm:'Business jet cabin',k:'tank',m:1.2,fuel:3,h:6,w:2.2,plane:1},
+ fuseXL:{nm:'Jumbo double-deck fuselage',k:'tank',m:7,fuel:20,h:16,w:4.4,plane:1},
+ cargo:{nm:'Cargo bay (big doors, a little fuel)',k:'tank',m:2.5,fuel:2,h:8,w:3.4,plane:1},
+ adaptW:{nm:'Fuselage adapter (wide to narrow)',k:'tank',m:0.4,fuel:0.6,h:2,w:3.4,plane:1},
+ tailcone:{nm:'Tail cone',k:'tank',m:0.2,fuel:0.2,h:2.5,w:1.6,plane:1},
+ piston:{nm:'Piston engine and propeller (light plane)',k:'jet',jt:'prop',m:0.3,thr:8,pw:320,isp:[7000,7000],h:1.4,w:1.2,plane:1},
+ noseprop:{nm:'Nose turboprop',k:'jet',jt:'prop',m:0.7,thr:16,pw:1000,isp:[8000,8000],h:2,w:1.6,plane:1},
+ tailfan:{nm:'Tail turbofan (business jet)',k:'jet',jt:'fan',m:1.1,thr:38,isp:[6000,6000],h:2.6,w:1.6,plane:1},
+ ramjet:{nm:'Ramjet (needs speed: Mach 1 to 5)',k:'jet',jt:'ram',m:1,thr:220,isp:[1600,1600],h:3.5,w:1.6,plane:1},
+ scram:{nm:'Scramjet (hypersonic: Mach 4 to 8)',k:'jet',jt:'scram',m:1.4,thr:200,isp:[1200,1200],h:4,w:1.6,plane:1},
+ wingS:{nm:'Small wing (pair)',k:'wing',m:0.15,side:1,span:3,chord:1.8,area:5,sym:2,taper:0.6},
+ wingLight:{nm:'Light-plane wing (pair, high lift)',k:'wing',m:0.35,side:1,span:7,chord:2.9,area:20,sym:2,taper:0.85},
+ bizwing:{nm:'Business jet wing (pair, swept)',k:'wing',m:0.8,side:1,span:7,chord:3,area:16,sym:2,sweep:0.45,taper:0.35},
+ jumbowing:{nm:'Jumbo wing (pair)',k:'wing',m:9,side:1,span:20,chord:9,area:120,sym:2,sweep:0.65,taper:0.28},
+ fsw:{nm:'Forward-swept wing (pair, very agile)',k:'wing',m:0.9,side:1,span:6,chord:3,area:16,sym:2,sweep:-0.5,taper:0.4},
+ canard:{nm:'Canards (pair, small front wings)',k:'wing',m:0.1,side:1,span:2,chord:1.4,area:2.6,sym:2,sweep:0.5,taper:0.4},
+ ogee:{nm:'Ogee delta wing (pair, Mach 2 airliner)',k:'wing',m:3,side:1,span:6,chord:14,area:70,sym:2,sweep:1.1,taper:0.05},
+ tailS:{nm:'Small tail (light plane)',k:'tail',m:0.05,side:1,span:2,chord:1.3,area:2.8,sym:2,taper:0.7},
+ tailT:{nm:'T-tail (business jet)',k:'tail',m:0.2,side:1,span:2.8,chord:1.8,area:4.5,sym:2,sweep:0.5,taper:0.5},
+ tailV:{nm:'V-tail',k:'tail',m:0.15,side:1,span:2.4,chord:1.6,area:4,sym:2,sweep:0.4,taper:0.5},
+ tailJ:{nm:'Jumbo tail',k:'tail',m:1.6,side:1,span:8,chord:5,area:40,sym:2,sweep:0.6,taper:0.35},
+ gearB:{nm:'Heavy landing gear (big planes)',k:'gear',m:0.6,side:1,sym:1},
+ wfanBig:{nm:'Big turbofans (pair, jumbo)',k:'jet',jt:'fan',m:6,thr:115,isp:[7000,7000],h:5,w:3.4,side:1,sym:2},
+ wjetAB:{nm:'Afterburning wing jets (pair)',k:'jet',jt:'ab',m:1.6,thr:70,ab:1.6,isp:[4000,4000],h:3,w:1.4,side:1,sym:2},
+ propBig:{nm:'Big propellers (pair, cargo)',k:'jet',jt:'prop',m:2,thr:60,pw:5500,isp:[9000,9000],h:3.2,w:1.6,side:1,sym:2},
+ dropTank:{nm:'Drop tanks (pair, extra fuel)',k:'tank',m:0.2,fuel:1.5,h:4,w:1,side:1,sym:2},
+});
+Object.assign(COST,{cockpitF:9000,cockpitT:7000,cockpitBiz:9000,cockpitJ:25000,drone:4000,fuseS:500,fuseBiz:2600,fuseXL:12000,cargo:5000,adaptW:900,tailcone:400,piston:2500,noseprop:7000,tailfan:16000,ramjet:40000,scram:90000,wingS:900,wingLight:1600,bizwing:3800,jumbowing:16000,fsw:5000,canard:800,ogee:12000,tailS:500,tailT:1500,tailV:1400,tailJ:5000,gearB:2200,wfanBig:60000,wjetAB:42000,propBig:18000,dropTank:1200});
+TECH.splice(3,0,{id:'tH',nm:'Hangar: light planes, jumbos and hypersonics',cost:40,parts:['cockpitF','cockpitT','cockpitBiz','cockpitJ','drone','fuseS','fuseBiz','fuseXL','cargo','adaptW','tailcone','piston','noseprop','tailfan','ramjet','scram','wingS','wingLight','bizwing','jumbowing','fsw','canard','ogee','tailS','tailT','tailV','tailJ','gearB','wfanBig','wjetAB','propBig','dropTank']});
+Object.assign(PRESETS,{
+ light:{nm:'Light plane (piston, propeller)',plane:1,parts:['piston','cockpit','fuseS','tailcone'],side:[{id:'wingLight',host:1,f:0.55,sym:2},{id:'tailS',host:3,f:0.7,sym:2},{id:'gear',host:1,f:0.2,sym:1},{id:'gear',host:2,f:0.9,sym:1}]},
+ bizjet:{nm:'Business jet (T-tail, tail engines)',plane:1,parts:['cockpitBiz','fuseBiz','tailfan'],side:[{id:'bizwing',host:1,f:0.6,sym:2},{id:'tailT',host:2,f:0.6,sym:2},{id:'gear',host:0,f:0.5,sym:1},{id:'gear',host:1,f:0.85,sym:1}]},
+ jumbo:{nm:'Jumbo jet (four big turbofans)',plane:1,parts:['cockpitJ','fuseXL','fuseXL'],side:[{id:'jumbowing',host:1,f:0.78,sym:2},{id:'wfanBig',host:1,f:0.66,sym:2},{id:'wfanBig',host:1,f:0.86,sym:2},{id:'tailJ',host:2,f:0.88,sym:2},{id:'gearB',host:0,f:0.6,sym:1},{id:'gearB',host:2,f:0.05,sym:1}]},
+ hyper:{nm:'Hypersonic (ramjet + scramjet, Mach 4+)',plane:1,parts:['cockpitF','fuseL','fuseL','ramjet','scram'],side:[{id:'delta',host:2,f:0.55,sym:2},{id:'wjetAB',host:2,f:0.45,sym:2},{id:'tail',host:4,f:0.4,sym:2},{id:'gear',host:1,f:0.2,sym:1},{id:'gear',host:3,f:0.6,sym:1}]},
+});
+// ramjets and scramjets: no moving parts, so they only push when the air is already rushing in fast
+(()=>{const oE=jetEff;jetEff=(r,j,den,alt)=>{const jt=(j.P||{}).jt;if(jt!=='ram'&&jt!=='scram')return oE(r,j,den,alt);const sg=clamp(den/1.225,0,1.3),M=r.mach||0,te=clamp(((r.n1??1)-0.2)/0.8,0,1);
+  const k=jt==='ram'?(M<0.6?0:M<2.8?(M-0.6)/2.2:M<4?1:Math.max(0,1-(M-4)/1.5)):(M<3.5?0:M<5.5?(M-3.5)/2:M<8?1:Math.max(0,1-(M-8)/1.5));return{f:te*k*sg**0.5,isp:j.isp}}})();

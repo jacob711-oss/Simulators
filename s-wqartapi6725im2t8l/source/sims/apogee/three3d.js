@@ -223,7 +223,7 @@ function buildRocket3D(parts,side){const g=new THREE.Group(),L=rocketLen(parts);
     for(const zs of mirror){if(P.k==='wing'||P.k==='tail'){const w=new THREE.Mesh(wingGeo(P),wingMat(P.k==='tail'?'red':'white'));w.position.set(0,ax,zs*off);w.scale.z=zs;g.add(w)}
       else if(P.k==='srb'){const b=new THREE.Mesh(new THREE.CylinderGeometry((P.w||2)/2,(P.w||2)/2,P.h*0.88,32),mat('srb'));b.position.set(0,ax-P.h*0.44,zs*(off+(P.w||2)/2+0.1));g.add(b);const n=new THREE.Mesh(new THREE.ConeGeometry((P.w||2)/2,1.4,24),mat('white'));n.position.set(0,ax+0.7,zs*(off+(P.w||2)/2+0.1));g.add(n)}
       else if(P.k==='jet'){g.add(nacelle(P,s.id,ax,zs,off))}
-      else if(!P.side&&P.h>0){const sub=buildRocket3D([s.id]);sub.traverse(o=>{if(o.name==='flame')o.name='sflame';else if(o.name)o.visible=false,o.name='x'});sub.position.set(0,ax-P.h/2,zs*(off+(P.w||2)/2+0.05));g.add(sub)}}
+      else if((!P.side||P.k==='tank')&&P.h>0){const sub=buildRocket3D([s.id]);sub.traverse(o=>{if(o.name==='flame')o.name='sflame';else if(o.name)o.visible=false,o.name='x'});sub.position.set(0,ax-P.h/2,zs*(off+(P.w||2)/2+0.05));g.add(sub)}}
     if(P.k==='gear'){const strut=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,1.4,8),mat('dark'));strut.rotation.z=Math.PI/2;strut.position.set(off+0.7,ax,0);g.add(strut);for(const zz of [-0.35,0.35]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.3,18),new THREE.MeshStandardMaterial({color:0x1b1b1f,roughness:0.9}));wh.rotation.x=Math.PI/2;wh.position.set(off+1.4-0.42,ax,zz);g.add(wh)}}
     if(P.k==='tail'){const fin=new THREE.Mesh(new THREE.BoxGeometry(P.span*0.9,P.chord,0.14),mat('red'));fin.position.set(-(off+P.span*0.45),ax,0);g.add(fin)}})}
   const fl=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true),GL.flameMat.clone());fl.name='flame';fl.visible=false;g.add(fl);
@@ -424,7 +424,7 @@ const WGEO={};function wingGeo(P){const key=[P.span,P.chord,P.sweep||0,P.taper||
   geo.translate(0,0,-t/2);geo.applyMatrix4(new THREE.Matrix4().set(0,0,1,0, 1,0,0,0, 0,1,0,0, 0,0,0,1));geo.computeVertexNormals();return WGEO[key]=geo}
 const WMAT={};function wingMat(k){return WMAT[k]||(WMAT[k]=(()=>{const m=mat(k).clone();m.side=THREE.DoubleSide;return m})())}
 // engines under the wings: turbofans (big fan, intake lip, exhaust cone), turboprops (spinner and spinning blades), small jets
-function nacelle(P,id,ax,zs,off){const G=new THREE.Group(),fan=P.jt==='fan',prop=P.jt==='prop',r=fan?1.15:prop?0.55:0.62,len=fan?3.6:prop?2.6:2.1,z=zs*(off+(fan?3.8:prop?2.4:2.6)),x=fan?1.55:prop?0.2:0.7;
+function nacelle(P,id,ax,zs,off){const G=new THREE.Group(),fan=P.jt==='fan',prop=P.jt==='prop',r=fan?(P.w||2.4)*0.48:prop?0.55*(P.w||1.2)/1.2:0.62*(P.w||1.3)/1.3,len=fan?(P.h||3.6):prop?2.6:(P.h||2.1),z=zs*(off+(fan?3.8:prop?2.4:2.6)),x=fan?1.55:prop?0.2:0.7;
   const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r*(fan?0.8:0.85),len,28,1,true),mat(fan||prop?'white':'dark'));body.material=wingMat(fan||prop?'white':'dark');G.add(body);
   const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.97,r*0.09,10,28),mat('dark'));lip.rotation.x=Math.PI/2;lip.position.y=len/2;G.add(lip);
   if(!prop){const face=new THREE.Mesh(new THREE.CircleGeometry(r*0.9,28),mat('dark'));face.rotation.x=-Math.PI/2;face.position.y=len/2-0.25;G.add(face);const hub=new THREE.Mesh(new THREE.ConeGeometry(r*0.28,r*0.5,16),mat('bell'));hub.position.y=len/2-0.05;G.add(hub);const cone=new THREE.Mesh(new THREE.ConeGeometry(r*0.4,r*1.2,16),mat('bell'));cone.rotation.x=Math.PI;cone.position.y=-len/2-r*0.45;G.add(cone)}
