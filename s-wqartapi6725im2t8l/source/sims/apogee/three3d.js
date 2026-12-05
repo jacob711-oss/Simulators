@@ -253,7 +253,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 // a ring of white smoke where two stages come apart
 function sepPuff(r){if(!GL.ok||!GL.smoke)return;const q=rel(r,S.t),b=q.b,ra=rotAng(b,S.t),c=Math.cos(-ra),sn=Math.sin(-ra),L=rocketLen(r.parts),ex=q.dx-Math.cos(r.a)*L/2,ey=q.dy-Math.sin(r.a)*L/2,lx=ex*c-ey*sn,ly=ex*sn+ey*c,w=Math.max(...r.parts.map(p=>PT[p].w||0),2.4);
   for(let i=0;i<12;i++){const s=GL.smoke.find(s=>s.age>=1)||GL.smoke[i];const ph=i/12*6.283,tx=-Math.sin(r.a-ra),ty=Math.cos(r.a-ra);s.age=0;s.b=b;s.x=lx;s.y=ly;s.z=(r.z||0);s.vx=tx*Math.cos(ph)*9;s.vy=ty*Math.cos(ph)*9;s.vz=Math.sin(ph)*9;s.sz=w*0.7;s.grow=3;s.life=2.5;s.op=0.7;s.col=1;s.rgb=null;s.s.material.rotation=Math.random()*6}}
-function gl3Render(){if(!GL.ok)return false;const t=S.t,r=GL.r;if(r.domElement.width!==Math.round(W*DPR)||r.domElement.height!==Math.round(H*DPR))r.setSize(W,H,false);
+function gl3Render(){if(!GL.ok)return false;if(typeof HALL!=="undefined"&&HALL.on)return true;const t=S.t,r=GL.r;if(r.domElement.width!==Math.round(W*DPR)||r.domElement.height!==Math.round(H*DPR))r.setSize(W,H,false);
   // what are we looking at?
   let fx,fy;if(GL.mode==='map'){const bp=bodyPos(GL.mapB||0,t);fx=bp[0];fy=bp[1]}else if(EVA.on){evaTick();fx=EVA.wx;fy=EVA.wy;GL.fz=EVA.wz}else if(R){fx=R.x;fy=R.y;GL.fz=R.z||0}else if(DPLANE){const tc=bodyPos(0,t),ra=padAngle(t)+0.0014,gd=gearDepth({parts:DESIGN,side:DSIDE});fx=tc[0]+Math.cos(ra)*(BODIES[0].R+gd);fy=tc[1]+Math.sin(ra)*(BODIES[0].R+gd)}else{const [x,y]=padPos(DESIGN);fx=x;fy=y}GL.focus=[fx,fy];const fz=GL.mode==='map'?0:EVA.on?EVA.wz:R?(R.z||0):0;GL.fz=fz;
   const P=(x,y,z)=>V3(x-fx,(z||0)-fz,y-fy);
