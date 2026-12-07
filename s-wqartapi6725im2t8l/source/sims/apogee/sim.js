@@ -168,7 +168,7 @@ function boom(r,why){if(r.dead)return;r.dead=why;r.lit=false;r.thr=0;for(let i=0
 /* ---------- staging ---------- */
 function stage(r){if(!r||r.dead)return;
   // a launch from the pad starts with a countdown (press Space again to skip it)
-  if(!r.lit&&r.landed>=0&&r.maxAlt<50&&!r.noCount&&r.parts.some(p=>PT[p].k==='eng'||PT[p].k==='srb')){if(r.count>0){r.count=0;r.noCount=true}else{r.count=5.01;mlog(r,'Countdown started');return}}
+  if(!r.lit&&r.landed>=0&&r.maxAlt<50&&!r.noCount&&r.parts.some(p=>PT[p].k==='eng'||PT[p].k==='srb')){if(r.count>0){r.count=0;r.noCount=true}else{r.count=10.01;mlog(r,'Countdown started: press STAGE again to skip it');return}}
   if(!r.lit){r.lit=true;if(r.thr===0)r.thr=1;r.staged++;callout('Ignition!',r.x,r.y,'#ffd23a');ev('stage');chEv('stage',{});if(r.landed>=0&&PT_thrust(r)===0)toast('There are no engines in this stage');return}
   const S0=sections(r.parts);if(S0.length<=1){if(has(r,'chute')&&r.chute<2){const q=rel(r,S.t),alt=Math.hypot(q.dx,q.dy,q.dz)-BODIES[q.b].R,vs=Math.hypot(q.vx,q.vy,q.vz);if(rho(q.b,alt)>0&&0.5*rho(q.b,alt)*vs*vs<40000)openChute(r);else{r.chute=1;toast('Parachute armed: it opens by itself when it is safe (low and slow)')}}return}
   const drop=S0[S0.length-1],keep=S0.slice(0,-1).flat(),dropParts=drop.map(i=>r.parts[i]),dropFuel=drop.map(i=>r.fuel[i]);const L=rocketLen(r.parts),Lk=keep.reduce((s,i)=>s+PT[r.parts[i]].h,0),ce=Math.cos(r.el||0),dx=Math.cos(r.a)*ce,dy=Math.sin(r.a)*ce,dz=Math.sin(r.el||0);
