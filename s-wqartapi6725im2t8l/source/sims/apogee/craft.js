@@ -153,7 +153,7 @@ surfaces=function(r){const out=[];const lay=layout(r.parts,r.side);(r.side||[]).
 function gLimits(r){const has2=id=>r.parts.includes(id)||(r.side||[]).some(s=>s.id===id);return has2('cockpit2')||has2('wfan')?[2.5,4.6]:has2('abjet')?[9,13.5]:[6,10]}
 liftForces=function(r,den,vrx,vry,vs,dt,m){const S0=surfaces(r);if(!S0.length||den<=0||vs<1)return null;const va=Math.atan2(vry,vrx),aoa=Math.atan2(Math.sin(r.a-va),Math.cos(r.a-va)),q=0.5*den*vs*vs,nx=-Math.sin(va),ny=Math.cos(va),d=[Math.cos(r.a),Math.sin(r.a)],M=r.mach||0;
   // sg turns the sim's sign convention into the usual one: alpha > 0 = nose above the airflow, lift > 0 = toward the canopy
-  const sg=r.inv?1:-1,al=sg*aoa,cm=craftMass(r.parts,r.fuel,r.side,r.sfuel),fl=(r.flap||0)/3,gnd=r.onWheels||S.t-(r.whT||-99)<2.5,spoil=r.spoil||(gnd&&r.thr<0.5&&r.maxAlt>30);
+  const sg=r.inv?1:-1,al=sg*aoa+planeGust(r,vs,dt),cm=craftMass(r.parts,r.fuel,r.side,r.sfuel),fl=(r.flap||0)/3,gnd=r.onWheels||S.t-(r.whT||-99)<2.5,spoil=r.spoil||(gnd&&r.thr<0.5&&r.maxAlt>30);
   if(S.t-(r._raT||-9)>0.2||dt>0.2){try{r._ra=radarAlt(r)}catch(e){r._ra=1e4}r._raT=S.t}const h=Math.max(0.5,r._ra||1e4);
   const span=Math.max(4,...S0.filter(s=>!s.tail).map(s=>2*(s.P.span+s.off)));const ge=(16*h/span)**2,phi=ge/(1+ge);
   let Lx=0,Ly=0,Dm=0,tau=0,damp=0,area=0,stalled=false,warn=false,Lt=0,clW=0;
@@ -198,7 +198,7 @@ function pfdDraw(){const el=$('pfd');const show=typeof flying==='function'&&flyi
   tape(0,D.ias*kt,20,'IAS kt',v=>String(Math.round(v)));tape(W-56,D.alt*ft,D.alt*ft>20000?1000:D.alt*ft>3000?500:100,'ALT ft',v=>Math.round(v)>=10000?(v/1000).toFixed(v%1000?1:0)+'k':String(Math.round(v)),true);
   // stall-speed band on the speed tape
   // bottom data strip
-  const yb=HA;c.fillStyle='#0b0f16';c.fillRect(0,yb,W,H-yb);c.font=sm?'600 9px system-ui':'600 11px system-ui';c.textAlign='left';const n1=Math.round(((R.n1??0))*100),cells=[['M',D.M.toFixed(2)],['VS',`${Math.round(D.vsp*196.85)}${sm?'':' fpm'}`],['AoA',`${(D.aoa*57.3).toFixed(1)}°`],['G',(R.nz||1).toFixed(1)],['N1',`${n1}%`+(R.abOn?' AB':'')],['FLAP',String(R.flap||0)],[R.spoil?'SPLR':'',R.spoil?'UP':''],['RA',D.ra<760?`${Math.round(D.ra*ft)} ft`:'']].filter(c2=>c2[0]&&c2[1]&&(!sm||['M','VS','G','N1','FLAP','AoA'].includes(c2[0])));
+  const yb=HA;c.fillStyle='#0b0f16';c.fillRect(0,yb,W,H-yb);c.font=sm?'600 9px system-ui':'600 11px system-ui';c.textAlign='left';const n1=Math.round(((R.n1??0))*100),cells=[['M',D.M.toFixed(2)],['VS',`${Math.round(D.vsp*196.85)}${sm?'':' fpm'}`],['AoA',`${(D.aoa*57.3).toFixed(1)}°`],['G',(R.nz||1).toFixed(1)],['N1',`${n1}%`+(R.abOn?' AB':'')],['FLAP',String(R.flap||0)],[R.spoil?'SPLR':'',R.spoil?'UP':''],['RA',D.ra<760?`${Math.round(D.ra*ft)} ft`:''],['TURB',(R.turb||0)>1.6?'SEVERE':(R.turb||0)>0.8?'MOD':'']].filter(c2=>c2[0]&&c2[1]&&(!sm||['M','VS','G','N1','FLAP','AoA'].includes(c2[0])));
   const cw=W/Math.ceil(cells.length/2);cells.forEach((cc,i)=>{const x=(i%Math.ceil(cells.length/2))*cw+4,y=yb+(sm?12:14)+Math.floor(i/Math.ceil(cells.length/2))*(sm?13:15);c.fillStyle='#8fa3c0';c.fillText(cc[0],x,y);c.fillStyle=cc[0]==='N1'&&R.abOn?'#ff9a3a':'#fff';c.fillText(cc[1],x+(sm?22:30),y)});
   // warnings
   const tti=D.vsp<-2?D.ra/-D.vsp:99,wn=[];if(R.stallWarn)wn.push(['STALL','#ff3b3b']);if(R.overG)wn.push(['OVER-G','#ff3b3b']);if(tti<7&&D.ra<600&&!R.onWheels&&!(D.vsp>-6&&R.flap>0))wn.push(['PULL UP','#ff3b3b']);const [gw]=gLimits(R),qmax=gw>8?90000:gw<3?22000:40000;if(R.q>qmax)wn.push(['OVERSPEED','#ffb02e']);if(D.den<0.08&&D.b===0&&R.thrAcc===0&&R.thr>0&&(R.side||[]).some(s=>sideP(s).k==='jet'))wn.push(['FLAMEOUT','#ffb02e']);
@@ -270,3 +270,8 @@ Object.assign(PRESETS,{
 // ramjets and scramjets: no moving parts, so they only push when the air is already rushing in fast
 (()=>{const oE=jetEff;jetEff=(r,j,den,alt)=>{const jt=(j.P||{}).jt;if(jt!=='ram'&&jt!=='scram')return oE(r,j,den,alt);const sg=clamp(den/1.225,0,1.3),M=r.mach||0,te=clamp(((r.n1??1)-0.2)/0.8,0,1);
   const k=jt==='ram'?(M<0.6?0:M<2.8?(M-0.6)/2.2:M<4?1:Math.max(0,1-(M-4)/1.5)):(M<3.5?0:M<5.5?(M-3.5)/2:M<8?1:Math.max(0,1-(M-8)/1.5));return{f:te*k*sg**0.5,isp:j.isp}}})();
+
+// turbulence: rising air, gusts and storm cells bump the wing's angle to the airflow (rough low down and in bad weather, smooth at cruise)
+function planeGust(r,vs,dt){if(r.onWheels||vs<20||dt>0.2)return 0;if(!r.gph)r.gph=[Math.random()*9,Math.random()*9,Math.random()*9,Math.random()*9];const h=r._ra||1e4,k=(typeof WX!=='undefined'&&WX.k)?WX.k:{w:1},t=S.t,ph=r.gph;
+  const I=(h<1500?0.35+1.3*(1-h/1500):h>8000&&h<12000?0.35:0.18)*(k.w||1)*(k.storm?2.2:1);
+  const w=I*(Math.sin(0.7*t+ph[0])+0.6*Math.sin(1.9*t+ph[1])+0.35*Math.sin(4.3*t+ph[2])+0.2*Math.sin(9.1*t+ph[3]));r.turb=I;return clamp(w/vs,-0.06,0.06)}
