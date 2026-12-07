@@ -238,7 +238,7 @@ Object.assign(PT,{
  cargo:{nm:'Cargo bay (big doors, a little fuel)',k:'tank',m:2.5,fuel:2,h:8,w:3.4,plane:1},
  adaptW:{nm:'Fuselage adapter (wide to narrow)',k:'tank',m:0.4,fuel:0.6,h:2,w:3.4,plane:1},
  tailcone:{nm:'Tail cone',k:'tank',m:0.2,fuel:0.2,h:2.5,w:1.6,plane:1},
- piston:{nm:'Piston engine and propeller (light plane)',k:'jet',jt:'prop',m:0.3,thr:8,pw:320,isp:[7000,7000],h:1.4,w:1.2,plane:1},
+ piston:{nm:'Piston engine and propeller (light plane)',k:'jet',jt:'prop',m:0.3,thr:11,pw:480,isp:[7000,7000],h:1.4,w:1.2,plane:1},
  noseprop:{nm:'Nose turboprop',k:'jet',jt:'prop',m:0.7,thr:16,pw:1000,isp:[8000,8000],h:2,w:1.6,plane:1},
  tailfan:{nm:'Tail turbofan (business jet)',k:'jet',jt:'fan',m:1.1,thr:38,isp:[6000,6000],h:2.6,w:1.6,plane:1},
  ramjet:{nm:'Ramjet (needs speed: Mach 1 to 5)',k:'jet',jt:'ram',m:1,thr:220,isp:[1600,1600],h:3.5,w:1.6,plane:1},
