@@ -3,8 +3,8 @@
 const TER={moon:3200,cinder:4000,veil:2500,rust:5200,rock:700,frost:2400,ember:3000,rime:1800};
 function rotAng(b,t){const B=BODIES[b];return(B.rot||0)*t+(b===1?B.m0:0)}
 function heightAt(b,x,y,z){const B=BODIES[b],k=B.kind;if(k==='star'||k==='gas')return 0;
-  if(k==='terra'){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),pd2=Math.hypot(x-F2DIR[0],y,z-F2DIR[2]),e=fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+Math.exp(-pd2*pd2*400)*0.3;if(e<0.5)return 0;
-    const h=Math.pow((e-0.5)/0.25,1.6)*3800+(fbm(x*24,y*24,z*24,3)-0.5)*500*Math.min(1,(e-0.5)*12);const m=Math.min(1,(e-0.5)*20),d=(fbm(x*380,y*380,z*380,4)-0.5)*2*(260+Math.max(0,h)*0.35)*m+(vnoise(x*1600,y*1600,z*1600)-0.5)*90*m+(vnoise(x*6400,y*6400,z*6400)-0.5)*22*m;return Math.max(0,h+d)*clamp((pd-0.012)/0.02,0,1)*clamp((pd2-0.0065)/0.012,0,1)}
+  if(k==='terra'){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),e=fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+fBump(x,y,z);if(e<0.5)return 0;
+    const h=Math.pow((e-0.5)/0.25,1.6)*3800+(fbm(x*24,y*24,z*24,3)-0.5)*500*Math.min(1,(e-0.5)*12);const m=Math.min(1,(e-0.5)*20),d=(fbm(x*380,y*380,z*380,4)-0.5)*2*(260+Math.max(0,h)*0.35)*m+(vnoise(x*1600,y*1600,z*1600)-0.5)*90*m+(vnoise(x*6400,y*6400,z*6400)-0.5)*22*m;return Math.max(0,h+d)*clamp((pd-0.012)/0.02,0,1)*fFlat(x,y,z)}
   const a=TER[k]||2000;let h=(fbm(x*2.6+3,y*2.6,z*2.6)-0.5)*2*a+(fbm(x*11,y*11,z*11,3)-0.5)*a*0.35;const c=vnoise(x*7,y*7,z*7);if(c>0.72){const d=(c-0.72)/0.28;h-=a*0.6*Math.sin(d*Math.PI)*(d<0.8?1:0.3)}
   // close-up detail: ridges and small craters a few km across
   h+=(fbm(x*300,y*300,z*300,4)-0.5)*a*0.22+(vnoise(x*2400,y*2400,z*2400)-0.5)*a*0.02;const c2=vnoise(x*90,y*90,z*90);if(c2>0.8){const d=(c2-0.8)/0.2;h-=a*0.12*Math.sin(d*Math.PI)}return h}
@@ -113,7 +113,7 @@ function nearClouds(){const vis=GL.camB===0&&GL.camAlt<40000;if(!GL.nc){if(!vis)
   if(typeof WX!=='undefined'&&GL.ncK!==WX.k){GL.ncK=WX.k;const ch=GL.nc.children,n=ch.length,dark=WX.k.storm?0.42:WX.k.c>0.9?0.72:1;ch.forEach((s,i)=>{s.visible=i<n*WX.k.c+1;s.material.color.setRGB(dark*0.95,dark*0.95,dark*0.98)})}}
 
 /* ---------- Terra's sea: is a spot open water, and a moving, wavy sea surface near you ---------- */
-function seaAtUnit(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),pd2=Math.hypot(x-F2DIR[0],y,z-F2DIR[2]);return fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+Math.exp(-pd2*pd2*400)*0.3<0.5}
+function seaAtUnit(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),pd2=0;return fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+fBump(x,y,z)<0.5}
 function isSea(b,dx,dy,dz,t){if(BODIES[b].kind!=='terra')return false;const r=Math.hypot(dx,dy,dz)||1,th=rotAng(b,t),c=Math.cos(th),s=Math.sin(th);return seaAtUnit((c*dx+s*dy)/r,dz/r,(-s*dx+c*dy)/r)}
 function waveH(x,y,z,tt){// a few rolling swells plus small ripples (metres)
   return 0.7*Math.sin(x*9000+tt*0.8)+0.5*Math.sin(z*7600-tt*0.95+y*5000)+0.25*Math.sin((x+z)*16000+tt*1.7)}

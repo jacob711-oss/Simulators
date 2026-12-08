@@ -28,7 +28,7 @@ function planeLand(dt){const t=S.t,q=rel(R,t),b=q.b,B0=BODIES[b],r0=Math.hypot(q
   const nose=p=>Math.atan2(fy*Math.cos(p)+uy*Math.sin(p),fx*Math.cos(p)+ux*Math.sin(p));
   if(AP.pp==null){const na=R.a,d=Math.atan2(Math.sin(na-Math.atan2(fy,fx)),Math.cos(na-Math.atan2(fy,fx)));AP.pp=clamp(-d*s,-0.3,0.35);AP.ppI=0.1;AP.thrI=R.thr||0.4;AP.rw=null;
     // aim for the runway when it is ahead and in reach, otherwise land straight ahead
-    if(b===0){const ang=Math.atan2(q.dy,q.dx),rwC=padAngle(t)+2100/B0.R,d0=Math.atan2(Math.sin(rwC-ang),Math.cos(rwC-ang))*B0.R*s;if(d0>-1200&&d0<250000){AP.rw={near:s>0?900:3300};sayT('Landing autopilot: heading for the runway '+fmtKm(Math.max(0,d0))+' ahead',4500)}}
+    if(b===0){const ang=Math.atan2(q.dy,q.dx),RWL=[{c:2100,len:3000,nm:'the space center runway'}].concat((typeof FIELDS!=='undefined'?FIELDS:[]).map(f=>({c:f.d,len:f.len,nm:f.nm}))).map(w=>{const rc=padAngle(t)+w.c/B0.R;return{...w,d0:Math.atan2(Math.sin(rc-ang),Math.cos(rc-ang))*B0.R*s}}).filter(w=>w.d0>-w.len/2+300&&w.d0<250000).sort((a,b)=>a.d0-b.d0),RW0=RWL[0],d0=RW0?RW0.d0:-1e9;if(RW0){AP.rw={near:RW0.c-s*(RW0.len/2-300),nm:RW0.nm};sayT('Landing autopilot: heading for '+RW0.nm+', '+fmtKm(Math.max(0,d0))+' ahead',4500)}}
     if(!AP.rw)sayT('Landing autopilot: no runway ahead, landing on the ground in front',4500)}
   {const fac=-(-Math.sin(R.a)*ux+Math.cos(R.a)*uy)*(R.inv?-1:1);if(fac<-0.3&&!R.onWheels){R.inv=!R.inv;sayT('Landing autopilot: rolling the plane upright',3500)}}
   if(R.onWheels){AP.tgt=Math.atan2(fy,fx);R.thr=0;if(DRAG)DRAG.padB=true;if(gs<0.8){if(DRAG)DRAG.padB=false;apOff('Landed. The plane has stopped.')}return}
