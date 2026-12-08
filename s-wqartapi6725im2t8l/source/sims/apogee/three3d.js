@@ -315,7 +315,7 @@ function gl3Render(){if(!GL.ok)return false;if(typeof HALL!=="undefined"&&HALL.o
       else GL.lastEx=null}else GL.lastEx=null}
   else{GL.eLight.intensity=0;GL.plasma.visible=false}
   if(!R&&MODE==='build'){if(DPLANE){const tc=bodyPos(0,t),ra=padAngle(t)+0.0014,gd=gearDepth({parts:DESIGN,side:DSIDE});place(GL,DESIGN,tc[0]+Math.cos(ra)*(BODIES[0].R+gd),tc[1]+Math.sin(ra)*(BODIES[0].R+gd),ra+Math.PI/2,DSIDE)}else{const [x,y]=padPos(DESIGN);place(GL,DESIGN,x,y,padAngle(t),DSIDE)}}
-  for(const d of DEB)place(d,d.parts,d.x,d.y,d.a,undefined,d.z,d.el);
+  for(const d of DEB)place(d,d.parts,d.x,d.y,d.a,d.side,d.z,d.el);
   if(typeof stnState==='function'&&MODE!=='build'){const s=stnState(t);GL.stn=GL.stn||{};place(GL.stn,STN.parts,s.x,s.y,Math.atan2(s.vy,s.vx),undefined,0,0)}
   GL.scene.children.forEach(o=>{if(o.userData&&o.userData.key&&!live.has(o)){o.visible=false}});
   {const now=performance.now(),fdt=Math.min(0.1,(now-(GL.lastFT||now))/1000);GL.lastFT=now;const bc={};
