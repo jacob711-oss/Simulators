@@ -402,9 +402,9 @@ function toggleVoice(){CFG.voice=!CFG.voice;saveCfg();syncVoice();if(!CFG.voice)
 /* ---------- match state (one at a time) ---------- */
 let M=null;
 function live(){if(!M||M.dead)throw ABORT}
-function wait(ms){return new Promise((res,rej)=>{const m=M;setTimeout(()=>{if(!m||m.dead)rej(ABORT);else res()},M&&M.auto?ms*.55:ms)})}
+function wait(ms){return new Promise((res,rej)=>{const m=M;let left=(M&&M.auto?ms*.55:ms)*(REP.slow?1.6:1),last=performance.now();const tick=()=>{if(!m||m.dead)return rej(ABORT);const n=performance.now();if(!REP.on)left-=n-last;last=n;if(left<=0)res();else setTimeout(tick,Math.min(left,60))};setTimeout(tick,Math.min(left,60))})}
 function say(text,tag,big){const L=$('commL');const d=document.createElement('div');d.className='ln';d.innerHTML=(tag?'<em>'+esc(tag)+'</em>':'')+esc(text);L.prepend(d);while(L.children.length>5)L.lastChild.remove();if(M)M.log.push({t:clockText(),x:text});speak(text,big)}
-function bigText(t,sub,col){const b=$('big');b.innerHTML=esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');b.style.color=col||'#fff';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(bigText.t);bigText.t=setTimeout(()=>b.classList.remove('on'),1700)}
+function bigText(t,sub,col){try{repMark(t)}catch(e){}const b=$('big');b.innerHTML=esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');b.style.color=col||'#fff';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(bigText.t);bigText.t=setTimeout(()=>b.classList.remove('on'),1700)}
 function clockText(){return M&&M.ad&&M.ad.clock?M.ad.clock():''}
 
 /* ---------- timing meter + moment controls ---------- */
@@ -530,15 +530,27 @@ function drawBall(b,B){if(!b||!b.vis)return;const p=P(b.x,b.y,b.z),s=P(b.x,b.y,0
  if(B.shuttle){g2.fillStyle='#e5e7eb';g2.beginPath();g2.moveTo(p.x-r,p.y);g2.lineTo(p.x-r*2.6,p.y-r*1.6);g2.lineTo(p.x+r*.6,p.y-r*1.9);g2.closePath();g2.fill()}
  if(!B.puck&&!B.shuttle){g2.strokeStyle='rgba(0,0,0,.35)';g2.lineWidth=Math.max(.8,r*.14);g2.stroke()}}
 
-function render(){if(!M||$('match').classList.contains('hidden')){requestAnimationFrame(render);return}fitCanvas();const sc=M.scene,now=performance.now();
+/* ===== replays and slow motion ===== */
+const REP={buf:[],on:false,slow:false,spd:0.4,hl:null,hlT:0,paused:0};
+function repRec(sc,now){if(!sc||!sc.actors)return;const last=REP.buf[REP.buf.length-1];if(last&&now-last.t<30)return;REP.buf.push({t:now,actors:sc.actors.map(a=>({...a})),ball:sc.ball?{...sc.ball,trail:sc.ball.trail?sc.ball.trail.slice():null}:null,view:{...sc.view}});while(REP.buf.length&&now-REP.buf[0].t>8000)REP.buf.shift()}
+function repMark(t){if(!M||M.ad&&M.ad.draw2d||REP.buf.length<10||REP.on)return;REP.hl={frames:REP.buf.slice(),title:t};REP.hlT=performance.now();const b=$('tReplay');if(b){b.hidden=false;b.textContent='Replay: '+String(t).slice(0,18)}}
+function repStart(){if(!REP.hl||REP.on)return;REP.on=true;REP.t0=performance.now();REP.pt=REP.hl.frames[0].t;REP.lastNow=REP.t0;const b=$('repBar');if(b)b.style.display='flex';try{if(window.speechSynthesis)speechSynthesis.pause()}catch(e){}}
+function repEnd(){if(!REP.on)return;const dur=performance.now()-REP.t0;REP.on=false;if(M)for(const a of M.anims)a.t0+=dur;const b=$('repBar');if(b)b.style.display='none';const r=$('tReplay');if(r)r.hidden=true;REP.hl=null;try{if(window.speechSynthesis)speechSynthesis.resume()}catch(e){}}
+function repDraw(now){const F0=REP.hl.frames,dt=now-REP.lastNow;REP.lastNow=now;REP.pt+=dt*REP.spd;let i=F0.findIndex(f=>f.t>=REP.pt);if(i<0){repEnd();return}const fr=F0[i],sc=M.scene,sa=sc.actors,sb=sc.ball,sv=sc.view;sc.actors=fr.actors;sc.ball=fr.ball;
+ try{setCam(fr.view);drawSky();const F=SPORTS[M.sp].field;drawField(F);const items=sc.actors.map(a=>({y:a.y,a})).concat(sc.ball&&sc.ball.vis?[{y:sc.ball.y,b:1}]:[]);items.sort((p,q)=>q.y-p.y);for(const it of items){if(it.b)drawBall(sc.ball,SPORTS[M.sp].ball);else drawActor(it.a,it.a.team==='A'?M.kitA:M.kitB)}}catch(e){}
+ sc.actors=sa;sc.ball=sb;sc.view=sv;const W=CW,H=CH;g2.save();g2.fillStyle='rgba(0,0,0,.55)';g2.fillRect(0,0,W,H*0.07);g2.fillRect(0,H*0.93,W,H*0.07);const fs=Math.round(Math.max(15,H*0.034)),ty=H*0.24;g2.font='800 '+fs+'px system-ui';g2.textAlign='center';const lab='REPLAY  '+REP.spd+'x'+(REP.hl.title?'  ·  '+REP.hl.title:''),tw=g2.measureText(lab).width;g2.fillStyle='rgba(0,0,0,.6)';g2.fillRect(W/2-tw/2-14,ty-fs,tw+28,fs*1.45);g2.fillStyle='#ffd166';g2.fillText(lab,W/2,ty);const k=(REP.pt-F0[0].t)/Math.max(1,F0[F0.length-1].t-F0[0].t);g2.fillStyle='#ffd166';g2.fillRect(0,H*0.93,W*k,4);g2.restore()}
+function repUI(){if($('tReplay'))return;const tools=document.querySelector('#hudTop .tools');if(!tools)return;const s=document.createElement('button');s.className='btn';s.id='tSlow';s.setAttribute('aria-pressed','false');s.textContent='Slow-mo';s.title='Play the match in slow motion';s.onclick=()=>{REP.slow=!REP.slow;s.setAttribute('aria-pressed',String(REP.slow));toast(REP.slow?'Slow motion on':'Slow motion off')};tools.appendChild(s);const r=document.createElement('button');r.className='btn';r.id='tReplay';r.hidden=true;r.textContent='Replay';r.title='Watch the last big moment again in slow motion';r.onclick=repStart;tools.appendChild(r);
+ const bar=document.createElement('div');bar.id='repBar';bar.style.cssText='position:absolute;left:50%;top:calc(24% + 22px);transform:translateX(-50%);z-index:20;display:none;gap:6px;background:rgba(10,14,24,.8);padding:6px;border-radius:999px';bar.innerHTML='<button class="btn" data-s="0.25">0.25x</button><button class="btn" data-s="0.4">0.4x</button><button class="btn" data-s="1">1x</button><button class="btn" data-s="0">Back to live</button>';bar.onclick=e=>{const v=e.target.dataset&&e.target.dataset.s;if(v==null)return;if(+v===0)repEnd();else REP.spd=+v};$('match').appendChild(bar)}
+setInterval(()=>{try{repUI();const r=$('tReplay');if(r&&!r.hidden&&!REP.on&&performance.now()-REP.hlT>9000){r.hidden=true;REP.hl=null}}catch(e){}},300);
+function render(){if(!M||$('match').classList.contains('hidden')){requestAnimationFrame(render);return}fitCanvas();const sc=M.scene,now=performance.now();if(REP.on&&REP.hl&&!M.ad.draw2d){repDraw(now);requestAnimationFrame(render);return}
  for(const a of M.anims.slice()){const k=clamp((now-a.t0)/a.dur,0,1);try{a.fn(k)}catch(e){}if(k>=1){M.anims.splice(M.anims.indexOf(a),1);a.res()}}
  if(M.ad.draw2d){M.ad.draw2d(g2,CW,CH,now);requestAnimationFrame(render);return}
  const v=sc.view,t=sc.viewT;v.y0=lerp(v.y0,t.y0,.06);v.Lv=lerp(v.Lv,t.Lv,.06);v.x=lerp(v.x||0,t.x||0,.06);v.h=lerp(v.h||1,t.h||1,.06);v.anchor=t.anchor;
  setCam(v);drawSky();const F=SPORTS[M.sp].field;drawField(F);
  const items=sc.actors.map(a=>({y:a.y,a})).concat(sc.ball&&sc.ball.vis?[{y:sc.ball.y,b:1}]:[]);items.sort((p,q)=>q.y-p.y);
  for(const it of items){if(it.b)drawBall(sc.ball,SPORTS[M.sp].ball);else drawActor(it.a,it.a.team==='A'?M.kitA:M.kitB)}
- requestAnimationFrame(render)}
-function anim(dur,fn){live();return new Promise(res=>{M.anims.push({t0:performance.now(),dur:(M.auto?dur*.6:dur)*1000,fn,res})})}
+ repRec(sc,now);requestAnimationFrame(render)}
+function anim(dur,fn){live();return new Promise(res=>{M.anims.push({t0:performance.now(),dur:(M.auto?dur*.6:dur)*1000*(REP.slow?2.5:1),fn,res})})}
 function arcPos(a,b,k,h){return[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2]||0,b[2]||0,k)+Math.sin(Math.PI*k)*h]}
 async function flyBall(from,to,dur,h,trail){const b=M.scene.ball;b.vis=true;b.trail=trail?[]:null;await anim(dur,k=>{const p=arcPos(from,to,k,h);b.x=p[0];b.y=p[1];b.z=Math.max(0,p[2]);if(b.trail){b.trail.push([b.x,b.y,b.z]);if(b.trail.length>18)b.trail.shift()}});b.trail=null}
 function moveActor(a,tx,ty,dur,extra){const sx=a.x,sy=a.y;a.run=true;return anim(dur,k=>{const e=ease(k);a.x=lerp(sx,tx,e);a.y=lerp(sy,ty,e);if(extra)extra(k);if(k>=1)a.run=false})}
@@ -999,6 +1011,7 @@ const HELP={inv:'Each match is a run of big moments. When you attack, pick a sho
  race:'Wait for the gun or beep, then TAP. Tapping too early is a false start. Then tap once each time the needle reaches the green zone to build rhythm and speed. In 100 m swims, tap at the wall to turn.'};
 function helpModal(){const S=SPORTS[M&&!M.dead?M.sp:SP];openModal(`<div class="mhead"><h2>❓ How to play ${esc(S.nm)}</h2><button class="btn" data-close>✕</button></div><p style="line-height:1.55">${HELP[S.type]}</p>
  <h3 style="margin:12px 0 6px;font-size:13px;color:#f2d58b">CONTROLS</h3><p class="note">Space or the gold button: start the meter, then tap to lock it. Keys 1 to 4 choose actions. Left and right arrows change your aim. ⏩ Sim lets your team play the moment. 🤖 Auto plays everything for you. 🧠 Tactics changes how your team plays.</p>
+ <h3 style="margin:12px 0 6px;font-size:13px;color:#f2d58b">REPLAYS AND SLOW MOTION</h3><p class="note">After every big moment (a goal, a try, a wicket, a home run) a Replay button appears at the top for a few seconds. Press it to watch the moment again in slow motion: pick 0.25x, 0.4x or 1x, or Back to live. The match waits while you watch. Slow-mo plays the whole match slower.</p>
  <h3 style="margin:12px 0 6px;font-size:13px;color:#f2d58b">CAREER</h3><p class="note">100 levels per sport. Opponents get stronger as you climb. Every 10th level is a Cup Final that must have a winner. Win coins after every match and spend them in the store.</p>`)}
 
 /* ---------- start a match ---------- */
@@ -1086,7 +1099,7 @@ function fireworks(){const c=$('fw'),x=c.getContext('2d');c.width=innerWidth;c.h
 /* ---------- boot ---------- */
 renderHome();requestAnimationFrame(render);
 const qp=new URLSearchParams(location.search).get('sport');if(qp&&SPORTS[qp])openSetup(qp);
-window.SPORTS_DEBUG={get M(){return M},SPORTS,openSetup,startMatch};
+window.SPORTS_DEBUG={get M(){return M},SPORTS,openSetup,startMatch,REP,repStart};
 })();
 </script>
 </body>

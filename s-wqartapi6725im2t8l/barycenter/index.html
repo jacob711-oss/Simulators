@@ -1129,6 +1129,14 @@ function targetTemp(b,T){
 }
 function cometActivity(b){const F=fluxAt(b);return Math.pow(Math.max(0,Math.min(1,(F-0.06)/1.2)),0.55)}
 function brightestStar(b){let best=null,bs=0;for(const s of S.bodies){const L=lum(s);if(!L)continue;const v=L/((s.x-b.x)**2+(s.y-b.y)**2+(s.z-b.z)**2+1e-12);if(v>bs){bs=v;best=s}}return best}
+// planet formation: gas drag pulls dust onto calm circular orbits, so neighbours meet gently and stick
+const FORM={on:false};
+function formStep(dt){if(!FORM.on||dt<=0)return;const st=FORM.star;if(!st||!S.bodies.includes(st)){FORM.on=false;return}FORM.t+=dt;const gas=Math.max(0,1-FORM.t/120),k=Math.min(0.5,1.2*gas*dt);let n=0,big=null;
+  for(const b of S.bodies){if(!b.dust)continue;n++;if(!big||b.m>big.m)big=b;if(k<=0)continue;const dx=b.x-st.x,dy=b.y-st.y,r=Math.hypot(dx,dy)||1e-6,v=Math.sqrt(4*Math.PI*Math.PI*st.m/r),dir=(dx*(b.vy-st.vy)-dy*(b.vx-st.vx))>=0?1:-1,tx=-dy/r*v*dir,ty=dx/r*v*dir;b.vx+=(st.vx+tx*0.995-b.vx)*k;b.vy+=(st.vy+ty*0.995-b.vy)*k;b.vz+=(st.vz-b.vz)*k;b.z+=(st.z-b.z)*k*0.5}
+  if(big&&big.m>=ME&&!FORM.born){FORM.born=1;big.name='Proto-planet '+(['Ara','Bel','Cyr','Dax'][Math.floor(Math.random()*4)]);toast(`A planet is born: ${big.name} has swept up one Earth mass of dust`);chEv('planetborn',{})}
+  if(n<=FORM.n0*0.5&&!FORM.half){FORM.half=1;toast(`Half the dust has clumped together: ${n} clumps left`)}
+  if(n<=24&&!FORM.done){FORM.done=1;toast(`The disc has cleared: ${n} planets formed. The biggest is ${(big.m/ME).toFixed(1)} Earth masses`);chEv('formed',{n})}
+  const nowR=performance.now();if(nowR-(FORM.lr||0)>7000){FORM.lr=nowR;if(!FORM.done&&n>24)toast(`${FORM.t.toFixed(0)} years: ${n} clumps, biggest ${(big.m/ME).toFixed(2)} Earth masses${gas>0?'':' (the gas is gone)'}`)}}
 function cometStep(simDt){
   for(const b of S.bodies){if(!b.comet)continue;if(b.ice==null)b.ice=1;b.act=cometActivity(b)*(0.08+0.92*b.ice);
     // each pass near a star boils off ice: an old comet fades, then goes extinct (a dark, dead nucleus)
@@ -3066,6 +3074,10 @@ const SCEN=[
    run(){setPhys({speed:1});const s=addBody({type:'star',m:1,name:'Young Star',color:'#ffc27a'});
      for(let i=0;i<70;i++)orbitAround(s,rnd(0.45,3.2),{type:'rock',m:rnd(2,14)*ME,vf:rnd(0.95,1.05),inc:rnd(-3,3)*DEG,anon:true,name:'Embryo '+(i+1),color:pick(PAL.rocky),rScale:8});
      ringParts(s,600,0.4,3.6,1,['#8a7a66','#a08c70','#6e6252'],{spread:2*DEG,thick:0.03});zeroMomentum();setView(-0.5,0.4);fit(3.6)}},
+  {id:'forming',exag:true,t:'Planet Formation',d:'A young star inside a disc of dust and gas. Gas drag calms the dust, grains stick together into clumps, and clumps sweep up their lanes until a handful of planets are left.',
+   run(){setPhys({speed:1});const s=addBody({type:'star',m:1,name:'Young Sun',color:'#ffcf8a'});FORM.on=true;FORM.star=s;FORM.t=0;FORM.born=0;FORM.half=0;FORM.done=0;FORM.k=0;
+     for(let i=0;i<260;i++){const a=0.4+Math.pow(Math.random(),0.8)*3.4;const b=orbitAround(s,a,{type:'rock',m:rnd(0.03,0.12)*ME,vf:rnd(0.97,1.03),inc:rnd(-2,2)*DEG,anon:true,name:'Clump '+(i+1),color:pick(['#8a7a66','#a08c70','#b39b7a','#6e6252','#c8b18e']),rScale:28});b.dust=1}
+     FORM.n0=260;FORM.lr=performance.now();try{setTog('trails','tTrails',false)}catch(e){}ringParts(s,900,0.3,4.2,1,['#7a6a58','#9c876a','#5e5446','#c2a57c'],{spread:2*DEG,thick:0.035});zeroMomentum();setView(-0.55,0.45);fit(4.2);setTimeout(()=>toast('Speed up time and watch the dust clump into planets'),400)}},
   {id:'bhmerger',exag:true,t:'Black Hole Merger',d:'Two black holes of 36 and 29 solar masses spiral together and merge, sending gravitational waves across space.',
    run(){setPhys({dtMax:0.0005,soft:1e-4,speed:0.05});const mA=36,mB=29,M=mA+mB,a=3,rel=orbitState({x:0,y:0,z:0,vx:0,vy:0,vz:0,m:mA},a,{m:mB,inc:0,node:0,ang:0,vf:0.82});
      addBody({type:'blackhole',m:mA,name:'Black hole A',x:-rel.x*mB/M,y:-rel.y*mB/M,z:0,vx:-rel.vx*mB/M,vy:-rel.vy*mB/M,vz:0});
@@ -3244,6 +3256,7 @@ const CHALS=[];const CC=(diff,o)=>CHALS.push({diff,...o});const CCN=(diff,o)=>CC
 [['Mars',15,2.2],['Moon',-10,2.6]].forEach(([n,c,d])=>CC(d,{t:`Warm up ${n}`,g:`Use Edit → Average temperature to give ${n} an average of ${c} °C.`,hint:`Select ${n}, press Edit, and set Average temperature to ${c}.`,setup:scen('solar'),check:()=>{const b=BN(n),T=b&&b.T;const ok=T!=null&&Math.abs(T-273.15-c)<=3;return[ok,ok?1:0,T!=null?`Now ${Math.round(T-273.15)} °C`:'—']},fail:()=>BN(n)?'':`${n} was destroyed`,stars:byTime(30,80)}));
 CC(2.9,{t:'Snowball Earth',g:'Freeze Earth: set its average temperature to −40 °C or colder.',hint:'Select Earth, Edit → Average temperature.',setup:scen('solar'),check:()=>{const b=BN('Earth'),T=b&&b.T;const ok=T!=null&&T-273.15<=-40;return[ok,ok?1:0,T!=null?`Now ${Math.round(T-273.15)} °C`:'—']},fail:()=>BN('Earth')?'':'Earth was destroyed',stars:byTime(30,80)});
 CC(3.1,{t:'Blue Sun',g:'Make the Sun a blue-white star: a surface of 12000 K or hotter.',hint:'Select the Sun, Edit → Average temperature, and set it in kelvin.',setup:scen('solar'),check:()=>{const b=BN('Sun');const T=b&&starTemp(b);const ok=T>=12000;return[ok,ok?1:Math.min(0.9,(T||0)/12000),T?`Now ${Math.round(T)} K`:'—']},fail:()=>BN('Sun')?'':'The Sun was destroyed',stars:byTime(30,80)});
+CC(3.5,{t:'Planet factory',g:'In the Planet Formation scene, let the dust disc clump into planets until 24 or fewer are left.',hint:'Open Planet Formation and speed up time. Gas drag keeps the dust on calm orbits, so neighbours meet gently and stick. It takes a few hundred years: use a fast time speed.',setup:scen('forming'),check:()=>{const ok=CH.events.some(e=>e.k==='formed');const n=S.bodies.filter(b=>b.dust).length;return[ok,ok?1:Math.max(0,Math.min(0.95,(260-n)/236)),ok?'':`${n} clumps left`]},stars:byTime(90,240)});
 CC(3.4,{t:'Comet burnout',g:'Make a comet use up all its ice, so its tails die away for good.',hint:'Throw a comet with the Comet tool onto a tight orbit that dips close to the Sun (or find Encke with the search bar), then speed up time. Every pass near the Sun boils off ice.',setup:scen('solar'),check:()=>{const ok=CH.events.some(e=>e.k==='cometdead');const lo=Math.min(1,...S.bodies.filter(b=>b.comet).map(b=>b.ice??1));return[ok,ok?1:1-lo,ok?'':`Least ice left: ${Math.round(lo*100)}%`]},stars:byTime(60,180)});
 CC(3.3,{t:'Hot comet',g:'Heat a comet to 500 °C with Edit → Average temperature.',hint:'Find Halley (search bar), press Edit and set its average temperature.',setup:scen('solar'),check:()=>{const ok=CH.events.some(e=>e.k==='settemp'&&/halley|comet/i.test(e.name||'')&&e.T>=773);return[ok,ok?1:0,'']},stars:byTime(40,100)});
 CC(3.05,{t:'Monster at the centre',g:'Add a supermassive black hole (a million Suns or more).',hint:'Pick Black hole, choose Supermassive in the list, then click in space.',setup:scen('solar'),check:()=>{const ok=S.bodies.some(b=>b.type==='blackhole'&&b.m>=1e6);return[ok,ok?1:0,'']},stars:byTime(20,60)});
@@ -3400,7 +3413,8 @@ const TSTEPS=[
  ['Collide with','Click a planet, open Edit, choose a target under Collide with and press Collide. Let time run to watch the crash.',r=>COLLS>r.n,r=>{r.n=COLLS}],
  ['Black hole types','Pick Black hole in the toolbar, then choose a type in the list that appears: from a tiny primordial black hole to an ultramassive one.',r=>BHPICKS>r.n,r=>{r.n=BHPICKS}],
  ['Average temperature','In Edit, drag the Average temperature slider or type a value and press Set (try 20 °C on Mars). It works on every object: planets, moons, comets, stars and even black holes.',r=>TEMPSET>r.n,r=>{r.n=TEMPSET}],
- ['Comet tails','Find Halley with the search bar and speed up time until it swings close to the Sun. It grows a glowing coma, a curved yellow dust tail and a straight blue ion tail, both pointing away from the Sun, and longer the closer it gets. Each pass boils off ice: after many passes a comet fades and goes extinct.',r=>S.bodies.some(b=>b.comet&&b.act>0.3),r=>{}],
+ ['Planet formation','Open the Planet Formation scene. A young star sits in a disc of dust and gas. Speed up time: the gas calms the dust onto round orbits, grains stick into clumps, and the clumps sweep up their lanes. In a few hundred years only a handful of planets are left, spaced out across the disc.'],
+['Comet tails','Find Halley with the search bar and speed up time until it swings close to the Sun. It grows a glowing coma, a curved yellow dust tail and a straight blue ion tail, both pointing away from the Sun, and longer the closer it gets. Each pass boils off ice: after many passes a comet fades and goes extinct.',r=>S.bodies.some(b=>b.comet&&b.act>0.3),r=>{}],
  ['Views','Try the toolbar views: turn on Zones (habitable zones), Heat (temperature map) or Sky (background stars).',r=>S.zones!==r.z||S.heat!==r.h||S.sky!==r.s,r=>{r.z=S.zones;r.h=S.heat;r.s=S.sky}],
 ];
 function startTutorial(){leaveHome();countPlay('tut');$('chDone').hidden=true;CH.loading=true;load(SCEN.find(x=>x.id==='solar'));CH.loading=false;TUT.on=true;TUT.i=0;TUT.finished=false;tutStep()}
@@ -3509,7 +3523,7 @@ $('hWatch').addEventListener('click',startDemo);$('demoExit').addEventListener('
 let last=performance.now(),uiT=0;
 function frame(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;
-  if(!S.paused){const sd=advance(rdt*S.speed);climateStep(sd,rdt);cometStep(sd);gasStep(sd,rdt);recordTrails();
+  if(!S.paused){const sd=advance(rdt*S.speed);climateStep(sd,rdt);cometStep(sd);formStep(sd);gasStep(sd,rdt);recordTrails();
     tsAcc+=rdt;if(tsAcc>=0.3){tsAcc=0;for(const b of S.bodies)if(b.type==='rock'&&b.T!==null&&!b.comet){(b.thist||(b.thist=[])).push([S.t,b.T]);if(b.thist.length>400)b.thist.splice(0,b.thist.length-400)}}}
   else climateStep(0,rdt);
   for(const p of S.parts){if(p.life!==Infinity){p.life-=rdt;if(p.life<=0)p.dead=true}}
