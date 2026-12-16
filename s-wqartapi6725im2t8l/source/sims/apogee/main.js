@@ -668,3 +668,82 @@ function mrDraw(){if(!MR.open)return;const P=MR.P,T1=P[P.length-1].t||1,tk=MR.k*
   c.font='11px system-ui';const lab=[];for(const e of MR.EV){const j=P.findIndex(p=>p.t>=e.t);if(j<0||P[j].b!==b||e.t>tk)continue;const X=cx+P[j].x*sc,Y=cy-P[j].y*sc;if(lab.some(l=>Math.hypot(l[0]-X,l[1]-Y)<16))continue;lab.push([X,Y]);c.fillStyle='#8fe3ff';c.beginPath();c.arc(X,Y,3,0,7);c.fill();c.fillText(e.txt.slice(0,28),X+5,Y-4)}
   c.fillStyle=cur.dead?'#ff5a4a':'#fff';c.beginPath();c.arc(cx+cur.x*sc,cy-cur.y*sc,5,0,7);c.fill()}
 setInterval(()=>{try{if(MR.open){if(MR.play){MR.k=Math.min(1,MR.k+0.1/20);if(MR.k>=1){MR.play=false;$('mrPlay').textContent='Play'}}mrDraw()}const cg=$('cargoB');if(cg&&!$('mrB')){const b=document.createElement('button');b.className='btn';b.id='mrB';b.textContent='Mission replay';b.onclick=mrOpen;cg.before(b)}const b=$('mrB');if(b){const sh=!!(R&&!isPlane(R)&&MR.pts.length>5);if(b.hidden===sh)b.hidden=!sh}}catch(e){}},100);
+/* ===== Ideas set 5: boats, symmetry and snapping in both hangars, SAS bar ===== */
+Object.assign(PT,{
+ bowS:{nm:'Boat bow, open (1 crew)',k:'pod',boat:1,m:0.4,h:2.6,w:2.2,crew:1,trq:6},
+ bowC:{nm:'Boat bow (2 crew)',k:'pod',boat:1,m:0.9,h:3.6,w:3,crew:2,trq:12},
+ bowL:{nm:'Ship bow with bridge (4 crew)',k:'pod',boat:1,m:4,h:8,w:5,crew:4,trq:40},
+ hullS:{nm:'Hull section (fuel tank)',k:'tank',boat:1,m:0.3,fuel:1,h:2.5,w:2.2},
+ hullM:{nm:'Long hull section (fuel tank)',k:'tank',boat:1,m:0.8,fuel:3,h:5,w:3},
+ hullL:{nm:'Ship hull section (big tank)',k:'tank',boat:1,m:3,fuel:10,h:10,w:5},
+ cabin:{nm:'Cabin (wheelhouse on deck)',k:'tank',boat:1,m:0.9,fuel:0.5,h:4,w:3},
+ cabinL:{nm:'Ship superstructure with funnel',k:'tank',boat:1,m:3,fuel:2,h:8,w:5},
+ sternO:{nm:'Stern with outboard motor',k:'jet',jt:'prop',boat:1,m:0.4,thr:14,pw:500,isp:[7000,7000],h:1.8,w:2.2},
+ sternI:{nm:'Stern with twin inboard propellers',k:'jet',jt:'prop',boat:1,m:1.2,thr:40,pw:1600,isp:[7000,7000],h:3,w:3},
+ sternS:{nm:'Ship stern (big propeller and rudder)',k:'jet',jt:'prop',boat:1,m:4,thr:130,pw:5000,isp:[8000,8000],h:6,w:5}});
+// boats are drawn by boatBody; the superstructure uses the cabin look
+Object.assign(PRESETS,{
+ dinghy:{nm:'Motor dinghy (boat)',boat:1,parts:['bowS','hullS','sternO'],side:[]},
+ cruiser:{nm:'Cabin cruiser (boat)',boat:1,parts:['bowC','cabin','hullM','sternI'],side:[]},
+ catamaran:{nm:'Catamaran (boat, side-by-side hulls)',boat:1,parts:['bowS','hullM','sternO'],side:[{id:'hullM',host:1,f:0,sym:2}]},
+ ship:{nm:'Cargo ship (boat)',boat:1,parts:['bowL','hullL','cabinL','hullL','sternS'],side:[]}});
+const BOATGROUPS=[['Bows (put one at the front)',['bowS','bowC','bowL']],['Hull and fuel',['hullS','hullM','hullL']],['Cabins',['cabin','cabinL']],['Motors (at the back)',['sternO','sternI','sternS']]];
+// ---- boats on the water ----
+function boatSpot(){const R0=BODIES[0].R,a0=padAngle(0),sea=d=>{const a=a0+d/R0;try{return seaAtUnit(Math.cos(a),0,Math.sin(a))}catch(e){return false}};
+  for(let d=1500;d<400000;d+=400)for(const sg of [1,-1]){const x=d*sg;let ok=true;for(let k=-300;k<=900;k+=75)if(!sea(x+k*sg)){ok=false;break}if(ok)return{d:x,dir:sea(x+3000*sg)?sg:-sg}}return{d:30000,dir:1}}
+function boatPlace(r){const sp=boatSpot(),t=S.t,R0=BODIES[0].R,a=padAngle(t)+sp.d/R0,tc=bodyPos(0,t),tv=bodyVel(0,t),W=rocketW(r.parts),Rt=R0+0.15*W+1;
+  r.x=tc[0]+Math.cos(a)*Rt;r.y=tc[1]+Math.sin(a)*Rt;r.z=0;const sv=airVel(0,r.x-tc[0],r.y-tc[1]);r.vx=tv[0]+sv[0];r.vy=tv[1]+sv[1];r.vz=0;
+  Object.assign(r,{boat:1,psi:sp.dir>0?0:Math.PI,landed:-1,count:0,noCount:true,lit:true,thr:0,sas:'',boatD:0,splash:false});boatOrient(r,S.t);
+  if(GL&&GL.ok){GL.mode='chase';GL.dist=Math.max(22,rocketLen(r.parts)*2.6);GL.pitch=0.3}
+  ev('boat');chEv('boat',{cat:(r.side||[]).some(s=>PT[s.id]&&PT[s.id].boat),n:r.parts.length});
+  toast(`${r.crew&&r.crew.length?'Your crew is':'The boat is'} on the water ${Math.round(Math.abs(sp.d)/1000)} km ${sp.d>0?'east':'west'} of the space center. W/S throttle, Z full, X stop, A/D steer. Keep off the beach!`,9000)}
+function boatBasis(r,t){const q=rel(r,t),rr=Math.hypot(q.dx,q.dy,q.dz||0),u=[q.dx/rr,q.dy/rr,(q.dz||0)/rr];let e1=[-u[1],u[0],0];const l=Math.hypot(...e1)||1;e1=e1.map(x=>x/l);const e2=[u[1]*e1[2]-u[2]*e1[1],u[2]*e1[0]-u[0]*e1[2],u[0]*e1[1]-u[1]*e1[0]];
+  const c=Math.cos(r.psi),s=Math.sin(r.psi);return{q,rr,u,hd:[0,1,2].map(i=>c*e1[i]+s*e2[i]),lt:[0,1,2].map(i=>-s*e1[i]+c*e2[i])}}
+function boatOrient(r,t){const {u,hd}=boatBasis(r,t);r.a=Math.atan2(hd[1],hd[0]);r.el=Math.asin(clamp(hd[2],-1,1));const bx=-Math.sin(r.a),by=Math.cos(r.a);r.inv=bx*u[0]+by*u[1]>0;r.om=0;r.oe=0}
+function boatStep(r,dt){const t=S.t+dt,B=boatBasis(r,t),{q,u,hd,lt}=B,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sv=airVel(q.b,q.dx,q.dy),rv=[q.vx-sv[0],q.vy-sv[1],q.vz||0];
+  let vf=dot(rv,hd),vl=dot(rv,lt);const k=Math.min(dt,0.5);vf*=Math.exp(-(0.03+0.012*Math.abs(vf))*k*(dt>0.5?dt/0.5:1));vl*=Math.exp(-2.5*dt);
+  // steering: A/D turn the boat (quicker when moving, a little even when stopped)
+  if(r===R){const inp=clamp(DRAG.rot||0,-1,1);if(inp)r.psi-=inp*(0.12+0.05*Math.min(Math.abs(vf),8))*Math.sign(vf<-0.3?-1:1)*Math.min(dt,1)}
+  // the beach: you cannot sail onto land
+  const L=rocketLen(r.parts),dir=vf>=0?1:-1,look=L/2+3+Math.abs(vf)*Math.min(dt,2)*2,px=q.dx+hd[0]*look*dir,py=q.dy+hd[1]*look*dir,pz=(q.dz||0)+hd[2]*look*dir;
+  if(!isSea(q.b,px,py,pz,t)){if(Math.abs(vf)>0.3&&S.t-(r.agT||-99)>6){r.agT=S.t;toast('Ran aground! Turn the boat (A/D) toward open water.',5000);ev('aground')}vf=-dir*0.6}
+  const W=rocketW(r.parts),rq=Math.hypot(q.dx,q.dy,q.dz||0),th=rotAng(q.b,t),cs=Math.cos(th),sn=Math.sin(th);let wv=0;try{wv=0.15+waveH((cs*q.dx+sn*q.dy)/rq,(q.dz||0)/rq,(-sn*q.dx+cs*q.dy)/rq,performance.now()/1000)}catch(e){}const Rt=BODIES[q.b].R+0.15*W+wv,bp=bodyPos(q.b,t),bv=bodyVel(q.b,t);
+  r.x=bp[0]+u[0]*Rt;r.y=bp[1]+u[1]*Rt;r.z=u[2]*Rt;const nv=[0,1,2].map(i=>hd[i]*vf+lt[i]*vl);r.vx=bv[0]+sv[0]+nv[0];r.vy=bv[1]+sv[1]+nv[1];r.vz=nv[2];
+  r.landed=-1;r.splash=false;r.sas='';r.boatV=vf;r.boatD=(r.boatD||0)+Math.abs(vf)*dt;if(r===R){const km=Math.floor(r.boatD/500);if(km>(r.boatK||0)){r.boatK=km;chEv('boatsail',{d:r.boatD,cat:(r.side||[]).some(s=>PT[s.id]&&PT[s.id].boat)});if(km===4)toast('2 km sailed!',3000)}}
+  boatOrient(r,t)}
+(()=>{const o=stepRocket;stepRocket=(r,dt)=>{if(!r||!r.boat)return o(r,dt);if(r.dead)return;r.landed=-1;const q=rel(r,S.t),rr=Math.hypot(q.dx,q.dy,q.dz||0)||1,th=r.thr;r.x+=q.dx/rr*6;r.y+=q.dy/rr*6;r.z=(r.z||0)+(q.dz||0)/rr*6;o(r,dt);if(r.landed>=0){r.landed=-1;r.thr=th}if(!r.dead&&r.boat)boatStep(r,dt)}})();
+(()=>{const o=launch;launch=(...a)=>{if(!DBOAT){const res=o(...a);try{if(R&&DSIDE.some(s=>(s.sym||1)>=3))ev('radialsym')}catch(e){}return res}DPLANE=false;const res=o(...a);if(R&&!R.dead){try{boatPlace(R)}catch(e){console.warn(e)}}return res}})();
+// ---- the build panel: Boat in the craft type menu, boat presets, symmetry and snap buttons ----
+function boatUI(){const pt=$('plType');if(pt&&!pt.querySelector('option[value=boat]')){const op=document.createElement('option');op.value='boat';op.textContent='Boat (sea)';pt.appendChild(op);const o=pt.onchange;pt.onchange=e=>{if(e.target.value==='boat'){DBOAT=true;DPLANE=false;if(!DESIGN.some(p=>PT[p].boat)){DESIGN=PRESETS.dinghy.parts.slice();DSIDE=[]}ev('boatmode');camPad();LASTSYNC='';syncPanel()}else{DBOAT=false;if(DESIGN.some(p=>PT[p].boat)){DESIGN=['pod1','tankM','spark'];DSIDE=[]}o&&o(e)}}}
+  const ps=$('preset');if(ps&&!ps.dataset.boat){ps.dataset.boat=1;for(const k of ['dinghy','cruiser','catamaran','ship'])if(!ps.querySelector(`option[value="${k}"]`)){const op=document.createElement('option');op.value=k;op.textContent=PRESETS[k].nm;ps.appendChild(op)}const oc=ps.onchange;ps.onchange=e=>{const v=ps.value,P=PRESETS[v];if(oc)oc(e);if(!v)return;DBOAT=!!(P&&P.boat);if(DBOAT){DPLANE=false;LASTSYNC='';syncPanel();camPad()}}}
+  const pl=$('parts');if(pl&&!pl.dataset.boat&&typeof partBtn==='function'){pl.dataset.boat=1;pl.insertAdjacentHTML('beforeend',`<span class="k">Boat parts (bow at the top, motor at the bottom)</span><div class="pgrid">${BOATGROUPS.flatMap(g=>g[1]).map(partBtn).join('')}</div>`)}
+  const sb=$('symBtn');if(sb&&!sb.dataset.n){sb.dataset.n=1;const lab=()=>{sb.textContent='Symmetry: '+SYMN+'×';sb.title='How many copies of each side part: 1, a mirrored pair, or 3, 4 or 6 around the rocket'};lab();sb.onclick=()=>{const L=[1,2,3,4,6];SYMN=L[(L.indexOf(SYMN)+1)%L.length];SYM2=SYMN>1;lab();ev('symmode');toast(SYMN===1?'Symmetry off: side parts go on one side':SYMN===2?'Mirror symmetry: side parts come in matching pairs':`Radial symmetry: ${SYMN} copies spaced evenly around the rocket (planes and boats use pairs)`,4000)};
+    const sn=document.createElement('button');sn.className=sb.className;sn.id='snapBtn';sn.type='button';const sl=()=>{sn.textContent='Snap: '+(SNAP?'on':'off');sn.classList.toggle('on',SNAP)};sl();sn.onclick=()=>{SNAP=!SNAP;sl();ev('snapmode')};sb.after(sn)}}
+(()=>{const o=syncPanel;syncPanel=(...a)=>{const res=o(...a);try{boatUI();if(DBOAT&&$('plType'))$('plType').value='boat'}catch(e){}return res}})();
+// ---- the 3D hall: a Boat Yard, symmetry and snap buttons, snapping when you drop parts ----
+function hallSymSnapUI(){const hb=$('hallTop')&&$('hallTop').querySelector('.hhb');if(!hb||$('hallSym'))return;const sy=document.createElement('button'),sn=document.createElement('button');sy.id='hallSym';sn.id='hallSnap';
+  const lab=()=>{sy.textContent='Symmetry: '+SYMN+'×';sn.textContent='Snap: '+(SNAP?'on':'off');sy.classList.toggle('on',SYMN>1);sn.classList.toggle('on',SNAP)};lab();
+  sy.onclick=()=>{const L=[1,2,3,4,6];SYMN=L[(L.indexOf(SYMN)+1)%L.length];if(HALL.mode==='plane'&&SYMN>2)SYMN=1;SYM2=SYMN>1;lab();ev('symmode');toast(SYMN===1?'Symmetry off: one copy of each side part':SYMN===2?'Mirror symmetry: side parts come as matching pairs':`Radial symmetry: ${SYMN} copies spaced evenly around the stack`,3500)};
+  sn.onclick=()=>{SNAP=!SNAP;lab();ev('snapmode');toast(SNAP?'Snap on: parts click to the top, middle, bottom and quarter marks, and line up with each other':'Snap off: parts go exactly where you drop them',3500)};
+  $('hallSbs').after(sy,sn);$('hallSbs').onclick=()=>{HALL.sbs=HALL.sbs?0:2;hallSbsLabel();ev('hallsbsmode');toast(HALL.sbs?'Side by side: parts go beside the part you drop them on. Use Symmetry for 1, 2, 3, 4 or 6 copies.':'Side by side off: parts stack again.',4500)};
+  const md=$('hallMode');md.onclick=()=>{const m=HALL.boat?'rocket':HALL.mode==='plane'?'boat':'plane';hallGo(m)};hallModeLab()}
+function hallModeLab(){const md=$('hallMode');if(!md)return;md.textContent=HALL.boat?'Rockets':HALL.mode==='plane'?'Boats':'Planes';md.title='Switch to the '+md.textContent+' hangar';if(HALL.boat){$('hallTop').querySelector('.hht b').textContent='Boat Yard';$('hallOut').textContent='Launch into the sea';$('hallOpenB').textContent='My boats'}const sb=$('hallSbs');if(sb)sb.textContent=HALL.sbs?'Side by side: on':'Side by side: off'}
+function hallGo(m){if(m==='boat'){const was=HALL.mode;HALL.boat=true;if(was!=='plane')hallSetMode('plane');else{if(HALL.parts.length)HALL.hist.push(hallSnap());HALL.parts=[];HALL.side=[];HALL.rkKey='x'}if(SYMN>2)SYMN=2;$('hallTop').querySelector('.hht small').textContent='New boat';hallFillList();hallStats();ev('boatyard');try{chEv('boatyard',{})}catch(e){}
+    toast('Welcome to the Boat Yard. Boats lie flat like planes: start with a motor at the back, add hull sections forward and finish with a bow. Turn on Side by side for catamarans and outriggers.',6500)}
+  else{HALL.boat=false;if(m==='rocket'&&HALL.mode==='plane'&&!HALL.parts.length)HALL.mode='x';hallSetMode(m)}hallModeLab();const s=$('hallSym');if(s)s.textContent='Symmetry: '+SYMN+'×'}
+(()=>{const o=hallFillList;hallFillList=(...a)=>{if(!HALL.boat)return o(...a);$('hallList').innerHTML=BOATGROUPS.map(([g,ids])=>`<h4>${g}</h4>`+ids.map(id=>{const P=PT[id];return `<button class="hpart" data-hp="${id}"><span class="hic" data-ic="${id}"></span><span><b>${P.nm}</b><small>${(P.thr?P.thr+' kN · ':'')+(P.fuel?P.fuel+' t fuel · ':'')+P.m+' t'}</small></span></button>`}).join('')).join('');try{$('hallList').querySelectorAll('[data-ic]').forEach(e=>{if(!e.firstChild)e.appendChild(hallIcon(e.dataset.ic))})}catch(e){}}})();
+(()=>{const o=hallSetMode;hallSetMode=(m,op)=>{const r=o(m,op);if(m!=='plane')HALL.boat=false;try{hallModeLab()}catch(e){}return r}})();
+(()=>{const o=hallOpen;hallOpen=(...a)=>{HALL.boat=false;const r=o(...a);try{hallSymSnapUI();if(a[0]==='boat')hallGo('boat');hallModeLab()}catch(e){console.warn(e)}return r}})();
+(()=>{const o=hallRollOut;hallRollOut=(...a)=>{if(!HALL.boat){const r=o(...a);if(!HALL.on)DBOAT=false;return r}HALL.mode='boat';let r;try{r=o(...a)}finally{if(HALL.on)HALL.mode='plane'}if(!HALL.on){DBOAT=true;DPLANE=false;LASTSYNC='';try{syncPanel();camPad()}catch(e){}}return r}})();
+const hallSnapSide=()=>HALL.side.map(q=>({host:q.h,f:q.f}));
+(()=>{const o=hallAddSide;hallAddSide=(id,at)=>{const n=HALL.side.length;const r=o(id,at);if(HALL.side.length>n){const q=HALL.side[HALL.side.length-1];q.sym=symFor(id,false);const f0=q.f;q.f=snapF(id,q.h,q.f,HALL.side.length-1,false,HALL.parts,hallSnapSide());if(q.f!==f0)ev('snap');hallStats()}return r}})();
+(()=>{const o=hallAddBeside;hallAddBeside=(id,at)=>{const n=HALL.side.length;const r=o(id,at);if(HALL.side.length>n){const q=HALL.side[HALL.side.length-1];q.sym=HALL.sbs===1?1:symFor(id,true);const f0=at?at.f:0.02;q.f=snapF(id,q.h,f0,HALL.side.length-1,true,HALL.parts,hallSnapSide());if(SNAP)ev('snap');if(q.sym>=3)ev('radialhall');hallStats()}return r}})();
+// ---- SAS bar on the flight screen: one tap to hold a direction ----
+(()=>{const st=document.createElement('style');st.textContent='#sasBar{position:fixed;left:50%;bottom:176px;transform:translateX(-50%);z-index:58;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 32px);padding:5px;border-radius:12px;background:rgba(12,16,26,.82);border:1px solid #33405a}#sasBar[hidden]{display:none}#sasBar button{font:600 12px "IBM Plex Sans",system-ui,sans-serif;padding:6px 9px;border-radius:8px;border:1px solid #3a4560;background:#161d2c;color:#dfe6f2;cursor:pointer}#sasBar button.on{background:#1f6fd1;border-color:#8fc6ff;color:#fff}#sasBar .sl{font:700 12px "Oxanium",system-ui,sans-serif;letter-spacing:.08em}@media (max-width:700px){#sasBar{bottom:150px}#sasBar button{padding:6px 7px;font-size:11px}}';document.head.appendChild(st)})();
+function sasBar(){let b=$('sasBar');if(!b){b=document.createElement('div');b.id='sasBar';b.hidden=true;b.innerHTML=[['','SAS','sl'],['hold','Hold'],['pro','Forward'],['retro','Backward'],['up','Up'],['down','Down'],['nrm','North'],['anti','South'],['tgt','Target']].map(([m,l,c])=>`<button type="button" data-sb="${m}" class="${c||''}" title="${m?'Point the craft '+l.toLowerCase()+' and hold it there':'Stability assist on or off (T)'}">${l}</button>`).join('');document.body.appendChild(b);
+    b.onclick=e=>{const bt=e.target.closest('[data-sb]');if(!bt||!R||R.dead)return;let m=bt.dataset.sb;if(bt.classList.contains('sl'))m=R.sas?'':'hold';else if(R.sas===m)m='';R.sas=m;R.sasA=R.a;R.sasE=R.el||0;if(m&&typeof AP!=='undefined'&&AP.mode&&AP.mode!=='burn')apOff('');ev('sasbar');let orb=false;try{const o=orbitOf(R,S.t);orb=o.e<1&&o.pe>(BODIES[o.b].atm||0)+1000}catch(e){}chEv('sas',{m,bar:1,orb});toast(m?'SAS: '+bt.textContent+' (it steers for you until you steer)':'SAS off',2200);try{syncPanel()}catch(e){}sasBarSync()}}
+  return b}
+function sasBarSync(){const b=sasBar();const show=!!(typeof MODE!=='undefined'&&MODE==='flight'&&R&&!R.dead&&!R.boat&&!(typeof EVA!=='undefined'&&EVA.on)&&(!$('home')||$('home').hidden)&&!document.body.classList.contains('inHall'));if(b.hidden===show)b.hidden=!show;if(!show)return;
+  b.querySelectorAll('[data-sb]').forEach(x=>{const m=x.dataset.sb,on=x.classList.contains('sl')?!!R.sas:R.sas===m;x.classList.toggle('on',on);if(m==='tgt')x.hidden=G.target==null})}
+setInterval(()=>{try{sasBarSync()}catch(e){}},300);
+setInterval(()=>{try{boatUI();const pt=$('plType');if(pt&&DBOAT&&pt.value!=='boat')pt.value='boat'}catch(e){}},700);
