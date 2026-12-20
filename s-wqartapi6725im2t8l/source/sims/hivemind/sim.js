@@ -104,7 +104,7 @@ const SIM={id:'hivemind',name:'Hivemind',defTool:'food',world:{w:WW,h:WH,wrapX:f
     for(const a of ANTS)antStep(a,dt);fights(dt);
     for(const a of ANTS){if(a.age>a.life&&!a.dead){a.dead=true;a.cause='old age'}if(a.t>80&&!a.carry&&!a.dead){a.dead=true;a.cause='lost'}}
     const before=ANTS.length;ANTS=ANTS.filter(a=>!a.dead);G.deaths+=before-ANTS.length;
-    for(const n of [...NESTS])if(antsOf(n.c)===0&&n.store<0.3&&S.t>5){NESTS.splice(NESTS.indexOf(n),1);G.fallen++;chEv('fall',{c:n.c});FX(n.x,n.y,'#ff4040');if(!quiet())toast(`💀 The ${NCOL[n.c].n} colony has fallen`)}
+    for(const n of NESTS){if(n.t0==null)n.t0=S.t;if(antsOf(n.c)>0)n.had=1}for(const n of [...NESTS])if(antsOf(n.c)===0&&(n.store<0.3||(n.had&&S.t-n.t0>3))&&S.t>5){NESTS.splice(NESTS.indexOf(n),1);G.fallen++;chEv('fall',{c:n.c});FX(n.x,n.y,'#ff4040');if(!quiet())toast(`💀 The ${NCOL[n.c].n} colony has fallen`)}
     if(G.raids&&NESTS.length>1){G.raidT-=dt;if(G.raidT<=0){G.raidT=18+R()*12;const big=NESTS.filter(n=>antsOf(n.c)>=40&&NESTS.some(m=>m!==n&&!allied(m.c,n.c)));if(big.length){const f=pick(big),to=pick(NESTS.filter(n=>n!==f&&!allied(n.c,f.c)));launchRaid(f,to,quiet())}}}
     for(const n of NESTS){if(n.store>=1.5){n.store-=1.5;spawnAnt(n)}else if(antsOf(n.c)<6&&n.store>=0.3){n.store-=0.3;spawnAnt(n)}}
     if(G.feast){G.feastT-=dt;if(G.feastT<=0){G.feastT=3;addFood(5+R()*(WW-10),5+R()*(WH-10),2,5)}}},
@@ -138,3 +138,4 @@ function renderInspect(){const s=S.sel;$('inspEmpty').hidden=!!s;$('inspBody').h
   if(s.a){const a=s.a;if(!ANTS.includes(a)){body.innerHTML=`<h2 class="ititle">🐜 Ant</h2><p class="note">This ant has died${a.cause?` (${a.cause})`:''}.</p>`;return}body.innerHTML=`<h2 class="ititle" style="color:${NCOL[a.c].c}">🐜 ${NCOL[a.c].n} ant</h2><div class="isub">${a.raid?'⚔️ Raiding the '+NCOL[a.raid.c].n+' nest':a.carry?(a.stolen?'Carrying stolen food home':'Carrying food home'):'Searching for food'}</div><div class="kv">${kv([['Age',Math.round(a.age)+' s of '+Math.round(a.life)],['Time since nest or food',a.t.toFixed(1)+' s'],['Following',a.carry?'home scent':'food scent']])}</div>`}}
 
 SIM.toolChanged=id=>{if(id!=='raid')RAIDPEND=null};
+setInterval(()=>{const b=document.getElementById('raidsBtn');if(b){const t='Raids: '+(G.raids?'on':'off');if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-pressed',G.raids?'true':'false')}},400);

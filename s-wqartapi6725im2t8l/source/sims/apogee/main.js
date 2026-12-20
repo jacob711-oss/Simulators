@@ -715,7 +715,7 @@ function boatStep(r,dt){const t=S.t+dt,B=boatBasis(r,t),{q,u,hd,lt}=B,dot=(a,b)=
 (()=>{const o=launch;launch=(...a)=>{if(!DBOAT){const res=o(...a);try{if(R&&DSIDE.some(s=>(s.sym||1)>=3))ev('radialsym')}catch(e){}return res}DPLANE=false;const res=o(...a);if(R&&!R.dead){try{boatPlace(R)}catch(e){console.warn(e)}}return res}})();
 // ---- the build panel: Boat in the craft type menu, boat presets, symmetry and snap buttons ----
 function boatUI(){const pt=$('plType');if(pt&&!pt.querySelector('option[value=boat]')){const op=document.createElement('option');op.value='boat';op.textContent='Boat (sea)';pt.appendChild(op);const o=pt.onchange;pt.onchange=e=>{if(e.target.value==='boat'){DBOAT=true;DPLANE=false;if(!DESIGN.some(p=>PT[p].boat)){DESIGN=PRESETS.dinghy.parts.slice();DSIDE=[]}ev('boatmode');camPad();LASTSYNC='';syncPanel()}else{DBOAT=false;if(DESIGN.some(p=>PT[p].boat)){DESIGN=['pod1','tankM','spark'];DSIDE=[]}o&&o(e)}}}
-  const ps=$('preset');if(ps&&!ps.dataset.boat){ps.dataset.boat=1;for(const k of ['dinghy','cruiser','catamaran','ship'])if(!ps.querySelector(`option[value="${k}"]`)){const op=document.createElement('option');op.value=k;op.textContent=PRESETS[k].nm;ps.appendChild(op)}const oc=ps.onchange;ps.onchange=e=>{const v=ps.value,P=PRESETS[v];if(oc)oc(e);if(!v)return;DBOAT=!!(P&&P.boat);if(DBOAT){DPLANE=false;LASTSYNC='';syncPanel();camPad()}}}
+  const ps=$('preset');if(ps&&!ps.dataset.boat){ps.dataset.boat=1;for(const k of ['dinghy','cruiser','catamaran','ship','sailboat','yacht','rocketboat'])if(!ps.querySelector(`option[value="${k}"]`)){const op=document.createElement('option');op.value=k;op.textContent=PRESETS[k].nm;ps.appendChild(op)}const oc=ps.onchange;ps.onchange=e=>{const v=ps.value,P=PRESETS[v];if(oc)oc(e);if(!v)return;DBOAT=!!(P&&P.boat);if(DBOAT){DPLANE=false;LASTSYNC='';syncPanel();camPad()}}}
   const pl=$('parts');if(pl&&!pl.dataset.boat&&typeof partBtn==='function'){pl.dataset.boat=1;pl.insertAdjacentHTML('beforeend',`<span class="k">Boat parts (bow at the top, motor at the bottom)</span><div class="pgrid">${BOATGROUPS.flatMap(g=>g[1]).map(partBtn).join('')}</div>`)}
   const sb=$('symBtn');if(sb&&!sb.dataset.n){sb.dataset.n=1;const lab=()=>{sb.textContent='Symmetry: '+SYMN+'×';sb.title='How many copies of each side part: 1, a mirrored pair, or 3, 4 or 6 around the rocket'};lab();sb.onclick=()=>{const L=[1,2,3,4,6];SYMN=L[(L.indexOf(SYMN)+1)%L.length];SYM2=SYMN>1;lab();ev('symmode');toast(SYMN===1?'Symmetry off: side parts go on one side':SYMN===2?'Mirror symmetry: side parts come in matching pairs':`Radial symmetry: ${SYMN} copies spaced evenly around the rocket (planes and boats use pairs)`,4000)};
     const sn=document.createElement('button');sn.className=sb.className;sn.id='snapBtn';sn.type='button';const sl=()=>{sn.textContent='Snap: '+(SNAP?'on':'off');sn.classList.toggle('on',SNAP)};sl();sn.onclick=()=>{SNAP=!SNAP;sl();ev('snapmode')};sb.after(sn)}}
@@ -778,10 +778,10 @@ setInterval(()=>{try{if(!HB.g&&GL&&GL.ok&&GL.site&&MODE==='flight'&&R&&R.boat)ha
 // ---- wake: a widening white trail of foam behind a moving boat ----
 const WK={pts:[],g:null,x0:0,mesh:null,lt:0};
 function wakeTick(r){if(!GL.ok||typeof THREE==='undefined')return;const x=groundX(r);if(x==null)return;const now=S.t;if(Math.abs(r.boatV||0)>1.5&&now-WK.lt>0.4){WK.lt=now;const B=boatBasis(r,S.t);WK.pts.push({x,z:r.z||0,t:performance.now(),w:rocketW(r.parts)*0.6,hx:B.hd,psi:r.psi});if(WK.pts.length>70)WK.pts.shift()}
-  if(!WK.g||Math.abs(x-WK.x0)>400){if(WK.g&&WK.g.parent)WK.g.parent.remove(WK.g);WK.x0=x;WK.g=gAt(x);if(!WK.g)return;WK.mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide}));WK.mesh.frustumCulled=false;WK.g.add(WK.mesh)}
-  const P=WK.pts,pos=[],nowR=performance.now();for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],age=(nowR-a.t)/1000,ageB=(nowR-b.t)/1000;if(age>30)continue;const wa=a.w+age*0.5,wb=b.w+ageB*0.5,dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=seaY(a.x,a.z)+0.08,yb=seaY(b.x,b.z)+0.08;
-    const A1=[a.x-WK.x0+nx*wa,ya,a.z+nz*wa],A2=[a.x-WK.x0-nx*wa,ya,a.z-nz*wa],B1=[b.x-WK.x0+nx*wb,yb,b.z+nz*wb],B2=[b.x-WK.x0-nx*wb,yb,b.z-nz*wb];pos.push(...A1,...B1,...B2,...A1,...B2,...A2)}
-  const g=WK.mesh.geometry;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.attributes.position.needsUpdate=true;WK.g.visible=true}
+  if(!WK.g||Math.abs(x-WK.x0)>400){if(WK.g&&WK.g.parent)WK.g.parent.remove(WK.g);WK.x0=x;WK.g=gAt(x);if(!WK.g)return;WK.mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,map:foamTex(),vertexColors:true,transparent:true,opacity:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,depthWrite:false,side:THREE.DoubleSide}));WK.mesh.frustumCulled=false;WK.g.add(WK.mesh)}
+  const P=WK.pts,pos=[],cols=[],uvs=[],nowR=performance.now();for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],age=(nowR-a.t)/1000,ageB=(nowR-b.t)/1000;if(age>30)continue;if(Math.hypot(b.x-x,b.z-(r.z||0))<rocketLen(r.parts)*0.5+1.5)continue;const wa=a.w+age*0.5,wb=b.w+ageB*0.5,dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=seaY(a.x,a.z)+0.7,yb=seaY(b.x,b.z)+0.7;
+    const A1=[a.x-WK.x0+nx*wa,ya,a.z+nz*wa],A2=[a.x-WK.x0-nx*wa,ya,a.z-nz*wa],B1=[b.x-WK.x0+nx*wb,yb,b.z+nz*wb],B2=[b.x-WK.x0-nx*wb,yb,b.z-nz*wb];pos.push(...A1,...B1,...B2,...A1,...B2,...A2);const fa=Math.max(0,1-age/30)*0.8,fb=Math.max(0,1-ageB/30)*0.8,va=a.t/1000*0.3,vb=b.t/1000*0.3;cols.push(1,1,1,fa,1,1,1,fb,1,1,1,fb,1,1,1,fa,1,1,1,fb,1,1,1,fa);uvs.push(0,va,0,vb,1,vb,0,va,1,vb,1,va)}
+  const g=WK.mesh.geometry;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cols,4));if(cols.length&&!WK.mesh.userData.va){WK.mesh.userData.va=1;WK.mesh.material.needsUpdate=true}g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.attributes.position.needsUpdate=true;WK.g.visible=true}
 // ---- regatta: sail through 6 buoy gates (red and green buoys), the clock starts at the first gate ----
 const RG={on:false,gates:[],i:0,t0:null,miss:0,rec:[],ghost:null,gm:null,last:null};
 function rgBest(){try{return JSON.parse(localStorage.getItem('apogee_ghost_regatta')||'null')}catch(e){return null}}
@@ -816,4 +816,73 @@ setInterval(()=>{const b=boatHud(),show=!!(typeof MODE!=='undefined'&&MODE==='fl
 (()=>{const o=hallStats;hallStats=(...a)=>{const r=o(...a);try{if(HALL.boat){const top3=HALL.parts.slice().reverse(),k=t=>top3.some(p=>PT[p].k===t);$('hallTip').textContent=!top3.length?'Boats lie flat. Start at the back: drag a motor, a rudder stern or a sail section onto the platform. Each new part goes on the front.':!k('pod')?'Keep building forward and finish with a bow at the front.':!(k('jet')||top3.some(isSailP))?'Add a motor at the back or a sail section, or it will just drift.':'Ready! Launch it into the sea. Side by side with Symmetry 2× adds catamaran hulls.'}}catch(e){}return r}})();
 // boats: the camera swings round behind the boat by itself (drag to look around; it follows again after a few seconds)
 const BCAM={held:0};addEventListener('pointerdown',e=>{if(e.target&&e.target.tagName==='CANVAS')BCAM.held=performance.now()},true);
-setInterval(()=>{try{if(!R||!R.boat||R.dead||GL.mode!=='chase'||!GL.ok||performance.now()-BCAM.held<4000||GL.drag)return;const cam=GL.cam||GL.camera,mm=GL.meshes.get(R);if(!cam||!mm)return;const n=new THREE.Vector3(0,1,0).applyQuaternion(mm.quaternion),rt=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion),fw=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),err=Math.atan2(n.dot(rt),n.dot(fw));GL.yaw+=clamp(err,-0.6,0.6)*0.12}catch(e){}},50);
+setInterval(()=>{try{if(true||!R||!R.boat||R.dead||GL.mode!=='chase'||!GL.ok||performance.now()-BCAM.held<4000||GL.drag)return;const cam=GL.cam||GL.camera,mm=GL.meshes.get(R);if(!cam||!mm)return;const n=new THREE.Vector3(0,1,0).applyQuaternion(mm.quaternion),rt=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion),fw=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion),err=Math.atan2(n.dot(rt),n.dot(fw));GL.yaw+=clamp(err,-0.6,0.6)*0.12}catch(e){}},50);
+/* ===== Ideas set 7: crash camera fix, rocket boats, realistic boats ===== */
+// a crashed craft stays where it hit the ground and turns with the world, so the camera stays with the wreck
+function wreckPin(r,t){if(!r.pin){const q=rel(r,t),th=rotAng(q.b,t),c=Math.cos(-th),s=Math.sin(-th);const al=Math.hypot(q.dx,q.dy,q.dz||0)-BODIES[q.b].R;r.pin={b:q.b,x:q.dx*c-q.dy*s,y:q.dx*s+q.dy*c,z:q.dz||0,rot:al<6000,th0:th}}const P=r.pin,th=P.rot?rotAng(P.b,t):P.th0,c=Math.cos(th),s=Math.sin(th),bp=bodyPos(P.b,t),bv=bodyVel(P.b,t),wx=P.x*c-P.y*s,wy=P.x*s+P.y*c;r.x=bp[0]+wx;r.y=bp[1]+wy;r.z=P.z;const sv=P.rot?airVel(P.b,wx,wy):[0,0];r.vx=bv[0]+sv[0];r.vy=bv[1]+sv[1];r.vz=0}
+(()=>{const o=stepRocket;stepRocket=(r,dt)=>{if(r&&r.dead){try{wreckPin(r,S.t+dt)}catch(e){}return}return o(r,dt)}})();
+(()=>{const o=boom;boom=(r,why)=>{const was=r&&r.dead;o(r,why);if(r&&!was&&r.dead){r.pin=null;try{wreckPin(r,S.t)}catch(e){}}}})();
+// rocket boats: any rocket engine can go on the back of a boat, and the hull carries its fuel
+Object.assign(PRESETS,{rocketboat:{nm:'Rocket boat (boat, very fast)',boat:1,parts:['bowS','hullM','hullM','swift'],side:[]}});
+BOATGROUPS.push(['Rocket engines (at the back, very fast)',['puff','spark','swift','spike']]);
+// ---- realistic boats: a smooth glossy hull with painted bands, a teak deck and a real transom ----
+const BTX={};
+function hullBandTex(){if(BTX.h)return BTX.h;const c=document.createElement('canvas');c.width=8;c.height=512;const g=c.getContext('2d');
+  // v=0 at the deck edge, v=1 at the keel: navy sheer stripe, white topsides, a thin gold line, navy boot stripe, deep red antifouling
+  const band=(a,b,col)=>{g.fillStyle=col;g.fillRect(0,a*512,8,(b-a)*512+1)};band(0,0.07,'#13284a');band(0.07,0.085,'#c9a24a');band(0.085,0.43,'#f5f6f4');band(0.43,0.5,'#13284a');band(0.5,1,'#7a1f1c');
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return BTX.h=t}
+function teakTex(){if(BTX.t)return BTX.t;const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');g.fillStyle='#a77a4c';g.fillRect(0,0,256,256);
+  for(let i=0;i<16;i++){const x=i*16,l=0.85+Math.random()*0.3;g.fillStyle=`rgb(${167*l|0},${120*l|0},${74*l|0})`;g.fillRect(x+1,0,14,256);for(let k=0;k<40;k++){g.fillStyle='rgba(80,50,25,0.12)';g.fillRect(x+1+Math.random()*13,Math.random()*256,1,20+Math.random()*60)}g.fillStyle='#2a1d12';g.fillRect(x,0,1.4,256);g.fillRect(x,Math.random()*256,16,1.2)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return BTX.t=t}
+function hullMats(){if(BTX.m)return BTX.m;const env=GL.env?{envMap:GL.env,envMapIntensity:0.9}:{};const P=THREE.MeshPhysicalMaterial||THREE.MeshStandardMaterial;
+  return BTX.m={hull:new P(Object.assign({map:hullBandTex(),roughness:0.22,metalness:0,clearcoat:1,clearcoatRoughness:0.08,side:THREE.DoubleSide},env)),deck:new THREE.MeshStandardMaterial(Object.assign({map:teakTex(),roughness:0.75},GL.env?{envMap:GL.env,envMapIntensity:0.3}:{})),
+    cap:new P(Object.assign({color:0xf3f4f2,roughness:0.25,clearcoat:1,clearcoatRoughness:0.1},env)),rub:new THREE.MeshStandardMaterial({color:0xd9dde2,roughness:0.3,metalness:0.8})}}
+function hullMesh(r,top,bot,kind){const M=hullMats(),G=new THREE.Group();
+  // cross-section from the deck edge (v=0) round the bilge to the keel (v=1); x points down, z across
+  const sec=[[1,-0.45],[1.01,-0.36],[1,-0.24],[0.98,-0.1],[0.95,0.03],[0.9,0.13],[0.8,0.24],[0.64,0.33],[0.44,0.41],[0.22,0.48],[0,0.55]];
+  const vlen=[0];for(let k=1;k<sec.length;k++)vlen.push(vlen[k-1]+Math.hypot(sec[k][0]-sec[k-1][0],sec[k][1]-sec[k-1][1]));const VT=vlen[vlen.length-1];
+  const N=kind==='bow'?28:3,S=sec.length,pos=[],uv=[],idx=[],rings=[];
+  for(let i=0;i<=N;i++){const f=i/N,y=bot+(top-bot)*f;let sw=1,kr=1,sh=0;if(kind==='bow'&&f>0.2){const u=(f-0.2)/0.8;sw=Math.max(0.02,Math.pow(1-u*u,0.6)*(1-0.15*u));kr=0.25+0.75*Math.pow(1-u,0.7);sh=0.14*u*u}
+    const ring=[];for(let side of [1,-1])for(let k=0;k<S;k++){const kk=side>0?k:S-1-k;if(side<0&&kk===S-1)continue;const [z,x]=sec[kk];const xx=kk===0?(x-sh)*r:(-0.45-sh+(x+0.45+sh*(1-kk/(S-1)))*kr)*r;ring.push([xx,y,z*r*sw*side,vlen[kk]/VT])}rings.push(ring)}
+  const RL=rings[0].length;for(const ring of rings)for(const p of ring){pos.push(p[0],p[1],p[2]);uv.push(0.5,1-p[3])}
+  for(let i=0;i<N;i++)for(let k=0;k<RL-1;k++){const a=i*RL+k,b=a+RL;idx.push(a,b,a+1,a+1,b,b+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const hull=new THREE.Mesh(g,M.hull);hull.castShadow=true;hull.receiveShadow=true;G.add(hull);
+  // deck: a strip of teak between the two deck edges
+  const dp=[],du=[],di=[];rings.forEach((ring,i)=>{const L=ring[0],Rr=ring[RL-1];dp.push(L[0]+0.02,L[1],L[2]*0.985,Rr[0]+0.02,Rr[1],Rr[2]*0.985);du.push(L[2]/2.5,L[1]/2.5,Rr[2]/2.5,Rr[1]/2.5);if(i<N){const a=i*2;di.push(a,a+2,a+1,a+1,a+2,a+3)}});
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));dg.setAttribute('uv',new THREE.Float32BufferAttribute(du,2));dg.setIndex(di);dg.computeVertexNormals();const dk=new THREE.Mesh(dg,M.deck);dk.receiveShadow=true;G.add(dk);
+  // gunwale rub rail along both deck edges
+  for(const side of [0,RL-1]){const pts=rings.map(ring=>new THREE.Vector3(ring[side][0]-0.02,ring[side][1],ring[side][2]*1.005));if(pts.length>1){const cv=new THREE.CatmullRomCurve3(pts);G.add(new THREE.Mesh(new THREE.TubeGeometry(cv,Math.max(2,N*2),Math.max(0.035,r*0.025),6,false),M.rub))}}
+  // transom / bulkhead caps at both ends of the section (a mid section's caps sit inside the boat)
+  for(const [ring,fl] of [[rings[0],1],[rings[N],-1]]){if(kind==='bow'&&fl<0)continue;const cp=[],ci=[];const cx=ring.reduce((s,p)=>s+p[0],0)/RL;cp.push(cx,ring[0][1],0);ring.forEach(p=>cp.push(p[0],p[1],p[2]));for(let k=0;k<RL-1;k++){if(fl>0)ci.push(0,k+2,k+1);else ci.push(0,k+1,k+2)}ci.push(...(fl>0?[0,1,RL]:[0,RL,1]));const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));cg.setIndex(ci);cg.computeVertexNormals();const cm=new THREE.Mesh(cg,M.cap);cm.material.side=THREE.DoubleSide;G.add(cm)}
+  return G}
+// ---- realistic sea near you: deep blue-green water with moving ripples and sky reflections ----
+function rippleTex(){if(BTX.w)return BTX.w;const n=256,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),im=g.createImageData(n,n),W=[];let sd=7;const RN=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let k=0;k<22;k++){const kx=Math.round((RN()*2-1)*(3+k*0.7)),ky=Math.round((RN()*2-1)*(3+k*0.7));if(!kx&&!ky)continue;W.push([kx,ky,1/Math.pow(Math.hypot(kx,ky),1.2),RN()*6.283])}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let dx=0,dy=0;for(const [kx,ky,a,ph] of W){const s=Math.cos(6.2832*(kx*x+ky*y)/n+ph)*a;dx+=s*kx;dy+=s*ky}const l=Math.hypot(dx*0.12,dy*0.12,1),i=(y*n+x)*4;im.data[i]=(-dx*0.12/l*0.5+0.5)*255;im.data[i+1]=(-dy*0.12/l*0.5+0.5)*255;im.data[i+2]=(1/l*0.5+0.5)*255;im.data[i+3]=255}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return BTX.w=t}
+(()=>{const o=seaTick;seaTick=(...a)=>{const res=o(...a);try{const G=GL.sea;if(!G||!G.mesh.visible)return res;
+  if(!G.real){G.real=1;const P=THREE.MeshPhysicalMaterial||THREE.MeshStandardMaterial;G.mesh.material=new P(Object.assign(GL.env?{envMap:GL.env,envMapIntensity:1.1}:{},{color:0x0d4766,roughness:0.06,metalness:0.05,clearcoat:0.6,clearcoatRoughness:0.15,normalMap:rippleTex(),normalScale:new THREE.Vector2(0.55,0.55),side:THREE.DoubleSide}))}
+  const g=G.mesh.geometry;if(!g.attributes.uv){const N=G.N,k=G.s*BODIES[0].R/28,uv=new Float32Array((N+1)*(N+1)*2);for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const q=j*(N+1)+i;uv[q*2]=(i/N*2-1)*k;uv[q*2+1]=(j/N*2-1)*k}g.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
+  const tt=performance.now()/1000,nm=G.mesh.material.normalMap;if(nm)nm.offset.set(tt*0.011,tt*0.007)}catch(e){}return res}})();
+// ---- every frame, just before drawing: boats rock with the swell and the camera swings smoothly in behind ----
+const BRK={p:0,r:0,t:0};
+function boatPreRender(){if(!R||!R.boat||R.dead||!GL.ok)return;const m=GL.meshes.get(R);if(!m)return;const now=performance.now()/1000,dt=clamp(now-(BRK.t||now),0,0.1);BRK.t=now;
+  // wave slope under the bow/stern and port/starboard gives pitch and roll, smoothed so it never jumps
+  let p=0,rl=0;try{const q=rel(R,S.t),b=q.b,th=rotAng(b,S.t),cs=Math.cos(th),sn=Math.sin(th),rq=Math.hypot(q.dx,q.dy,q.dz||0),B=boatBasis(R,S.t),L=Math.max(4,rocketLen(R.parts)*0.5),Wd=Math.max(2,rocketW(R.parts));
+    const hAt=(ox,oy,oz)=>{const x=q.dx+ox,y=q.dy+oy,z=(q.dz||0)+oz,l=Math.hypot(x,y,z);return waveH((cs*x+sn*y)/l,z/l,(-sn*x+cs*y)/l,now)};
+    const f=B.hd,s=B.lt;p=Math.atan2(hAt(f[0]*L,f[1]*L,f[2]*L)-hAt(-f[0]*L,-f[1]*L,-f[2]*L),2*L);rl=Math.atan2(hAt(s[0]*Wd,s[1]*Wd,s[2]*Wd)-hAt(-s[0]*Wd,-s[1]*Wd,-s[2]*Wd),2*Wd)*0.6;
+    const sp=R.boatV||0;p+=clamp(sp/40,0,0.06);rl+=clamp((DRAG.rot||0)*Math.min(Math.abs(sp),15)/15*0.08,-0.08,0.08)}catch(e){}
+  const k=1-Math.exp(-dt*4);BRK.p+=(clamp(p,-0.2,0.2)-BRK.p)*k;BRK.r+=(clamp(rl,-0.2,0.2)-BRK.r)*k;
+  const inv=R.inv?-1:1;m.rotateZ(BRK.p*inv);m.rotateY(BRK.r);
+  // follow camera: aim behind the boat, eased every frame (drag the view to look around; it comes back after 4 s)
+  if(GL.mode==='chase'&&!GL.drag&&performance.now()-BCAM.held>4000){try{const B=boatBasis(R,S.t),q=rel(R,S.t),bp=bodyPos(q.b,S.t),u=B.u,U=new THREE.Vector3(u[0],u[2],u[1]),N0=new THREE.Vector3(0,1,0),E=new THREE.Vector3().crossVectors(N0,U).normalize(),Nn=new THREE.Vector3().crossVectors(U,E).normalize(),H=new THREE.Vector3(B.hd[0],B.hd[2],B.hd[1]);
+    const dir=(R.boatV||0)<-0.5?1:-1,want=Math.atan2(dir*H.dot(E),dir*H.dot(Nn));let d=want-GL.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));GL.yaw+=d*(1-Math.exp(-dt*1.6))}catch(e){}}}
+(()=>{let hooked=null;setInterval(()=>{try{if(GL&&GL.r&&GL.r!==hooked){hooked=GL.r;const or=GL.r.render.bind(GL.r);GL.r.render=(sc,cam)=>{try{if(sc===GL.scene)boatPreRender()}catch(e){}return or(sc,cam)}}}catch(e){}},500)})();
+
+function foamTex(){if(BTX.f)return BTX.f;const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.clearRect(0,0,128,256);
+  // bright churned water in the middle, broken streaks of foam out to soft edges
+  for(let i=0;i<1800;i++){const u=Math.random(),edge=Math.pow(Math.sin(u*Math.PI),0.7),x=u*128,y=Math.random()*256,mid=Math.exp(-Math.pow((u-0.5)/0.18,2));g.fillStyle=`rgba(255,255,255,${(0.2+0.5*mid)*edge})`;g.beginPath();g.ellipse(x,y,1+Math.random()*3*edge,3+Math.random()*12,0,0,6.283);g.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;return BTX.f=t}
+// rocket boat speed record for the challenge
+setInterval(()=>{try{if(R&&R.boat&&!R.dead&&R.parts.some(p=>PT[p].k==='eng'||PT[p].k==='srb')){const kn=Math.abs(R.boatV||0)*KN;if(kn>(MISSION.rbkn||0))MISSION.rbkn=kn;if(kn>=60&&!mv('rb60'))ev('rb60')}}catch(e){}},250);

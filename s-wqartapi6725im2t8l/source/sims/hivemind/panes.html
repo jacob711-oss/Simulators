@@ -6,6 +6,9 @@
     <div class="sl"><div class="row"><span class="k">Soldiers (big, win fights, lead raids)</span><span id="solV"></span></div><input type="range" id="solS" min="0" max="60" step="5" value="15"></div>
     <div class="sl"><div class="row"><span class="k">Scouts (fast, find food first)</span><span id="scoV"></span></div><input type="range" id="scoS" min="0" max="60" step="5" value="10"></div>
     <div class="sl"><div class="row"><span class="k">Number of colonies</span><span id="ncV"></span></div><input type="range" id="ncS" min="1" max="20" step="1" value="1"></div>
+    <span class="k">Colony wars</span>
+    <div class="evs"><button class="btn" data-ev="raids" id="raidsBtn">Raids: off</button></div>
+    <p class="note" style="margin-top:0">With Raids on, big colonies send war parties to attack rival nests by themselves every half minute or so. You can still send your own with the Raid tool.</p>
     <span class="k">Views</span>
     <div class="views"><button class="btn" data-view="normal" aria-pressed="true">Ground</button><button class="btn" data-view="trails" aria-pressed="false">Scent trails</button><button class="btn" data-view="night" aria-pressed="false">Night</button></div>
     <p class="note">Ants are almost blind. A searching ant leaves "home" scent behind it; an ant carrying food leaves "food" scent. Searchers follow food scent, carriers follow home scent, and busy routes turn into highways. Big colonies can raid their rivals: a war party marches on the enemy nest, fights its way in and carries off food. A colony with no ants and no food falls.</p>
