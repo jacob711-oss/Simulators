@@ -3,17 +3,17 @@
 <head><meta name="robots" content="index,follow,max-image-preview:large">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Aileron is a free 3D flight simulator in your browser. Fly five aircraft over a big open world of islands, mountains, towns and 20 airports, with weather, day and night, autopilot, lessons and landing challenges.">
+<meta name="description" content="Aileron is a free 3D flight simulator in your browser. Fly ten aircraft over a big open world of islands, mountains, towns and 20 airports, with weather, day and night, autopilot, lessons and landing challenges.">
 <title>Aileron: free flight simulator</title>
 <meta property="og:title" content="Aileron: free flight simulator">
-<meta property="og:description" content="Fly five aircraft over islands, mountains and 20 airports, with weather, night flying, autopilot, lessons and landing challenges.">
+<meta property="og:description" content="Fly ten aircraft over islands, mountains and 20 airports, with weather, night flying, autopilot, lessons and landing challenges.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/simulations/og/aileron.jpg">
 <link rel="canonical" href="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Aileron","description":"A free 3D flight simulator in the browser with five aircraft, 20 airports, weather, day and night, autopilot, lessons and challenges.","genre":["Flight simulator","Simulation"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Aileron","description":"A free 3D flight simulator in the browser with ten aircraft, 20 airports, weather, day and night, autopilot, lessons and challenges.","genre":["Flight simulator","Simulation"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/"}</script>
 <style>
 :root{--panel:rgba(9,13,20,.86);--line:rgba(170,200,240,.16);--line2:rgba(170,200,240,.34);--ink:#eef3fb;--dim:#8fa3bb;--acc:#ffc35a;--good:#5cff9d;--bad:#ff5b4b;
  --fd:'Oxanium','Segoe UI',system-ui,sans-serif;--fb:'IBM Plex Sans',system-ui,sans-serif;--fm:'IBM Plex Mono',ui-monospace,Menlo,monospace;
@@ -93,7 +93,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div id="tBtns"><button class="btn" data-k="g">Gear</button><button class="btn" data-k="z">Auto</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" id="tBrake">Brake</button><button class="btn" data-k="p">Park</button></div></div>
 </div>
 <div id="menu" class="hide"><div id="menuIn">
- <h1>AILERON</h1><div class="sub">An open-world flight simulator. Five aircraft, 20 airports, real weather and day and night. <span id="starTot" class="k"></span></div>
+ <h1>AILERON</h1><div class="sub">An open-world flight simulator. Ten aircraft, 20 airports, real weather and day and night. <span id="starTot" class="k"></span></div>
  <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pWorld">Real Earth</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
  <div id="pFree" class="pane card"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
   <div class="grid2">
@@ -395,9 +395,19 @@ const ACS={
    Vc:120,Vr:100,Vref:110,Vne:290,flaps:[0,10,20,35],retract:true,maxG:3.8,sink:3.8,pitch:[3.5,0.28,2.8],roll:[1.2,2.4],yaw:[2.2,1.6,0.45,1],col:'#2e86c1',col2:'#f2f2f2',seat:[-0.5,1.0,-6.8]},
  albatross:{name:'Albatross',kind:'Twin-jet airliner',desc:'A 180-seat airliner with an autopilot that can fly the ILS for you.',m:64000,S:124,b:34,c:4.2,CL0:0.22,CLa:5.4,CLmax:1.45,flapCL:1.0,CD0:0.021,k:0.042,gearCD:0.018,flapCD:0.07,T:2*112000,eng:'jet',n:2,
    Vc:230,Vr:150,Vref:140,Vne:350,flaps:[0,5,15,25,40],retract:true,maxG:3.2,sink:3.4,pitch:[2.4,0.24,2.1],roll:[0.45,1.5],yaw:[1.6,1.2,0.3,0.8],col:'#14a085',col2:'#ffffff',seat:[-0.55,1.2,-15.6],spoil:true},
+ robin:{name:'Robin',kind:'Aerobatic two-seater',desc:'A low-wing sport plane that rolls fast and loves loops.',m:900,S:12,b:8.5,c:1.45,CL0:0.25,CLa:5.0,CLmax:1.5,flapCL:0.45,CD0:0.03,k:0.06,gearCD:0,flapCD:0.04,P:135e3,T0:3600,eng:'prop',n:1,
+   Vc:62,Vr:55,Vref:65,Vne:190,flaps:[0,15,30],retract:false,maxG:6,sink:4.2,pitch:[6.5,0.32,3.4],roll:[6,3.4],yaw:[3,2,0.7,1.1],col:'#2459c4',col2:'#f2c230',fuel:0,seat:[0,0.5,-0.3]},
+ mallard:{name:'Mallard',kind:'Bush plane',desc:'Big tyres and huge flaps. Lands on short dirt strips and mountain fields.',m:2400,S:25,b:15.9,c:1.6,CL0:0.35,CLa:5.2,CLmax:1.75,flapCL:0.95,CD0:0.04,k:0.05,gearCD:0,flapCD:0.07,P:500e3,T0:11000,eng:'tprop',n:1,
+   Vc:80,Vr:48,Vref:58,Vne:175,flaps:[0,10,20,40],retract:false,maxG:4.4,sink:4.5,pitch:[5,0.3,3.2],roll:[2.6,3.2],yaw:[2.6,1.8,0.6,1.2],col:'#e2761b',col2:'#2d3a2e',seat:[0,0.75,-1.2]},
+ kestrel:{name:'Kestrel',kind:'Business jet',desc:'A fast twin-jet for eight. Climbs high and cruises near the speed of sound.',m:9000,S:30,b:15.5,c:2.1,CL0:0.15,CLa:5.0,CLmax:1.35,flapCL:0.7,CD0:0.02,k:0.05,gearCD:0.016,flapCD:0.05,T:2*16000,eng:'jet',n:2,
+   Vc:215,Vr:115,Vref:120,Vne:350,flaps:[0,15,35],retract:true,maxG:3.8,sink:3.6,pitch:[3.6,0.27,2.8],roll:[1.4,2.2],yaw:[2,1.4,0.4,0.9],col:'#7b2cbf',col2:'#e0e0e0',seat:[-0.4,0.55,-6.2],spoil:true},
+ condor:{name:'Condor',kind:'Four-engine jumbo',desc:'A 400-seat giant with a hump on top. Long runways only.',m:300000,S:520,b:64,c:8.3,CL0:0.22,CLa:5.4,CLmax:1.5,flapCL:1.05,CD0:0.02,k:0.045,gearCD:0.018,flapCD:0.07,T:4*250000,eng:'jet',n:4,
+   Vc:250,Vr:160,Vref:152,Vne:365,flaps:[0,10,20,30],retract:true,maxG:2.8,sink:3.2,pitch:[1.8,0.22,1.8],roll:[0.3,1.3],yaw:[1.2,1,0.25,0.7],col:'#b5121b',col2:'#ffffff',seat:[-0.6,2.6,-28.5],spoil:true},
+ dragonfly:{name:'Dragonfly',kind:'Biplane',desc:'Two wings, an open cockpit and a tailwheel. Slow, draggy and great fun.',m:650,S:18,b:7.8,c:1.35,CL0:0.3,CLa:4.6,CLmax:1.45,flapCL:0.08,CD0:0.05,k:0.07,gearCD:0,flapCD:0.01,P:135e3,T0:3300,eng:'prop',n:1,
+   Vc:48,Vr:42,Vref:52,Vne:120,flaps:[0,10],retract:false,maxG:6,sink:4,pitch:[6,0.32,3.4],roll:[4.5,3.8],yaw:[3.2,2.2,0.8,1.2],col:'#c9302c',col2:'#f4e3b2',seat:[0,0.45,-0.2]},
  kite:{name:'Kite',kind:'Sailplane',desc:'No engine at all. Ride rising air off ridges and under clouds.',m:420,S:11.5,b:15,c:0.8,CL0:0.35,CLa:5.6,CLmax:1.4,flapCL:0.2,CD0:0.0105,k:0.019,gearCD:0,flapCD:0.03,eng:'none',n:0,
    Vc:30,Vr:30,Vref:50,Vne:140,flaps:[0,1],retract:false,maxG:5.3,sink:3,pitch:[6,0.3,3.6],roll:[1.6,3],yaw:[2.5,1.6,0.7,1.4],col:'#f5f5f5',col2:'#d35400',seat:[0,0.35,-1.6],spoil:true,glider:true}};
-const AC_ORDER=['wren','swallow','heron','albatross','kite'];
+const AC_ORDER=['wren','robin','dragonfly','mallard','swallow','kestrel','heron','albatross','condor','kite'];
 
 /* ---------- mesh helpers ---------- */
 const MAT={};function mats(){if(MAT.white)return MAT;
@@ -485,6 +495,44 @@ function buildAC(id,forPark){const M=mats(),A=ACS[id],G=new THREE.Group(),P=pain
     const fin=new THREE.Mesh(finGeo(1.3,1.0,0.6,20),M.white);fin.position.set(0,0.15,3.4);G.add(fin);addW(wing(1.4,0.55,0.35,0.1,4,0,P2,[0,1,0.4,'elev']),1.45,3.75);
     const rp=new THREE.Group();rp.position.set(0,0.8,4.25);const rb=new THREE.Mesh(new THREE.BoxGeometry(0.04,1.2,0.35),P2);rb.position.z=0.17;rp.add(rb);rp.userData={key:'rud'};G.add(rp);U.ctl.push(rp);
     U.gear.push(gearLeg(0,-0.3,0.15,0.18,0.2));navLights(G,15,4.2,0.6)}
+
+  const strut=(x1,y1,z1,x2,y2,z2,r)=>{const a=V(x1,y1,z1),b=V(x2,y2,z2),L=a.distanceTo(b),m=new THREE.Mesh(new THREE.CylinderGeometry(r||0.035,r||0.035,L,6),M.metal);m.position.copy(a).add(b).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());G.add(m);return m};
+  const flapG=(x,y,z,w,d)=>{for(const s of [1,-1]){const fp=new THREE.Group();fp.position.set(s*x,y,z);const fb=new THREE.Mesh(new THREE.BoxGeometry(w,0.08,d),M.white);fb.position.z=d/2;fp.add(fb);G.add(fp);U.flaps.push(fp)}};
+  const spoilG=(x,y,z,w,d)=>{for(const s of [1,-1]){const sp=new THREE.Group();sp.position.set(s*x,y,z);const sb=new THREE.Mesh(new THREE.BoxGeometry(w,0.06,d),M.white);sb.position.z=d/2;sp.add(sb);G.add(sp);U.spoil.push(sp)}};
+  const rudG=(y,z,h,d,m,t)=>{const rp=new THREE.Group();rp.position.set(0,y,z);const rb=new THREE.Mesh(new THREE.BoxGeometry(t||0.05,h,d),m);rb.position.z=d/2;rp.add(rb);rp.userData={key:'rud'};G.add(rp);U.ctl.push(rp)};
+  const glass=(x,y,z,sx,sy,sz,r)=>{const c=new THREE.Mesh(new THREE.SphereGeometry(r||0.6,18,10,0,Math.PI*2,0,Math.PI/2),M.glass);c.scale.set(sx,sy,sz);c.position.set(x,y,z);G.add(c)};
+  const jetPod=(x,y,z,r,L,m)=>{const en=fuse([[L*0.45,r*0.85],[L*0.2,r],[-L*0.45,r*0.95],[-L*0.55,r*0.7]],m||M.white);en.position.set(x,y,z);G.add(en);const fan=new THREE.Mesh(new THREE.CircleGeometry(r*0.9,20),M.dark);fan.position.set(x,y,z-L*0.45-0.02);fan.rotation.y=Math.PI;G.add(fan);const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.92,r*0.08,6,24),M.metal);lip.position.set(x,y,z-L*0.45);G.add(lip)};
+  if(id==='robin'){G.add(fuse([[3.4,0.06],[2.9,0.26],[1.5,0.5],[0,0.58],[-1.4,0.52],[-3.3,0.24],[-3.9,0.1]],M.white,0.95,1.05,0));G.add(fuse([[2.2,0.42],[0,0.59],[-2.6,0.42],[-3.4,0.25]],P,0.97,0.28,-0.05));
+    glass(0,0.42,-0.2,0.95,0.62,1.7);addW(wing(4.25,1.6,1.1,0.13,0,5,M.white,[0.55,0.95,0.24,'ail']),-0.35,-0.3);flapG(1.6,-0.28,0.55,2.2,0.32);
+    addW(wing(1.6,0.85,0.6,0.1,4,0,P,[0,1,0.4,'elev']),0.05,3.4);const fin=new THREE.Mesh(finGeo(1.2,1.1,0.55,30),P);fin.position.set(0,0.2,3.15);G.add(fin);rudG(0.75,3.75,0.9,0.4,P);
+    const pr=prop(0.9,2,M.metal);pr.position.set(0,0,-3.5);G.add(pr);U.props.push(pr);
+    U.gear.push(gearLeg(0,-0.45,-2.4,0.6,0.18),gearLeg(1.15,-0.45,-0.15,0.6,0.22),gearLeg(-1.15,-0.45,-0.15,0.6,0.22));navLights(G,8.5,3.9,0.2)}
+  if(id==='mallard'){G.add(fuse([[4.6,0.1],[4.2,0.45],[3,0.62],[1,0.78],[-1.5,0.72],[-3,0.48],[-5.2,0.2],[-5.6,0.08]],M.white,0.95,1.1,0));G.add(fuse([[3.6,0.52],[1,0.79],[-2.5,0.6],[-4.6,0.3]],P,0.97,0.3,-0.15));
+    glass(0,0.5,-1.3,1.0,0.75,1.6,0.7);addW(wing(7.95,1.75,1.45,0.14,0,1,M.white,[0.6,0.95,0.25,'ail']),1.05,-0.7);
+    for(const s of [1,-1]){strut(s*0.7,-0.3,-0.6,s*3.4,1.0,-0.4,0.045);strut(s*0.7,-0.3,0.2,s*3.4,1.0,0.3,0.04)}flapG(2.3,1.0,0.55,3.4,0.42);
+    addW(wing(2.6,1.1,0.8,0.1,3,0,P,[0,1,0.4,'elev']),0.35,5.0);const fin=new THREE.Mesh(finGeo(1.9,1.6,0.8,30),P);fin.position.set(0,0.4,4.6);G.add(fin);rudG(1.2,5.45,1.5,0.5,P);
+    const pr=prop(1.25,3,M.metal);pr.position.set(0,0.05,-4.75);G.add(pr);U.props.push(pr);
+    U.gear.push(gearLeg(0,-0.6,-3.6,0.75,0.32),gearLeg(1.35,-0.6,0.45,0.85,0.45),gearLeg(-1.35,-0.6,0.45,0.85,0.45));navLights(G,15.9,5.4,0.4)}
+  if(id==='kestrel'){G.add(fuse([[8,0.08],[7.2,0.5],[5.5,0.95],[3,1.05],[-3.5,1.05],[-5.5,0.85],[-7.5,0.42],[-8.2,0.12]],M.white,1,1.04));G.add(fuse([[6.8,0.6],[3,1.06],[-4.5,1.0],[-7,0.5]],P,1.01,0.18,-0.6));
+    const ck=new THREE.Mesh(new THREE.SphereGeometry(0.8,16,8,Math.PI*0.6,Math.PI*0.8,Math.PI*0.25,Math.PI*0.2),M.dark);ck.position.set(0,0.2,-6.2);ck.rotation.y=Math.PI;G.add(ck);
+    addW(wing(7.75,3.0,1.1,0.12,25,4,M.white,[0.6,0.9,0.22,'ail']),-0.6,0.2);flapG(2.6,-0.5,2.2,3.0,0.6);spoilG(3.3,-0.35,1.6,2.2,0.5);
+    for(const s of [1,-1]){jetPod(s*1.75,0.5,4.6,0.55,3.2);const py=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.18,1.3),M.white);py.position.set(s*1.15,0.45,4.8);G.add(py)}
+    const fin=new THREE.Mesh(finGeo(2.4,2.4,1.5,40,0.12),M.white);fin.position.set(0,0.9,6.0);G.add(fin);addW(wing(2.8,1.3,0.7,0.1,25,0,P,[0,1,0.35,'elev']),3.25,7.7);rudG(2.0,8.1,2.0,0.6,M.white,0.06);
+    U.gear.push(gearLeg(0,-0.8,-5.8,0.95,0.22),gearLeg(1.6,-0.8,1.4,0.95,0.3),gearLeg(-1.6,-0.8,1.4,0.95,0.3));navLights(G,15.5,8.6,3.3)}
+  if(id==='condor'){G.add(fuse([[34,0.3],[32,1.8],[28,3.0],[22,3.25],[-20,3.25],[-26,2.8],[-30,1.6],[-32,0.5]],M.white,1,1.05));G.add(fuse([[30,0.4],[27,2.2],[20,2.55],[10,2.4],[7,0.6]],M.white,0.82,0.9,1.65));
+    G.add(fuse([[31,1.0],[22,3.27],[-20,3.27],[-28,2.4]],P,1.01,0.14,-1.3));const ck=new THREE.Mesh(new THREE.SphereGeometry(1.6,16,8,Math.PI*0.6,Math.PI*0.8,Math.PI*0.25,Math.PI*0.2),M.dark);ck.position.set(0,1.95,-29.4);ck.rotation.y=Math.PI;G.add(ck);
+    addW(wing(32,14,3.2,0.12,37,6,M.white,[0.65,0.85,0.18,'ail']),-1.8,-2);flapG(8.5,-1.3,8.0,10,2.2);spoilG(12,-1.0,6.5,7,1.3);
+    for(const [x,r,L] of [[11.5,1.45,6.4],[19,1.3,5.8]])for(const s of [1,-1]){const c=lerp(14,3.2,x/32),zLE=-2-c*0.25+Math.tan(37*DEG)*x,yW=-1.8+Math.tan(6*DEG)*x;jetPod(s*x,yW-2.1,zLE-1.6,r,L);
+      const py=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.7,6.5),M.white);py.position.set(s*x,yW-0.95,zLE+0.4);G.add(py)}
+    const fin=new THREE.Mesh(finGeo(11,10,3.6,40,0.12),P);fin.position.set(0,2.5,24);G.add(fin);addW(wing(11,6,2,0.1,35,4,M.white,[0,1,0.3,'elev']),1.2,26);rudG(7.5,30.5,8,2,P,0.12);
+    U.gear.push(gearLeg(0,-3.0,-25,2.6,0.55),gearLeg(3.2,-2.8,1.5,2.8,0.62,true),gearLeg(-3.2,-2.8,1.5,2.8,0.62,true),gearLeg(5.6,-2.6,-0.5,3.0,0.62,true),gearLeg(-5.6,-2.6,-0.5,3.0,0.62,true));navLights(G,64,31,8)}
+  if(id==='dragonfly'){G.add(fuse([[2.9,0.26],[2.6,0.46],[1.5,0.56],[0,0.55],[-2,0.34],[-3.6,0.12]],P,0.9,1.05));const cowl=new THREE.Mesh(new THREE.TorusGeometry(0.46,0.07,8,20),M.dark);cowl.position.set(0,0,-2.85);G.add(cowl);
+    const pit=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.2,14),M.dark);pit.position.set(0,0.48,-0.1);G.add(pit);
+    addW(wing(3.75,1.35,1.35,0.13,0,2,M.white,[0.5,0.95,0.25,'ail']),-0.35,-0.6);addW(wing(3.9,1.35,1.35,0.13,3,1,M.white,[0.5,0.95,0.25,'ail']),1.05,-0.95);
+    for(const s of [1,-1]){strut(s*2.9,-0.25,-0.3,s*2.9,1.08,-0.6,0.03);strut(s*2.9,-0.25,0.4,s*2.9,1.08,0.1,0.03);strut(s*0.35,0.45,-0.8,s*0.3,1.05,-0.6,0.025);strut(s*0.8,-0.85,-1.2,s*0.25,-0.3,-1.6,0.03)}
+    addW(wing(1.5,0.8,0.6,0.1,5,0,M.white,[0,1,0.4,'elev']),0.1,3.2);const fin=new THREE.Mesh(finGeo(1.0,1.0,0.5,25),P);fin.position.set(0,0.2,3.05);G.add(fin);rudG(0.7,3.6,0.9,0.4,P);
+    const pr=prop(1.0,2,M.metal);pr.position.set(0,0,-3.0);G.add(pr);U.props.push(pr);
+    U.gear.push(gearLeg(0.8,-0.45,-1.4,0.72,0.28),gearLeg(-0.8,-0.45,-1.4,0.72,0.28),gearLeg(0,-0.2,3.35,0.95,0.1));navLights(G,7.8,3.6,0.6)}
   U.gear.forEach(g=>{G.add(g);g.userData.y0=g.position.y});G.traverse(o=>{if(o.isMesh)o.castShadow=!forPark});
   if(id==='wren'||id==='kite')U.ctl.forEach(c=>{});return G}
 // move controls, spin props, retract gear
