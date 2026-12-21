@@ -21,7 +21,7 @@ function wApt(e){const [id,name,lat,lon,ef,type,iata,city,cc,R]=e;const rs=R.sli
     else{[x,z]=ll2xz(lat,lon);h=r[6]!=null?r[6]:(parseInt(r[0])||9)*10}
     return{x,z,hdg:h,len,wid:r[3]>0?Math.max(15,Math.min(60,r[3]*0.3048)):(len>2500?45:len>1700?30:20),le:r[0],he:r[1],soft:!/ASP|CON|PEM|BIT/.test(r[4])}};
   const m=mk(rs[0]),elev=Math.max(1,ef*0.3048),d=[Math.sin(m.hdg*DEG),-Math.cos(m.hdg*DEG)];
-  const a={name:name.replace(/ (International )?Airport$/,'').slice(0,34)||id,code:id,x:m.x,z:m.z,len:m.len,wid:m.wid,hdg:m.hdg,elev,city:type===3,kind:type===3?'intl':'',d,r:[Math.cos(m.hdg*DEG),Math.sin(m.hdg*DEG)],R:m.len/2+1100,ils:m.len>=1500&&!m.soft,side:type>=2?260:120,world:{lat,lon,iata,city,cc,type,le:m.le,he:m.he},xr:rs.slice(1).map(mk)};
+  const a={name:name.replace(/ (International )?Airport$/,'').slice(0,34)||id,code:id,x:m.x,z:m.z,len:m.len,wid:m.wid,hdg:m.hdg,elev,city:type===3,kind:type===3?'intl':'',d,r:[Math.cos(m.hdg*DEG),Math.sin(m.hdg*DEG)],R:m.len/2+1100,ils:m.len>=1500&&!m.soft,side:type>=2?260:120,surfSoft:m.soft,world:{lat,lon,iata,city,cc,type,le:m.le,he:m.he},xr:rs.slice(1).map(mk)};
   a.ends=rwyEnds(a);if(m.le)a.ends[0].num=m.le.slice(0,3);if(m.he)a.ends[1].num=m.he.slice(0,3);return a}
 /* ground height: elevation tiles (near detail first), flattened on airfields */
 const TL={near:new Map(),far:new Map(),NZ:13,FZ:10,ring:3,busy:0,q:[]};
