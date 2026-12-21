@@ -25,6 +25,7 @@ async function startFlight(cfg){GAME.cfg=cfg;const A=ACS[cfg.ac];
   audioInit();hudShow(true)}
 
 /* ---------- controls ---------- */
+function thrManual(){if(AP.on&&!AP.man){AP.man=true;toast('Autothrottle off: the throttle is yours. Press SPD + or - to give it back.',3)}}
 const KEYS={};const IN={pitch:0,roll:0,yaw:0,thrUp:0,thrDn:0,brake:0,mouse:null,touch:{x:0,y:0,on:false}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(KEYS[k])return;KEYS[k]=1;if(GAME.mode!=='fly')return;onKey(k,e)});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;KEYS[k]=0});
@@ -34,6 +35,7 @@ function onKey(k,e){const P=GAME.P,A=P.A;
   if(k==='Escape'){togglePause();return}if(k==='m'){toggleMap();return}
   if(P.dead)return;
   if(k==='g'){if(!A.retract){toast('This plane has fixed wheels');return}if(P.onGround&&P.gearDown){toast('Not on the ground!');return}P.gearDown^=1;toast(P.gearDown?'Gear down':'Gear up',1.5);ev('gear')}
+  if(k==='i'){P.thr=0;thrManual();toast('Throttle idle',1.2)}
   if(k===']'||k==='x'){P.flapI=Math.min(A.flaps.length-1,P.flapI+1);toast('Flaps '+A.flaps[P.flapI]+(A.glider?'':' deg'),1.5);ev('flaps')}
   if(k==='['){P.flapI=Math.max(0,P.flapI-1);toast('Flaps '+A.flaps[P.flapI]+(A.glider?'':' deg'),1.5);ev('flaps')}
   if(k==='p'){P.park^=1;toast(P.park?'Parking brake on':'Parking brake off',1.5)}
@@ -55,8 +57,10 @@ function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
   if(tc.on){pitch+=tc.y;roll+=tc.x}
   if(SAVE.set.yoke&&IN.mouse){pitch+=IN.mouse.y;roll+=IN.mouse.x}
   // throttle
+  const thr0=P.thr;if(IN.thrUp)P.thr=Math.min(1,P.thr+dt*0.6);if(IN.thrDn)P.thr=Math.max(0,P.thr-dt*0.6);
   if(KEYS.Shift||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*0.6);if(KEYS.Control||KEYS.f||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*0.6);
   if(pad&&(pad.thr>0.02||pad.rev>0.02))P.thr=clamp(P.thr+(pad.thr-pad.rev)*dt,0,1);
+  if(P.thr!==thr0)thrManual();
   if(KEYS[','])P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);if(KEYS['.'])P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.Home)P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.End)P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);
   P.brake=KEYS.b||KEYS[' ']||(pad&&pad.brake)||IN.brake||P.park?1:0;if(P.brake&&!P.park&&P.onGround&&P.ias>5)ev('brake');if(P.park&&P.thr>0.5&&P.onGround){P.park=0;toast('Parking brake off',1.5)}
   const manual=Math.abs(pitch)+Math.abs(roll)>0.25;if(AP.on&&manual&&!P.onGround){AP.on=false;toast('Autopilot off: you have control',2);say('Autopilot disconnect')}
@@ -72,7 +76,7 @@ function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
 
 /* ---------- autopilot: heading, height, speed and approach ---------- */
 const AP={on:false,hdg:0,alt:0,spd:0,apr:false,int:0,loc:false,gs:false};
-function apToggle(){const P=GAME.P;if(P.onGround){toast('Take off first, then switch on the autopilot');return}AP.on=!AP.on;if(AP.on){const a=attitude(P);AP.hdg=Math.round(a.hdg);AP.alt=Math.round(P.pos.y/30)*30;AP.spd=P.ias;AP.int=P.elev;AP.ti=P.thr;AP.apr=false;AP.loc=AP.gs=AP.flare=false;toast('Autopilot on: holding heading, height and speed. Use the panel to change them.',3);ev('ap')}else toast('Autopilot off',1.5);apPanel()}
+function apToggle(){const P=GAME.P;if(P.onGround){toast('Take off first, then switch on the autopilot');return}AP.on=!AP.on;AP.man=false;if(AP.on){const a=attitude(P);AP.hdg=Math.round(a.hdg);AP.alt=Math.round(P.pos.y/30)*30;AP.spd=P.ias;AP.int=P.elev;AP.ti=P.thr;AP.apr=false;AP.loc=AP.gs=AP.flare=false;toast('Autopilot on: holding heading, height and speed. Use the panel to change them.',3);ev('ap')}else toast('Autopilot off',1.5);apPanel()}
 function ilsInfo(P){const a=GAME.nav&&GAME.nav.a;if(!a||!a.ils)return null;let E=GAME.nav.end;if(!E)E=windEnd(a,WX.windDir);
   const dx=P.pos.x-E.tx,dz=P.pos.z-E.tz,along=-(dx*E.dx+dz*E.dz),cross=dx*E.rx+dz*E.rz;if(along<-a.len-300||along>30000)return null;const gsAlt=a.elev+15+Math.max(0,along)*Math.tan(3*DEG);
   return{E,a,along,cross,locDev:Math.atan2(cross,along+a.len)*RAD,gsDev:Math.atan2(P.pos.y-gsAlt,Math.max(along,50))*RAD,gsAlt}}
@@ -88,7 +92,7 @@ function apFly(P,dt,pi,ro){const A=P.A,at=attitude(P),ias=P.ias,gsp=Math.hypot(P
   // outer loop: the climb or descent wanted gives a pitch to hold; inner loop: elevator holds that pitch
   const V0=Math.max(20,P.vel.length()),gT=Math.asin(clamp(vsT/V0,-0.3,0.3))*RAD,thT=clamp(gT+P.alpha*RAD,-10,15),eT=thT-at.pitch;
   AP.int=clamp(AP.int+eT*dt*0.025,-0.9,0.9);P.elev=clamp(AP.int+eT*0.05-P.w.x*1.6,-1,1);
-  if(AP.spd>0){const se=AP.spd-ias;AP.ti=clamp((AP.ti??P.thr)+se*dt*0.008,0,1);P.thr=clamp(AP.ti+se*0.04,0,1)}else{P.thr=Math.max(0,P.thr-dt*0.5);AP.ti=P.thr}}
+  if(AP.man){}else if(AP.spd>0){const se=AP.spd-ias;AP.ti=clamp((AP.ti??P.thr)+se*dt*0.008,0,1);P.thr=clamp(AP.ti+se*0.04,0,1)}else{P.thr=Math.max(0,P.thr-dt*0.5);AP.ti=P.thr}}
 
 /* ---------- cameras ---------- */
 const CAMS=['chase','cockpit','tower','flyby','orbit','wing'],CAMN={chase:'Chase',cockpit:'Cockpit',tower:'Tower',flyby:'Fly-by',orbit:'Orbit',wing:'Wing'};let camReset=true;const CAM={q:new THREE.Quaternion(),p:V(0,0,0),fly:null};
@@ -123,7 +127,7 @@ function camTick(dt){const P=GAME.P,cam=GFX.cam,M=GAME.mesh,size=Math.max(P.A.b,
 function touchInit(){const st=$('tStick'),kn=$('tKnob'),th=$('tThr'),tk=$('tThrK');let sid=null,tid=null;const R=()=>st.getBoundingClientRect();
   st.addEventListener('pointerdown',e=>{sid=e.pointerId;st.setPointerCapture(sid);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===sid)mv(e)});st.addEventListener('pointerup',()=>{sid=null;IN.touch.on=false;kn.style.transform=''});
   function mv(e){const r=R(),x=clamp((e.clientX-r.left)/r.width*2-1,-1,1),y=clamp((e.clientY-r.top)/r.height*2-1,-1,1);IN.touch={x,y:SAVE.set.invert?-y:y,on:true};kn.style.transform=`translate(${x*r.width*0.35}px,${y*r.height*0.35}px)`}
-  const tm=e=>{const r=th.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(GAME.P)GAME.P.thr=v};th.addEventListener('pointerdown',e=>{tid=e.pointerId;th.setPointerCapture(tid);tm(e)});th.addEventListener('pointermove',e=>{if(e.pointerId===tid)tm(e)});th.addEventListener('pointerup',()=>tid=null);
+  const tm=e=>{const r=th.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(GAME.P){GAME.P.thr=v;thrManual()}};th.addEventListener('pointerdown',e=>{tid=e.pointerId;th.setPointerCapture(tid);tm(e)});th.addEventListener('pointermove',e=>{if(e.pointerId===tid)tm(e)});th.addEventListener('pointerup',()=>tid=null);
   const bb=$('tBrake');bb.addEventListener('pointerdown',()=>IN.brake=1);bb.addEventListener('pointerup',()=>IN.brake=0);bb.addEventListener('pointerleave',()=>IN.brake=0)}
 
 /* ---------- the instruments ---------- */
@@ -250,3 +254,5 @@ function menuScene(dt){// slow fly-over behind the menu
   GAME.t+=dt;const a=APTS[0],t=GAME.t*0.03;GFX.cam.position.set(a.x+Math.sin(t)*2600,a.elev+420,a.z+Math.cos(t)*2600);GFX.cam.up.set(0,1,0);GFX.cam.lookAt(a.x,a.elev+80,a.z);GFX.sky.position.copy(GFX.cam.position);
   GFX.sun.position.set(a.x,a.elev,a.z).addScaledVector(sunDirAt(GAME.hour),800);GFX.sun.target.position.set(a.x,a.elev,a.z);terrainTick(a.x,a.z)}
 function togglePause(force){if(GAME.mode!=='fly')return;GAME.paused=force!=null?force:!GAME.paused;$('pause').classList.toggle('hide',!GAME.paused);if(SND.ctx)GAME.paused?SND.ctx.suspend():SND.ctx.resume()}
+// on-screen throttle buttons: hold to move the throttle
+(()=>{const hold=(id,k)=>{const b=document.getElementById(id);if(!b)return;const on=e=>{e.preventDefault();IN[k]=1},off=()=>{IN[k]=0};b.addEventListener('pointerdown',on);for(const t of ['pointerup','pointerleave','pointercancel'])b.addEventListener(t,off)};hold('bThrDn','thrDn');hold('bThrUp','thrUp')})();

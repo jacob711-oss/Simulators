@@ -90,9 +90,9 @@ function missionFail(why){const M=GAME.mission;if(!M)return;M.done=true;if(SAVE.
 
 /* ---------- autopilot panel ---------- */
 function apPanel(){const e=$('apP');if(!e)return;e.querySelector('[data-a=ap]').classList.toggle('on',AP.on);e.querySelector('[data-a=apr]').classList.toggle('on',AP.apr);
-  $('apH').textContent=String(Math.round(wrap360(AP.hdg))).padStart(3,'0');$('apA').textContent=Math.round(SAVE.set.metric?AP.alt:AP.alt*FT/100)*(SAVE.set.metric?1:100);$('apS').textContent=AP.spd>0?Math.round(SAVE.set.metric?AP.spd*3.6:AP.spd*KT):'--'}
+  $('apH').textContent=String(Math.round(wrap360(AP.hdg))).padStart(3,'0');$('apA').textContent=Math.round(SAVE.set.metric?AP.alt:AP.alt*FT/100)*(SAVE.set.metric?1:100);$('apS').textContent=AP.man?'MAN':AP.spd>0?Math.round(SAVE.set.metric?AP.spd*3.6:AP.spd*KT):'--'}
 function apBtn(a,d){const P=GAME.P;if(!P)return;if(a==='ap'){apToggle();return}if(a==='apr'){AP.apr=!AP.apr;AP.loc=AP.gs=AP.flare=false;if(AP.apr&&!AP.on)apToggle();if(AP.apr){const I=ilsInfo(P);toast(I?'Approach armed for '+I.a.name+' runway '+I.E.num:'Approach armed. Steer toward the runway so the beams can be caught (navigate with N).',3);ev('apr')}}
-  if(a==='hdg')AP.hdg=wrap360(Math.round((AP.hdg+d*5)/5)*5);if(a==='alt')AP.alt=Math.max(150,AP.alt+d*(SAVE.set.metric?100:500/FT));if(a==='spd')AP.spd=Math.max(20,AP.spd+d*5/KT);apPanel()}
+  if(a==='hdg')AP.hdg=wrap360(Math.round((AP.hdg+d*5)/5)*5);if(a==='alt')AP.alt=Math.max(150,AP.alt+d*(SAVE.set.metric?100:500/FT));if(a==='spd'){AP.spd=Math.max(20,AP.spd+d*5/KT);AP.man=false}apPanel()}
 
 /* ---------- parked planes at the airport you are near ---------- */
 function parkTick(cp){for(const a of APTS){const near=Math.hypot(a.x-cp.x,a.z-cp.z)<7000;if(near&&!a.parked){a.parked=new THREE.Group();const types=a.kind==='intl'?['albatross','albatross','heron','swallow']:a.city?['heron','wren']:['wren'];
