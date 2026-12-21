@@ -64,6 +64,7 @@ function bldUpdate(){if(BLD.busy||SAVE.set.bld===false||BLD.fails>12)return;cons
   for(const [k,t] of [...BLD.map])if(Math.abs(t.x-cx)>r+1||Math.abs(t.y-cy)>r+1)bldDrop(k);
   const want=[];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(!BLD.map.has(tileKey(BLD.Z,cx+i,cy+j)))want.push([Math.hypot(i,j),cx+i,cy+j]);want.sort((a,b)=>a[0]-b[0]);
   if(want.length){BLD.busy=1;bldMake(BLD.Z,want[0][1],want[0][2]).catch(e=>console.warn(e)).finally(()=>BLD.busy=0)}}
+const FTAP={t:0,n:0};
 /* --- other pilots: usernames, radio chatter and a chat box --- */
 const UN={me:null,used:new Set()};
 const UNA=['sky','jet','prop','wing','cloud','mach','vapor','tail','flap','glide','turbo','aero','nimbus','cirrus','delta','echo','kilo','tango','zulu','vector'],UNB=['rider','pilot','fox','hawk','dog','king','queen','rat','nerd','guy','girl','ace','jockey','dude','boi','flyer','runner','captain','chief','monkey'];
@@ -136,7 +137,7 @@ function chatUI(){if($('chatBox'))return;const d=document.createElement('div');d
 })();
 /* --- F lowers flaps one step, Shift+F raises them; Shift+T slows the sim --- */
 addEventListener('keydown',e=>{if(GAME.mode!=='fly'||!GAME.P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const P=GAME.P,A=P.A;
-  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;P.flapI=e.shiftKey?Math.max(0,P.flapI-1):Math.min(A.flaps.length-1,P.flapI+1);toast('Flaps '+A.flaps[P.flapI]+(A.glider?'':' deg'),1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
+  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const now=performance.now();FTAP.n=now-FTAP.t<450?Math.min(3,FTAP.n+1):1;FTAP.t=now;const top=A.flaps.length-1;P.flapI=FTAP.n===1?0:FTAP.n===2?Math.min(1,top):top;toast((FTAP.n===1?'Flaps up':FTAP.n===2?'Flaps 1':'Flaps full')+' ('+A.flaps[P.flapI]+(A.glider?'':' deg')+')',1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
   if(e.code==='KeyT'&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const i=Math.max(0,SPEEDS.indexOf(GAME.speed)-1);GAME.speed=SPEEDS[i];toast('Sim speed x'+GAME.speed,1.5)}},true);
 /* --- sim speed above x16: the plane coasts along its path between physics steps --- */
 function warpRails(P,dt){if(P.onGround||P.agl<120){GAME.speed=16;toast('Sim speed x16: too close to the ground for faster',2.5);return}
@@ -152,7 +153,7 @@ const TOUR=[['#mini','Minimap','Shows you from above: airports, other traffic (d
   ['#apS','Speed','The speed the autothrottle holds. Moving the throttle yourself turns this to MAN (manual).'],
   ['#apP [data-a="nav"]','NAV','Follows the waypoints you add on the big map (Map, then Add waypoints).'],
   ['#stat','Status','Throttle, flaps, gear, trim and brakes at a glance.'],
-  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. F lowers flaps, Shift+F raises them.'],
+  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. F once: flaps up, F twice: flaps 1, F three times: full flaps.'],
   ['#chatBox','Chat','Other pilots chat here. Press Enter, type, and press Enter again to send.']];
 function tourRun(){const steps=TOUR.filter(s=>{const e=document.querySelector(s[0]);return e&&e.offsetParent!==null});if(!steps.length)return;let i=0;const wasP=GAME.paused;GAME.paused=true;
   const hl=document.createElement('div'),bx=document.createElement('div');hl.style.cssText='position:fixed;z-index:90;border:2px solid #7fc8ff;border-radius:10px;box-shadow:0 0 0 9999px rgba(3,7,13,.55);pointer-events:none;transition:all .25s';

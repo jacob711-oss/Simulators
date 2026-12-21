@@ -97,7 +97,7 @@ function buildJet(id,A,J,M){const G=new THREE.Group(),U={ctl:[],props:[],gear:[]
   else if(J.gear==='w'){for(const s of [1,-1])for(const dz of [-0.85,0.85])leg(s*mx,mz+dz,wr,true)}
   else if(J.gear==='w6'){for(const s of [1,-1])for(const dz of [-1.45,0,1.45])leg(s*mx,mz+dz,wr,true)}
   else{for(const s of [1,-1]){for(const dz of [-0.8,0.8])leg(s*mx,mz-0.6+dz,wr,true);for(const dz of [-0.8,0.8])leg(s*R*0.5,mz+3.2+dz,wr,true)}}
-  navLights(G,J.b,z0+L-0.3,R*sy*0.2);G.traverse(o=>{if(o.isMesh){o.castShadow=true}});return G}
+  navLights(G,J.b,z0+L-0.3,R*sy*0.2);U.gear.forEach(g=>{if(!g.parent)G.add(g);g.userData.y0=g.position.y});G.traverse(o=>{if(o.isMesh){o.castShadow=true}});return G}
 (function(){const bAC=buildAC;buildAC=function(id,fp){const A=ACS[id],J=JET[id];if(!J)return bAC(id,fp);mats();return buildJet(id,A,J,MAT)};
   // where the pilots sit
   for(const id in JET){const J=JET[id],A=ACS[id];if(!A)continue;A.seat=[-J.R*0.26,J.R*J.sy*0.32,-0.52*J.L+J.R*1.95];delete A.sc}})();

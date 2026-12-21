@@ -1,6 +1,6 @@
 /* ---------- time lapse ---------- */
-GAME.tl=1;const TLS=[1,60,300,1200,3600];
-function tlCycle(){GAME.tl=TLS[(TLS.indexOf(GAME.tl)+1)%TLS.length];toast(GAME.tl===1?'Time lapse off: the clock runs in real time':'Time lapse: '+(GAME.tl>=3600?'1 hour per second':GAME.tl>=60?(GAME.tl/60)+' minutes per second':GAME.tl+'x'),2.5);ev('timelapse')}
+GAME.tl=0;const TLS=[0,60,300,1200,3600];
+function tlCycle(){GAME.tl=TLS[(TLS.indexOf(GAME.tl)+1)%TLS.length];toast(GAME.tl===0?'Time lapse off: the time stays where you set it (1 dawn, 2 midday, 3 dusk)':'Time lapse: '+(GAME.tl>=3600?'1 hour per second':GAME.tl>=60?(GAME.tl/60)+' minutes per second':GAME.tl+'x'),2.5);ev('timelapse')}
 let tlLast=performance.now(),tlAcc=0;
 setInterval(()=>{const now=performance.now(),dt=(now-tlLast)/1000;tlLast=now;if(GAME.mode!=='fly'||GAME.paused)return;GAME.hour=(GAME.hour+dt*GAME.tl/3600+24)%24;tlAcc+=dt;if(GAME.tl>1||tlAcc>10){tlAcc=0;try{lightingTick(GAME.hour)}catch(e){}}},250);
 /* ---------- route: waypoints you place on the map ---------- */

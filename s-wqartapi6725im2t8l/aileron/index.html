@@ -121,12 +121,12 @@ document.addEventListener('pointerdown',e=>{if(D.open&&!D.contains(e.target))D.o
   <div id="wRes" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
   <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. Buildings: OpenStreetMap contributors. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
  <div id="pHow" class="pane card hide"><div class="keys">
-  <div><span>Nose up / down</span><kbd>W S (or Down Up arrows)</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>, .</kbd></div>
-  <div><span>Throttle up / down</span><kbd>E Q (or Shift Ctrl)</kbd></div><div><span>Flaps down / up</span><kbd>F, Shift+F or ] [</kbd></div><div><span>Sim speed (up to x512)</span><kbd>T, Shift+T slower</kbd></div><div><span>Chat with other pilots</span><kbd>Enter</kbd></div><div><span>Tour of the screen</span><kbd>Tour button</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
+  <div><span>Nose up / down</span><kbd>W S (or Down Up arrows)</kbd></div><div><span>Roll left / right</span><kbd>A D</kbd></div>
+  <div><span>Throttle up / down</span><kbd>E Q (or Shift Ctrl)</kbd></div><div><span>Flaps: up / 1 / full</span><kbd>F / FF / FFF</kbd></div><div><span>Steer left / right (rudder)</span><kbd>Arrow keys</kbd></div><div><span>Sim speed (up to x512)</span><kbd>T, Shift+T slower</kbd></div><div><span>Chat with other pilots</span><kbd>Enter</kbd></div><div><span>Tour of the screen</span><kbd>Tour button</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
   <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
   <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
   <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>
-  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Time lapse (day goes by fast)</span><kbd>L</kbd></div><div><span>Route: add waypoints</span><kbd>Map (M), Add waypoints</kbd></div><div><span>Pick a radio request</span><kbd>1 to 9 (radio open)</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
+  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Dawn / midday / dusk</span><kbd>1 2 3</kbd></div><div><span>Time lapse (day goes by fast)</span><kbd>L</kbd></div><div><span>Route: add waypoints</span><kbd>Map (M), Add waypoints</kbd></div><div><span>Pick a radio request</span><kbd>1 to 9 (radio open)</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
   <div><span>Sim speed (any time)</span><kbd>T</kbd></div><div><span>Engine on / off</span><kbd>K</kbd></div><div><span>Pause</span><kbd>Esc</kbd></div></div>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6">On a phone or tablet, use the stick on the left and the throttle on the right. A game controller also works: left stick to fly, right trigger for power.<br>Taking off: full power, keep straight, then pull back gently at the rotate speed. Landing: aim at the white bars, keep the approach speed, and raise the nose a little just above the runway. The PAPI lights next to the runway show 2 white and 2 red when your slope is right.</p>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6"><b style="color:var(--ink)">Real physics.</b> Every plane is flown by a full 6-axis model: lift, drag and stall from the angle of attack, flaps, gear and spoiler drag, ground effect near the runway, a standard atmosphere (thin air up high means less lift and engine power), wind, gusts, thermals and ridge lift. Single-prop planes pull left at full power, so add some right rudder (E) on takeoff. Stall a yawing plane and it spins. Jets get extra drag near the speed of sound. Wet runways in rain are slippery, so brake early. The wheels are real springs: land harder than about 800 fpm and the gear breaks.</p></div>
@@ -589,14 +589,14 @@ function stepPlane(P,dt){if(P.dead)return;const A=P.A;P.t+=dt;// standard atmosp
   const ad=_v.clone().normalize(),liftDir=V(0,0,0).crossVectors(rt,ad).normalize();
   _f.addScaledVector(liftDir,qbar*A.S*cl).addScaledVector(ad,-qbar*A.S*cd).addScaledVector(rt,-qbar*A.S*be*0.9);
   // engine
-  P.thrN+=(P.thr*(P.engOut?0:1)-P.thrN)*clamp(dt*(A.eng==='jet'?0.55:2.5),0,1);let T=0;
+  P.thrN+=(P.thr*(P.engOut?0:1)-P.thrN)*clamp(dt*(A.eng==='jet'?1.2:4),0,1);let T=0;
   if(A.eng==='prop'||A.eng==='tprop')T=Math.min(A.T0,A.P*0.8/Math.max(u,8))*P.thrN*Math.pow(dr,0.85);else if(A.eng==='jet')T=A.T*P.thrN*Math.pow(dr,0.75)*(1-0.12*u/340);
   P.rpm=A.eng==='none'?0:A.eng==='jet'?P.thrN*100:P.engOut?Math.max(0,u*0.3):18+P.thrN*42;_f.addScaledVector(fw,T);P.T=T;
   // turning: the stability numbers set how hard the plane pitches, rolls and yaws (body rates p roll, q pitch, r yaw)
   const sg=qbar/P.qref,ss=Math.sqrt(Math.max(sg,0)),[Ma,Me,Dq]=A.pitch,[La,Dp]=A.roll,[Nb,Dr,Nr,Lb]=A.yaw;
   let p=-P.w.z,q=P.w.x,r=-P.w.y;const elev=clamp(P.elev+P.trim,-1,1),ctrlEff=clamp(1-P.stall*0.5,0.3,1);
-  let qd=sg*(Me*Ma*elev*ctrlEff-Ma*(al-P.alpha0)+0.04*P.flapA*Ma*0)-Dq*ss*q;
-  let pd=sg*(La*P.ail*ctrlEff-Lb*be)-Dp*ss*p*(1-0.5*P.stall),rd=sg*(Nr*P.rud+Nb*be*2.2)-Dr*ss*r*(1-0.65*P.stall)-sg*0.1*P.ail;
+  let qd=sg*(1.35*Me*Ma*elev*ctrlEff-Ma*(al-P.alpha0)+0.04*P.flapA*Ma*0)-Dq*ss*q;
+  let pd=sg*(1.45*La*P.ail*ctrlEff-Lb*be)-Dp*ss*p*(1-0.5*P.stall),rd=sg*(Nr*P.rud+Nb*be*2.2)-Dr*ss*r*(1-0.65*P.stall)-sg*0.1*P.ail;
   if(P.stall>0.3){pd+=Math.sin(P.t*1.7)*P.stall*sg*1.8;qd-=P.stall*sg*1.5;
     // a stalled wing that is yawing drops: the plane can autorotate into a spin
     pd+=P.stall*r*2.2*Math.max(ss,0.4);rd+=P.stall*p*0.25}
@@ -630,7 +630,7 @@ function stepPlane(P,dt){if(P.dead)return;const A=P.A;P.t+=dt;// standard atmosp
   const ang=P.w.length();if(ang>1e-6){_q.setFromAxisAngle(_r.copy(P.w).multiplyScalar(1/ang),ang*dt);P.q.multiply(_q).normalize()}
   // load factor and limits
   const gload=_f.clone().addScaledVector(V(0,1,0),A.m*G0).dot(up)/(A.m*G0);P.g=lerp(P.g,gload,clamp(dt*8,0,1));P.maxG=Math.max(P.maxG,P.g);
-  if(P.g>A.maxG*1.5||P.g<-A.maxG*0.8){crash(P,'pulled too many g and broke the wings');return}
+  
   if(P.ias*KT>A.Vne*1.25&&!P.onGround){crash(P,'flew far too fast and the airframe broke up');return}
   P.flight.dist+=P.vel.length()*dt;P.vs=P.vel.y;const gh=surfaceH(P.pos.x,P.pos.z);P.agl=P.pos.y+P.mainY-gh;
   // touchdown and lift-off
@@ -698,16 +698,16 @@ function readGamepad(){const gp=navigator.getGamepads?[...navigator.getGamepads(
   return{roll:dz(gp.axes[0]||0),pitch:dz(gp.axes[1]||0),yaw:dz(gp.axes[2]||0),thr:gp.buttons[7]?gp.buttons[7].value:0,rev:gp.buttons[6]?gp.buttons[6].value:0,brake:gp.buttons[0]&&gp.buttons[0].pressed}}
 function ramp(v,t,dt,up,down){const r=Math.abs(t)>Math.abs(v)||Math.sign(t)!==Math.sign(v)?up:down;return v+clamp(t-v,-r*dt,r*dt)}
 function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
-  let tp=(KEYS.ArrowDown||KEYS.w?1:0)-(KEYS.ArrowUp||KEYS.s?1:0),tr=(KEYS.ArrowRight||KEYS.d?1:0)-(KEYS.ArrowLeft||KEYS.a?1:0),ty=(KEYS['.']?1:0)-(KEYS[',']?1:0);
+  let tp=(KEYS.ArrowDown||KEYS.w?1:0)-(KEYS.ArrowUp||KEYS.s?1:0),tr=(KEYS.d?1:0)-(KEYS.a?1:0),ty=(KEYS['.']||KEYS.ArrowRight?1:0)-(KEYS[',']||KEYS.ArrowLeft?1:0);
   if(SAVE.set.invert)tp=-tp;
-  IN.pitch=ramp(IN.pitch,tp,dt,2.2,4);IN.roll=ramp(IN.roll,tr,dt,3,5);IN.yaw=ramp(IN.yaw,ty,dt,2.5,4);
+  IN.pitch=ramp(IN.pitch,tp,dt,6,9);IN.roll=ramp(IN.roll,tr,dt,8,10);IN.yaw=ramp(IN.yaw,ty,dt,6,9);
   let pitch=IN.pitch,roll=IN.roll,yaw=IN.yaw;
   if(pad){pitch+=-pad.pitch*(SAVE.set.invert?-1:1);roll+=pad.roll;yaw+=pad.yaw}
   if(tc.on){pitch+=tc.y;roll+=tc.x}
   if(SAVE.set.yoke&&IN.mouse){pitch+=IN.mouse.y;roll+=IN.mouse.x}
   // throttle
-  const thr0=P.thr;if(IN.thrUp)P.thr=Math.min(1,P.thr+dt*0.6);if(IN.thrDn)P.thr=Math.max(0,P.thr-dt*0.6);
-  if(KEYS.Shift||KEYS.e||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*0.6);if(KEYS.Control||KEYS.q||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*0.6);
+  const thr0=P.thr;if(IN.thrUp)P.thr=Math.min(1,P.thr+dt*1.1);if(IN.thrDn)P.thr=Math.max(0,P.thr-dt*1.1);
+  if(KEYS.Shift||KEYS.e||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*1.1);if(KEYS.Control||KEYS.q||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*1.1);
   if(pad&&(pad.thr>0.02||pad.rev>0.02))P.thr=clamp(P.thr+(pad.thr-pad.rev)*dt,0,1);
   if(P.thr!==thr0)thrManual();
   if(KEYS[','])P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);if(KEYS['.'])P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.Home)P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.End)P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);
@@ -825,7 +825,7 @@ function drawPFD(g,X,Y,W,H){const P=GAME.P,at=attitude(P),A=P.A,cx=X+W/2,cy=Y+H*
   if(AP.on){g.fillStyle='#ff5cf0';const x=cx+wrap180(AP.hdg-at.hdg)*dpp;g.fillRect(x-4,hy,8,4)}const nv=navInfo(P);if(nv){g.fillStyle='#5cff9d';const x=cx+clamp(wrap180(nv.brg-at.hdg),-34,34)*dpp;g.beginPath();g.moveTo(x,hy+22);g.lineTo(x-5,hy+14);g.lineTo(x+5,hy+14);g.fill()}g.restore();
   g.fillStyle='#ffd24a';g.beginPath();g.moveTo(cx,hy+2);g.lineTo(cx-5,hy-5);g.lineTo(cx+5,hy-5);g.fill();
   // status
-  g.font='10px "IBM Plex Mono",monospace';g.textAlign='left';g.fillStyle='#9fb4c8';const gs=Math.hypot(P.vel.x,P.vel.z)*KT;g.fillText('GS '+Math.round(gs),X+8,Y+14);g.textAlign='right';g.fillText(P.g.toFixed(1)+' G',X+W-8,Y+14);
+  g.font='10px "IBM Plex Mono",monospace';g.textAlign='left';g.fillStyle='#9fb4c8';const gs=Math.hypot(P.vel.x,P.vel.z)*KT;g.fillText('GS '+Math.round(gs),X+8,Y+14);g.textAlign='right';
   g.restore()}
 function navInfo(P){const N=GAME.nav;if(!N||!N.a)return null;const a=N.a,dx=a.x-P.pos.x,dz=a.z-P.pos.z;return{a,brg:wrap360(Math.atan2(dx,-dz)*RAD),dist:Math.hypot(dx,dz)}}
 function nextNav(){const P=GAME.P;const list=[...APTS].sort((a,b)=>Math.hypot(a.x-P.pos.x,a.z-P.pos.z)-Math.hypot(b.x-P.pos.x,b.z-P.pos.z));const i=GAME.nav&&GAME.nav.a?list.indexOf(GAME.nav.a):-1;GAME.nav={a:list[(i+1)%list.length],end:null};toast('Navigating to '+GAME.nav.a.name+' ('+GAME.nav.a.code+')',2);ev('nav')}
@@ -900,7 +900,7 @@ function drawPanel(){const c=$('panelC'),g=c.getContext('2d'),W=c.width,H=c.heig
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#26292e');gr.addColorStop(1,'#141619');g.fillStyle=gr;g.beginPath();g.moveTo(0,H*0.12);g.quadraticCurveTo(W/2,-H*0.06,W,H*0.12);g.lineTo(W,H);g.lineTo(0,H);g.fill();
   g.fillStyle='#0c0d0f';rr(g,W*0.04,H*0.2,W*0.3,H*0.72,8);g.fill();drawPFD(g,W*0.045,H*0.21,W*0.29,H*0.7);
   // engine and systems page
-  g.fillStyle='#0c0d0f';rr(g,W*0.36,H*0.2,W*0.28,H*0.72,8);g.fill();g.font='13px "IBM Plex Mono",monospace';g.fillStyle='#9fb4c8';const A=P.A,lines=[['ENGINE',A.eng==='none'?'none':P.engOut?'OFF':Math.round(P.thrN*100)+'%'],['THROTTLE',Math.round(P.thr*100)+'%'],['FLAPS',A.flaps[P.flapI]],['GEAR',A.retract?(P.gearA>0.99?'DOWN':P.gearA<0.01?'UP':'MOVING'):'FIXED'],['TRIM',Math.round(P.trim*100)],['G',P.g.toFixed(2)],['AoA',(P.alpha*RAD).toFixed(1)+'°']];
+  g.fillStyle='#0c0d0f';rr(g,W*0.36,H*0.2,W*0.28,H*0.72,8);g.fill();g.font='13px "IBM Plex Mono",monospace';g.fillStyle='#9fb4c8';const A=P.A,lines=[['ENGINE',A.eng==='none'?'none':P.engOut?'OFF':Math.round(P.thrN*100)+'%'],['THROTTLE',Math.round(P.thr*100)+'%'],['FLAPS',A.flaps[P.flapI]],['GEAR',A.retract?(P.gearA>0.99?'DOWN':P.gearA<0.01?'UP':'MOVING'):'FIXED'],['TRIM',Math.round(P.trim*100)],['AoA',(P.alpha*RAD).toFixed(1)+'°']];
   lines.forEach(([k,v],i)=>{g.fillStyle='#9fb4c8';g.fillText(k,W*0.38,H*0.3+i*H*0.085);g.fillStyle='#fff';g.textAlign='right';g.fillText(v,W*0.62,H*0.3+i*H*0.085);g.textAlign='left'});
   const m=$('mini');g.fillStyle='#0c0d0f';rr(g,W*0.66,H*0.2,W*0.3,H*0.72,8);g.fill();const s=Math.min(W*0.28,H*0.68);g.drawImage(m,W*0.81-s/2,H*0.22,s,s);
   // window posts
@@ -1258,8 +1258,8 @@ function wPick(e){const out=$('wRes');const ends=[];for(const r of e[9]){if(r[0]
   $('wBack').onclick=()=>$('wQ').dispatchEvent(new Event('input'));$('wGo').onclick=()=>{location.search='?world='+encodeURIComponent(e[0])+'&end='+encodeURIComponent($('wEnd').value)+'&start='+$('wStart').value+'&ac='+$('wAc').value}}
 setTimeout(()=>{wSearchInit();if(!WORLD)setTimeout(()=>$('wQ')&&$('wQ').dispatchEvent(new Event('input')),400);const b=$('fAnyApt');if(b)b.onclick=()=>{const t=document.querySelector('.tab[data-tab="pWorld"]');if(t)t.click();setTimeout(()=>$('wQ').focus(),50)}},0);
 /* ---------- time lapse ---------- */
-GAME.tl=1;const TLS=[1,60,300,1200,3600];
-function tlCycle(){GAME.tl=TLS[(TLS.indexOf(GAME.tl)+1)%TLS.length];toast(GAME.tl===1?'Time lapse off: the clock runs in real time':'Time lapse: '+(GAME.tl>=3600?'1 hour per second':GAME.tl>=60?(GAME.tl/60)+' minutes per second':GAME.tl+'x'),2.5);ev('timelapse')}
+GAME.tl=0;const TLS=[0,60,300,1200,3600];
+function tlCycle(){GAME.tl=TLS[(TLS.indexOf(GAME.tl)+1)%TLS.length];toast(GAME.tl===0?'Time lapse off: the time stays where you set it (1 dawn, 2 midday, 3 dusk)':'Time lapse: '+(GAME.tl>=3600?'1 hour per second':GAME.tl>=60?(GAME.tl/60)+' minutes per second':GAME.tl+'x'),2.5);ev('timelapse')}
 let tlLast=performance.now(),tlAcc=0;
 setInterval(()=>{const now=performance.now(),dt=(now-tlLast)/1000;tlLast=now;if(GAME.mode!=='fly'||GAME.paused)return;GAME.hour=(GAME.hour+dt*GAME.tl/3600+24)%24;tlAcc+=dt;if(GAME.tl>1||tlAcc>10){tlAcc=0;try{lightingTick(GAME.hour)}catch(e){}}},250);
 /* ---------- route: waypoints you place on the map ---------- */
@@ -1394,6 +1394,7 @@ function bldUpdate(){if(BLD.busy||SAVE.set.bld===false||BLD.fails>12)return;cons
   for(const [k,t] of [...BLD.map])if(Math.abs(t.x-cx)>r+1||Math.abs(t.y-cy)>r+1)bldDrop(k);
   const want=[];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(!BLD.map.has(tileKey(BLD.Z,cx+i,cy+j)))want.push([Math.hypot(i,j),cx+i,cy+j]);want.sort((a,b)=>a[0]-b[0]);
   if(want.length){BLD.busy=1;bldMake(BLD.Z,want[0][1],want[0][2]).catch(e=>console.warn(e)).finally(()=>BLD.busy=0)}}
+const FTAP={t:0,n:0};
 /* --- other pilots: usernames, radio chatter and a chat box --- */
 const UN={me:null,used:new Set()};
 const UNA=['sky','jet','prop','wing','cloud','mach','vapor','tail','flap','glide','turbo','aero','nimbus','cirrus','delta','echo','kilo','tango','zulu','vector'],UNB=['rider','pilot','fox','hawk','dog','king','queen','rat','nerd','guy','girl','ace','jockey','dude','boi','flyer','runner','captain','chief','monkey'];
@@ -1466,7 +1467,7 @@ function chatUI(){if($('chatBox'))return;const d=document.createElement('div');d
 })();
 /* --- F lowers flaps one step, Shift+F raises them; Shift+T slows the sim --- */
 addEventListener('keydown',e=>{if(GAME.mode!=='fly'||!GAME.P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const P=GAME.P,A=P.A;
-  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;P.flapI=e.shiftKey?Math.max(0,P.flapI-1):Math.min(A.flaps.length-1,P.flapI+1);toast('Flaps '+A.flaps[P.flapI]+(A.glider?'':' deg'),1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
+  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const now=performance.now();FTAP.n=now-FTAP.t<450?Math.min(3,FTAP.n+1):1;FTAP.t=now;const top=A.flaps.length-1;P.flapI=FTAP.n===1?0:FTAP.n===2?Math.min(1,top):top;toast((FTAP.n===1?'Flaps up':FTAP.n===2?'Flaps 1':'Flaps full')+' ('+A.flaps[P.flapI]+(A.glider?'':' deg')+')',1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
   if(e.code==='KeyT'&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const i=Math.max(0,SPEEDS.indexOf(GAME.speed)-1);GAME.speed=SPEEDS[i];toast('Sim speed x'+GAME.speed,1.5)}},true);
 /* --- sim speed above x16: the plane coasts along its path between physics steps --- */
 function warpRails(P,dt){if(P.onGround||P.agl<120){GAME.speed=16;toast('Sim speed x16: too close to the ground for faster',2.5);return}
@@ -1482,7 +1483,7 @@ const TOUR=[['#mini','Minimap','Shows you from above: airports, other traffic (d
   ['#apS','Speed','The speed the autothrottle holds. Moving the throttle yourself turns this to MAN (manual).'],
   ['#apP [data-a="nav"]','NAV','Follows the waypoints you add on the big map (Map, then Add waypoints).'],
   ['#stat','Status','Throttle, flaps, gear, trim and brakes at a glance.'],
-  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. F lowers flaps, Shift+F raises them.'],
+  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. F once: flaps up, F twice: flaps 1, F three times: full flaps.'],
   ['#chatBox','Chat','Other pilots chat here. Press Enter, type, and press Enter again to send.']];
 function tourRun(){const steps=TOUR.filter(s=>{const e=document.querySelector(s[0]);return e&&e.offsetParent!==null});if(!steps.length)return;let i=0;const wasP=GAME.paused;GAME.paused=true;
   const hl=document.createElement('div'),bx=document.createElement('div');hl.style.cssText='position:fixed;z-index:90;border:2px solid #7fc8ff;border-radius:10px;box-shadow:0 0 0 9999px rgba(3,7,13,.55);pointer-events:none;transition:all .25s';
@@ -1594,7 +1595,7 @@ function buildJet(id,A,J,M){const G=new THREE.Group(),U={ctl:[],props:[],gear:[]
   else if(J.gear==='w'){for(const s of [1,-1])for(const dz of [-0.85,0.85])leg(s*mx,mz+dz,wr,true)}
   else if(J.gear==='w6'){for(const s of [1,-1])for(const dz of [-1.45,0,1.45])leg(s*mx,mz+dz,wr,true)}
   else{for(const s of [1,-1]){for(const dz of [-0.8,0.8])leg(s*mx,mz-0.6+dz,wr,true);for(const dz of [-0.8,0.8])leg(s*R*0.5,mz+3.2+dz,wr,true)}}
-  navLights(G,J.b,z0+L-0.3,R*sy*0.2);G.traverse(o=>{if(o.isMesh){o.castShadow=true}});return G}
+  navLights(G,J.b,z0+L-0.3,R*sy*0.2);U.gear.forEach(g=>{if(!g.parent)G.add(g);g.userData.y0=g.position.y});G.traverse(o=>{if(o.isMesh){o.castShadow=true}});return G}
 (function(){const bAC=buildAC;buildAC=function(id,fp){const A=ACS[id],J=JET[id];if(!J)return bAC(id,fp);mats();return buildJet(id,A,J,MAT)};
   // where the pilots sit
   for(const id in JET){const J=JET[id],A=ACS[id];if(!A)continue;A.seat=[-J.R*0.26,J.R*J.sy*0.32,-0.52*J.L+J.R*1.95];delete A.sc}})();
@@ -1638,7 +1639,7 @@ function aiAnswer(msg,who){const m=msg.toLowerCase(),me=myName(),a=(APTS[0]||{})
   if(/your name|who are (you|u)|ur name/.test(m))return pick(['im '+who+' lol','its '+who,who+', been flying here for ages']);
   if(/what.*(plane|aircraft|flying)|which plane/.test(m))return pick(['flying the '+pick(['A320','737','A350','777','747','Wren','Condor']),'a '+pick(['A380 its huge','A320, comfy','Wren, tiny but fun','747 queen of the skies']),'same as always, the 737']);
   if(/where|which airport|location/.test(m))return pick(['near '+b+', heading out soon','just left '+a,'over the ocean somewhere lol','about '+Math.round(20+Math.random()*200)+' km from '+b]);
-  if(/flap/.test(m))return 'press F to raise flaps, Shift+F to lower them';
+  if(/flap/.test(m))return 'tap F once for flaps up, twice for flaps 1, three times for full';
   if(/gear/.test(m))return pick(['G for gear, dont forget it lol','press G, happened to me too']);
   if(/brake/.test(m))return 'space is the brake';
   if(/(speed|faster|time ?warp|512)/.test(m))return 'use the speed buttons up top, goes all the way to 512x';
@@ -1723,6 +1724,14 @@ function rwyExtra(a){if(!a.xr||!a.xr.length||!a.G)return;const sh=new THREE.Mesh
   const draw=()=>{g.innerHTML=AC_ORDER.map(id=>{const A=ACS[id],on=sel.value===id;return`<button type="button" class="acCard${on?' sel':''}" data-ac="${id}" style="text-align:left"><img src="${THUMBS[id]||''}" alt="" style="width:100%;border-radius:8px"><b>${A.name}</b><i>${A.kind}</i></button>`}).join('');
     g.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.ac;SAVE.free.ac=b.dataset.ac;draw()})};
   draw();const row=sel.closest('.row');row.parentNode.insertBefore(g,row.nextSibling);const t=document.createElement('div');t.className='k';t.style.marginTop='10px';t.textContent='Choose a plane';row.parentNode.insertBefore(t,g)}catch(err){console.warn(err)}return r}})();
+
+window.AILB=id=>buildAC(id,true);
+/* clock: shows the time of day, and the time lapse speed while it runs */
+(()=>{const c=document.createElement('div');c.id='tlClock';c.style.cssText='position:fixed;right:12px;top:calc(var(--top,12px) + 196px);z-index:25;font:600 12px/1 "IBM Plex Mono",monospace;color:#e6edf6;background:rgba(10,16,26,.62);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 9px;pointer-events:none;display:none';document.body.appendChild(c);
+  setInterval(()=>{if(GAME.mode!=='fly'){c.style.display='none';return}c.style.display='';const h=((GAME.hour%24)+24)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*60);c.textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(GAME.tl>1?'  LAPSE '+(GAME.tl>=3600?'1 h/s':(GAME.tl/60)+' min/s'):'')},200)})();
+
+/* time of day by key: 1 dawn, 2 midday, 3 dusk; the clock then stays there */
+(()=>{const o=onKey;onKey=function(k){const T={'1':[6.2,'Dawn'],'2':[12.5,'Midday'],'3':[18.8,'Dusk']}[k];if(T){GAME.hour=T[0];GAME.tl=0;try{lightingTick(GAME.hour)}catch(e){}toast(T[1],1.2);return}return o.apply(this,arguments)}})();
 boot().catch(e=>{$('loadTxt').textContent='Sorry, something went wrong: '+e.message;console.error(e)});
 })();
 

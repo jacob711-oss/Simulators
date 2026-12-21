@@ -49,16 +49,16 @@ function readGamepad(){const gp=navigator.getGamepads?[...navigator.getGamepads(
   return{roll:dz(gp.axes[0]||0),pitch:dz(gp.axes[1]||0),yaw:dz(gp.axes[2]||0),thr:gp.buttons[7]?gp.buttons[7].value:0,rev:gp.buttons[6]?gp.buttons[6].value:0,brake:gp.buttons[0]&&gp.buttons[0].pressed}}
 function ramp(v,t,dt,up,down){const r=Math.abs(t)>Math.abs(v)||Math.sign(t)!==Math.sign(v)?up:down;return v+clamp(t-v,-r*dt,r*dt)}
 function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
-  let tp=(KEYS.ArrowDown||KEYS.w?1:0)-(KEYS.ArrowUp||KEYS.s?1:0),tr=(KEYS.ArrowRight||KEYS.d?1:0)-(KEYS.ArrowLeft||KEYS.a?1:0),ty=(KEYS['.']?1:0)-(KEYS[',']?1:0);
+  let tp=(KEYS.ArrowDown||KEYS.w?1:0)-(KEYS.ArrowUp||KEYS.s?1:0),tr=(KEYS.d?1:0)-(KEYS.a?1:0),ty=(KEYS['.']||KEYS.ArrowRight?1:0)-(KEYS[',']||KEYS.ArrowLeft?1:0);
   if(SAVE.set.invert)tp=-tp;
-  IN.pitch=ramp(IN.pitch,tp,dt,2.2,4);IN.roll=ramp(IN.roll,tr,dt,3,5);IN.yaw=ramp(IN.yaw,ty,dt,2.5,4);
+  IN.pitch=ramp(IN.pitch,tp,dt,6,9);IN.roll=ramp(IN.roll,tr,dt,8,10);IN.yaw=ramp(IN.yaw,ty,dt,6,9);
   let pitch=IN.pitch,roll=IN.roll,yaw=IN.yaw;
   if(pad){pitch+=-pad.pitch*(SAVE.set.invert?-1:1);roll+=pad.roll;yaw+=pad.yaw}
   if(tc.on){pitch+=tc.y;roll+=tc.x}
   if(SAVE.set.yoke&&IN.mouse){pitch+=IN.mouse.y;roll+=IN.mouse.x}
   // throttle
-  const thr0=P.thr;if(IN.thrUp)P.thr=Math.min(1,P.thr+dt*0.6);if(IN.thrDn)P.thr=Math.max(0,P.thr-dt*0.6);
-  if(KEYS.Shift||KEYS.e||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*0.6);if(KEYS.Control||KEYS.q||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*0.6);
+  const thr0=P.thr;if(IN.thrUp)P.thr=Math.min(1,P.thr+dt*1.1);if(IN.thrDn)P.thr=Math.max(0,P.thr-dt*1.1);
+  if(KEYS.Shift||KEYS.e||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*1.1);if(KEYS.Control||KEYS.q||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*1.1);
   if(pad&&(pad.thr>0.02||pad.rev>0.02))P.thr=clamp(P.thr+(pad.thr-pad.rev)*dt,0,1);
   if(P.thr!==thr0)thrManual();
   if(KEYS[','])P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);if(KEYS['.'])P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.Home)P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.End)P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);
@@ -176,7 +176,7 @@ function drawPFD(g,X,Y,W,H){const P=GAME.P,at=attitude(P),A=P.A,cx=X+W/2,cy=Y+H*
   if(AP.on){g.fillStyle='#ff5cf0';const x=cx+wrap180(AP.hdg-at.hdg)*dpp;g.fillRect(x-4,hy,8,4)}const nv=navInfo(P);if(nv){g.fillStyle='#5cff9d';const x=cx+clamp(wrap180(nv.brg-at.hdg),-34,34)*dpp;g.beginPath();g.moveTo(x,hy+22);g.lineTo(x-5,hy+14);g.lineTo(x+5,hy+14);g.fill()}g.restore();
   g.fillStyle='#ffd24a';g.beginPath();g.moveTo(cx,hy+2);g.lineTo(cx-5,hy-5);g.lineTo(cx+5,hy-5);g.fill();
   // status
-  g.font='10px "IBM Plex Mono",monospace';g.textAlign='left';g.fillStyle='#9fb4c8';const gs=Math.hypot(P.vel.x,P.vel.z)*KT;g.fillText('GS '+Math.round(gs),X+8,Y+14);g.textAlign='right';g.fillText(P.g.toFixed(1)+' G',X+W-8,Y+14);
+  g.font='10px "IBM Plex Mono",monospace';g.textAlign='left';g.fillStyle='#9fb4c8';const gs=Math.hypot(P.vel.x,P.vel.z)*KT;g.fillText('GS '+Math.round(gs),X+8,Y+14);g.textAlign='right';
   g.restore()}
 function navInfo(P){const N=GAME.nav;if(!N||!N.a)return null;const a=N.a,dx=a.x-P.pos.x,dz=a.z-P.pos.z;return{a,brg:wrap360(Math.atan2(dx,-dz)*RAD),dist:Math.hypot(dx,dz)}}
 function nextNav(){const P=GAME.P;const list=[...APTS].sort((a,b)=>Math.hypot(a.x-P.pos.x,a.z-P.pos.z)-Math.hypot(b.x-P.pos.x,b.z-P.pos.z));const i=GAME.nav&&GAME.nav.a?list.indexOf(GAME.nav.a):-1;GAME.nav={a:list[(i+1)%list.length],end:null};toast('Navigating to '+GAME.nav.a.name+' ('+GAME.nav.a.code+')',2);ev('nav')}
@@ -251,7 +251,7 @@ function drawPanel(){const c=$('panelC'),g=c.getContext('2d'),W=c.width,H=c.heig
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#26292e');gr.addColorStop(1,'#141619');g.fillStyle=gr;g.beginPath();g.moveTo(0,H*0.12);g.quadraticCurveTo(W/2,-H*0.06,W,H*0.12);g.lineTo(W,H);g.lineTo(0,H);g.fill();
   g.fillStyle='#0c0d0f';rr(g,W*0.04,H*0.2,W*0.3,H*0.72,8);g.fill();drawPFD(g,W*0.045,H*0.21,W*0.29,H*0.7);
   // engine and systems page
-  g.fillStyle='#0c0d0f';rr(g,W*0.36,H*0.2,W*0.28,H*0.72,8);g.fill();g.font='13px "IBM Plex Mono",monospace';g.fillStyle='#9fb4c8';const A=P.A,lines=[['ENGINE',A.eng==='none'?'none':P.engOut?'OFF':Math.round(P.thrN*100)+'%'],['THROTTLE',Math.round(P.thr*100)+'%'],['FLAPS',A.flaps[P.flapI]],['GEAR',A.retract?(P.gearA>0.99?'DOWN':P.gearA<0.01?'UP':'MOVING'):'FIXED'],['TRIM',Math.round(P.trim*100)],['G',P.g.toFixed(2)],['AoA',(P.alpha*RAD).toFixed(1)+'°']];
+  g.fillStyle='#0c0d0f';rr(g,W*0.36,H*0.2,W*0.28,H*0.72,8);g.fill();g.font='13px "IBM Plex Mono",monospace';g.fillStyle='#9fb4c8';const A=P.A,lines=[['ENGINE',A.eng==='none'?'none':P.engOut?'OFF':Math.round(P.thrN*100)+'%'],['THROTTLE',Math.round(P.thr*100)+'%'],['FLAPS',A.flaps[P.flapI]],['GEAR',A.retract?(P.gearA>0.99?'DOWN':P.gearA<0.01?'UP':'MOVING'):'FIXED'],['TRIM',Math.round(P.trim*100)],['AoA',(P.alpha*RAD).toFixed(1)+'°']];
   lines.forEach(([k,v],i)=>{g.fillStyle='#9fb4c8';g.fillText(k,W*0.38,H*0.3+i*H*0.085);g.fillStyle='#fff';g.textAlign='right';g.fillText(v,W*0.62,H*0.3+i*H*0.085);g.textAlign='left'});
   const m=$('mini');g.fillStyle='#0c0d0f';rr(g,W*0.66,H*0.2,W*0.3,H*0.72,8);g.fill();const s=Math.min(W*0.28,H*0.68);g.drawImage(m,W*0.81-s/2,H*0.22,s,s);
   // window posts

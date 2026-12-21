@@ -48,3 +48,11 @@ function rwyExtra(a){if(!a.xr||!a.xr.length||!a.G)return;const sh=new THREE.Mesh
   const draw=()=>{g.innerHTML=AC_ORDER.map(id=>{const A=ACS[id],on=sel.value===id;return`<button type="button" class="acCard${on?' sel':''}" data-ac="${id}" style="text-align:left"><img src="${THUMBS[id]||''}" alt="" style="width:100%;border-radius:8px"><b>${A.name}</b><i>${A.kind}</i></button>`}).join('');
     g.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.ac;SAVE.free.ac=b.dataset.ac;draw()})};
   draw();const row=sel.closest('.row');row.parentNode.insertBefore(g,row.nextSibling);const t=document.createElement('div');t.className='k';t.style.marginTop='10px';t.textContent='Choose a plane';row.parentNode.insertBefore(t,g)}catch(err){console.warn(err)}return r}})();
+
+window.AILB=id=>buildAC(id,true);
+/* clock: shows the time of day, and the time lapse speed while it runs */
+(()=>{const c=document.createElement('div');c.id='tlClock';c.style.cssText='position:fixed;right:12px;top:calc(var(--top,12px) + 196px);z-index:25;font:600 12px/1 "IBM Plex Mono",monospace;color:#e6edf6;background:rgba(10,16,26,.62);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 9px;pointer-events:none;display:none';document.body.appendChild(c);
+  setInterval(()=>{if(GAME.mode!=='fly'){c.style.display='none';return}c.style.display='';const h=((GAME.hour%24)+24)%24,hh=Math.floor(h),mm=Math.floor((h-hh)*60);c.textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(GAME.tl>1?'  LAPSE '+(GAME.tl>=3600?'1 h/s':(GAME.tl/60)+' min/s'):'')},200)})();
+
+/* time of day by key: 1 dawn, 2 midday, 3 dusk; the clock then stays there */
+(()=>{const o=onKey;onKey=function(k){const T={'1':[6.2,'Dawn'],'2':[12.5,'Midday'],'3':[18.8,'Dusk']}[k];if(T){GAME.hour=T[0];GAME.tl=0;try{lightingTick(GAME.hour)}catch(e){}toast(T[1],1.2);return}return o.apply(this,arguments)}})();

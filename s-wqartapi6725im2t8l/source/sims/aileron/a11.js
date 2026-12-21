@@ -38,7 +38,7 @@ function aiAnswer(msg,who){const m=msg.toLowerCase(),me=myName(),a=(APTS[0]||{})
   if(/your name|who are (you|u)|ur name/.test(m))return pick(['im '+who+' lol','its '+who,who+', been flying here for ages']);
   if(/what.*(plane|aircraft|flying)|which plane/.test(m))return pick(['flying the '+pick(['A320','737','A350','777','747','Wren','Condor']),'a '+pick(['A380 its huge','A320, comfy','Wren, tiny but fun','747 queen of the skies']),'same as always, the 737']);
   if(/where|which airport|location/.test(m))return pick(['near '+b+', heading out soon','just left '+a,'over the ocean somewhere lol','about '+Math.round(20+Math.random()*200)+' km from '+b]);
-  if(/flap/.test(m))return 'press F to raise flaps, Shift+F to lower them';
+  if(/flap/.test(m))return 'tap F once for flaps up, twice for flaps 1, three times for full';
   if(/gear/.test(m))return pick(['G for gear, dont forget it lol','press G, happened to me too']);
   if(/brake/.test(m))return 'space is the brake';
   if(/(speed|faster|time ?warp|512)/.test(m))return 'use the speed buttons up top, goes all the way to 512x';

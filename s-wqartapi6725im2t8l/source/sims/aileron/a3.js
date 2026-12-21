@@ -194,14 +194,14 @@ function stepPlane(P,dt){if(P.dead)return;const A=P.A;P.t+=dt;// standard atmosp
   const ad=_v.clone().normalize(),liftDir=V(0,0,0).crossVectors(rt,ad).normalize();
   _f.addScaledVector(liftDir,qbar*A.S*cl).addScaledVector(ad,-qbar*A.S*cd).addScaledVector(rt,-qbar*A.S*be*0.9);
   // engine
-  P.thrN+=(P.thr*(P.engOut?0:1)-P.thrN)*clamp(dt*(A.eng==='jet'?0.55:2.5),0,1);let T=0;
+  P.thrN+=(P.thr*(P.engOut?0:1)-P.thrN)*clamp(dt*(A.eng==='jet'?1.2:4),0,1);let T=0;
   if(A.eng==='prop'||A.eng==='tprop')T=Math.min(A.T0,A.P*0.8/Math.max(u,8))*P.thrN*Math.pow(dr,0.85);else if(A.eng==='jet')T=A.T*P.thrN*Math.pow(dr,0.75)*(1-0.12*u/340);
   P.rpm=A.eng==='none'?0:A.eng==='jet'?P.thrN*100:P.engOut?Math.max(0,u*0.3):18+P.thrN*42;_f.addScaledVector(fw,T);P.T=T;
   // turning: the stability numbers set how hard the plane pitches, rolls and yaws (body rates p roll, q pitch, r yaw)
   const sg=qbar/P.qref,ss=Math.sqrt(Math.max(sg,0)),[Ma,Me,Dq]=A.pitch,[La,Dp]=A.roll,[Nb,Dr,Nr,Lb]=A.yaw;
   let p=-P.w.z,q=P.w.x,r=-P.w.y;const elev=clamp(P.elev+P.trim,-1,1),ctrlEff=clamp(1-P.stall*0.5,0.3,1);
-  let qd=sg*(Me*Ma*elev*ctrlEff-Ma*(al-P.alpha0)+0.04*P.flapA*Ma*0)-Dq*ss*q;
-  let pd=sg*(La*P.ail*ctrlEff-Lb*be)-Dp*ss*p*(1-0.5*P.stall),rd=sg*(Nr*P.rud+Nb*be*2.2)-Dr*ss*r*(1-0.65*P.stall)-sg*0.1*P.ail;
+  let qd=sg*(1.35*Me*Ma*elev*ctrlEff-Ma*(al-P.alpha0)+0.04*P.flapA*Ma*0)-Dq*ss*q;
+  let pd=sg*(1.45*La*P.ail*ctrlEff-Lb*be)-Dp*ss*p*(1-0.5*P.stall),rd=sg*(Nr*P.rud+Nb*be*2.2)-Dr*ss*r*(1-0.65*P.stall)-sg*0.1*P.ail;
   if(P.stall>0.3){pd+=Math.sin(P.t*1.7)*P.stall*sg*1.8;qd-=P.stall*sg*1.5;
     // a stalled wing that is yawing drops: the plane can autorotate into a spin
     pd+=P.stall*r*2.2*Math.max(ss,0.4);rd+=P.stall*p*0.25}
@@ -235,7 +235,7 @@ function stepPlane(P,dt){if(P.dead)return;const A=P.A;P.t+=dt;// standard atmosp
   const ang=P.w.length();if(ang>1e-6){_q.setFromAxisAngle(_r.copy(P.w).multiplyScalar(1/ang),ang*dt);P.q.multiply(_q).normalize()}
   // load factor and limits
   const gload=_f.clone().addScaledVector(V(0,1,0),A.m*G0).dot(up)/(A.m*G0);P.g=lerp(P.g,gload,clamp(dt*8,0,1));P.maxG=Math.max(P.maxG,P.g);
-  if(P.g>A.maxG*1.5||P.g<-A.maxG*0.8){crash(P,'pulled too many g and broke the wings');return}
+  
   if(P.ias*KT>A.Vne*1.25&&!P.onGround){crash(P,'flew far too fast and the airframe broke up');return}
   P.flight.dist+=P.vel.length()*dt;P.vs=P.vel.y;const gh=surfaceH(P.pos.x,P.pos.z);P.agl=P.pos.y+P.mainY-gh;
   // touchdown and lift-off
