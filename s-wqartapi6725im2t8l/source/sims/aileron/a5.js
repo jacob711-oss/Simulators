@@ -112,7 +112,7 @@ function menuFill(){const ac=$('acList');ac.innerHTML=AC_ORDER.map(id=>{const A=
   const card=(d)=>{const s=SAVE.stars[d.id]||0;return`<button class="mis" data-m="${d.id}"><b>${d.name}</b><i>${ACS[d.ac].name} · ${(APT(d.apt)||{name:d.apt}).name}</i><span>${d.brief.split('. ')[0]}.</span><em>${'\u2605'.repeat(s)}${'\u2606'.repeat(3-s)}</em></button>`};
   $('lesList').innerHTML=LESSONS.map(card).join('');$('chList').innerHTML=CHALLENGES.map(card).join('');
   const tot=[...LESSONS,...CHALLENGES].reduce((s,d)=>s+(SAVE.stars[d.id]||0),0);$('starTot').textContent=tot+' / '+(LESSONS.length+CHALLENGES.length)*3+' stars';
-  const S=SAVE.set;$('sMetric').checked=S.metric;$('sEasy').checked=S.easy;$('sARud').checked=S.autoRud!==false;$('sTAs').checked=S.turnAs!==false;$('sInv').checked=!!S.invert;$('sYoke').checked=S.yoke;$('sCall').checked=S.callouts;$('sVol').value=S.vol;$('sQual').value=S.quality;$('sCam').value=S.cam0||'chase'}
+  const S=SAVE.set;$('sMetric').checked=S.metric;$('sEasy').checked=S.easy;$('sARud').checked=S.autoRud!==false;$('sTraf').checked=S.traffic!==false;$('sTAs').checked=S.turnAs!==false;$('sInv').checked=!!S.invert;$('sYoke').checked=S.yoke;$('sCall').checked=S.callouts;$('sVol').value=S.vol;$('sQual').value=S.quality;$('sCam').value=S.cam0||'chase'}
 function freeLabels(){const h=+$('fHour').value;$('fHourL').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round((h%1)*60)).padStart(2,'0');$('fWindL').textContent=$('fWind').value+' kt from '+String($('fWdir').value).padStart(3,'0')+'°'}
 function readFree(){const F=SAVE.free;F.apt=$('fApt').value;F.dest=$('fDest').value;F.start=$('fStart').value;F.hour=+$('fHour').value;F.wx=$('fWx').value;F.wind=+$('fWind').value;F.wdir=+$('fWdir').value;persist();return Object.assign({},F,{dest:F.dest||F.apt})}
 function menuInit(){const m=$('menu');m.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -123,7 +123,7 @@ function menuInit(){const m=$('menu');m.addEventListener('click',e=>{const t=e.t
     if(t.id==='fMap'){toggleMap(true);GAME.pickMap=true}});
   ['fHour','fWind','fWdir'].forEach(id=>$(id).addEventListener('input',freeLabels));
   const S=SAVE.set,bind=(id,k,f)=>$(id).addEventListener('change',e=>{S[k]=f?f(e.target):e.target.checked;persist();if(k==='quality'){GFX.r.shadowMap.enabled=S.quality!=='low'}});
-  bind('sMetric','metric');bind('sEasy','easy');bind('sARud','autoRud');bind('sTAs','turnAs');bind('sInv','invert');bind('sYoke','yoke');bind('sCall','callouts');bind('sVol','vol',t=>+t.value);bind('sQual','quality',t=>t.value);bind('sCam','cam0',t=>t.value);
+  bind('sMetric','metric');bind('sEasy','easy');bind('sARud','autoRud');bind('sTraf','traffic');bind('sTAs','turnAs');bind('sInv','invert');bind('sYoke','yoke');bind('sCall','callouts');bind('sVol','vol',t=>+t.value);bind('sQual','quality',t=>t.value);bind('sCam','cam0',t=>t.value);
   $('bigC').addEventListener('click',e=>{const a=mapPick(e);if(!a)return;if(GAME.mode==='menu'||GAME.pickMap){$('fApt').value=a.code;drawBig(a);GAME.pickMap=false;setTimeout(()=>toggleMap(false),350)}else{GAME.nav={a,end:null};drawBig();toast('Navigating to '+a.name,2);ev('nav')}});
   $('mapX').onclick=()=>toggleMap(false);
   // in flight
