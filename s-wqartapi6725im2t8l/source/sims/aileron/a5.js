@@ -15,7 +15,7 @@ function onLiftoff(P){ev('liftoff');P.liftT=P.t}
 /* ---------- missions ---------- */
 const H_=(hh)=>hh;const LESSONS=[
  {id:'L1',name:'First takeoff',ac:'wren',apt:'HBF',start:'rwy',hour:10,wx:'few',wind:5,wdir:90,
-  brief:'Hold Shift (or R) for full throttle. Keep straight with Q and E, or the stick. At 55 kt pull back gently with S or the Down arrow. Climb to 500 ft above the field.',
+  brief:'Hold E (or Shift) for full throttle. Keep straight with the , and . keys (rudder), or the stick. At 55 kt pull back gently with W or the Down arrow. Climb to 500 ft above the field.',
   check(P,M){if(P.air&&P.agl*FT>500)return{ok:1,stars:P.maxG<1.8&&!M.ev.has('stalled')?3:P.maxG<2.4?2:1,txt:'You are flying! Highest load: '+P.maxG.toFixed(1)+' G.'}}},
  {id:'L2',name:'Turns and climbs',ac:'wren',apt:'HBF',start:'air',hour:11,wx:'few',wind:6,wdir:240,
   brief:'Roll gently with A and D (or Left and Right), then let the wings come level. Turn to a heading of 180 (south) and climb to 3,500 ft. Hold it for 10 seconds.',

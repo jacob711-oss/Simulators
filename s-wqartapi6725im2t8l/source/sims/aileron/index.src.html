@@ -3,10 +3,10 @@
 <head><meta name="robots" content="index,follow,max-image-preview:large">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Aileron is a free 3D flight simulator in your browser. Fly ten aircraft over a big open world of islands, mountains, towns and 20 airports, with weather, day and night, autopilot, lessons and landing challenges.">
+<meta name="description" content="Aileron is a free 3D flight simulator in your browser. Fly sixteen aircraft, including real airliners, over a big open world of islands, mountains, towns and 20 airports, with weather, day and night, autopilot, lessons and landing challenges.">
 <title>Aileron: free flight simulator</title>
 <meta property="og:title" content="Aileron: free flight simulator">
-<meta property="og:description" content="Fly ten aircraft over islands, mountains and 20 airports, with weather, night flying, autopilot, lessons and landing challenges.">
+<meta property="og:description" content="Fly sixteen aircraft, including real airliners, over islands, mountains and 20 airports, with weather, night flying, autopilot, lessons and landing challenges.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/simulations/og/aileron.jpg">
 <link rel="canonical" href="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/">
@@ -88,12 +88,12 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
   <span class="k">SPD</span><button class="btn" data-a="spd" data-d="-1">-</button><output id="apS">0</output><button class="btn" data-a="spd" data-d="1">+</button></div>
 </div>
 <div id="ctl" class="hide">
- <div id="topBtns2" style="position:absolute;left:var(--gut);top:var(--top);pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-k="Escape">Pause</button><button class="btn" data-k="v" id="bCam">Chase</button><button class="btn" data-k="m">Map</button><button class="btn" data-k="n">Next airport</button><button class="btn" data-k="t">Sim speed</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" data-k="g">Gear</button><button class="btn" data-k="l" id="bTL">Time lapse</button><button class="btn" id="bRadio" onclick="this.blur();window.dispatchEvent(new KeyboardEvent('keydown',{key:'y'}))">Radio</button><button class="btn" id="bKeys" title="Show all the controls (or press ?)">Controls</button><button class="btn thrB" id="bThrDn" title="Throttle down (F or Ctrl, hold). I = idle">Throttle -</button><button class="btn thrB" id="bThrUp" title="Throttle up (R or Shift, hold)">Throttle +</button></div>
+ <div id="topBtns2" style="position:absolute;left:var(--gut);top:var(--top);pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-k="Escape">Pause</button><button class="btn" data-k="v" id="bCam">Chase</button><button class="btn" data-k="m">Map</button><button class="btn" data-k="n">Next airport</button><button class="btn" data-k="t">Sim speed</button><button class="btn" id="bTour" title="A short tour of the panels on the screen">Tour</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" data-k="g">Gear</button><button class="btn" data-k="l" id="bTL">Time lapse</button><button class="btn" id="bRadio" onclick="this.blur();window.dispatchEvent(new KeyboardEvent('keydown',{key:'y'}))">Radio</button><button class="btn" id="bKeys" title="Show all the controls (or press ?)">Controls</button><button class="btn thrB" id="bThrDn" title="Throttle down (Q, hold). I = idle">Throttle -</button><button class="btn thrB" id="bThrUp" title="Throttle up (E, hold)">Throttle +</button></div>
  <div class="tOnly"><div id="tStick"><div id="tKnob"></div></div><div id="tThr"><div id="tThrK"></div></div>
  <div id="tBtns"><button class="btn" data-k="g">Gear</button><button class="btn" data-k="z">Auto</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" id="tBrake">Brake</button><button class="btn" data-k="p">Park</button></div></div>
 </div>
 <div id="menu" class="hide"><div id="menuIn">
- <h1>AILERON</h1><div class="sub">An open-world flight simulator. Ten aircraft, every airport on Earth on real satellite terrain, real weather and day and night. <span id="starTot" class="k"></span></div>
+ <h1>AILERON</h1><div class="sub">An open-world flight simulator. Sixteen aircraft, real airliners included, every airport on Earth on real satellite terrain, real weather and day and night. <span id="starTot" class="k"></span></div>
  <div class="tabs"><button class="tab on" data-tab="pWorld">Fly anywhere on Earth</button><button class="tab" data-tab="pFree">Island world</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
  <div id="pFree" class="pane card hide"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
   <div class="grid2">
@@ -107,12 +107,13 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div id="pLes" class="pane card hide"><p class="k" style="margin-top:0">Learn to fly, one step at a time</p><div id="lesList" class="mlist"></div></div>
  <div id="pCh" class="pane card hide"><p class="k" style="margin-top:0">Harder flights for up to 3 stars each</p><div id="chList" class="mlist"></div></div>
  <div id="pWorld" class="pane card"><p class="k" style="margin-top:0">Fly anywhere on Earth: real satellite pictures, real mountains and every airport in the world</p>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="k">Your username for this flight</span><input id="wUser" maxlength="20" placeholder="Pilot name" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#0b1220;color:#e9eefb;font:14px inherit"></div>
   <input id="wQ" type="search" placeholder="Search a city, airport or code (London, KJFK, SYD)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#0b1220;color:#e9eefb;font:15px inherit">
   <div id="wRes" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
-  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
+  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. Buildings: OpenStreetMap contributors. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
  <div id="pHow" class="pane card hide"><div class="keys">
-  <div><span>Nose down / up</span><kbd>W S or Up Down</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>Q E</kbd></div>
-  <div><span>Throttle up / down</span><kbd>Shift Ctrl or R F</kbd></div><div><span>Flaps up / down</span><kbd>[ ]</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
+  <div><span>Nose up / down</span><kbd>W S (or Down Up arrows)</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>, .</kbd></div>
+  <div><span>Throttle up / down</span><kbd>E Q (or Shift Ctrl)</kbd></div><div><span>Flaps down / up</span><kbd>F, Shift+F or ] [</kbd></div><div><span>Sim speed (up to x512)</span><kbd>T, Shift+T slower</kbd></div><div><span>Chat with other pilots</span><kbd>Enter</kbd></div><div><span>Tour of the screen</span><kbd>Tour button</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
   <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
   <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
   <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>

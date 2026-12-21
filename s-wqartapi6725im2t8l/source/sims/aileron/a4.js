@@ -1,7 +1,7 @@
 
 // ================= the game: loop, cameras, instruments, controls, autopilot, sound =================
 const GAME={P:null,mesh:null,cfg:null,mode:'menu',paused:false,speed:1,cam:'chase',hour:10,t:0,fr:0,orbit:{yaw:0,pitch:0.15,dist:1,drag:false},look:{yaw:0,pitch:0},nav:null,mission:null};
-const SPEEDS=[1,2,4,8,16];
+const SPEEDS=[1,2,4,8,16,32,64,128,256,512];
 let toastT=0;function toast(t,s){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=s||3}
 function say(t){if(!SAVE.set.callouts||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=1.15;u.pitch=0.9;u.volume=SAVE.set.vol;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const fmtAlt=m=>SAVE.set.metric?Math.round(m)+' m':Math.round(m*FT)+' ft',fmtSpd=ms=>SAVE.set.metric?Math.round(ms*3.6)+' km/h':Math.round(ms*KT)+' kt';
@@ -21,7 +21,7 @@ async function startFlight(cfg){GAME.cfg=cfg;const A=ACS[cfg.ac];
   GAME.mode='load';$('menu').classList.add('hide');$('crash').classList.add('hide');$('result').classList.add('hide');$('loading').classList.remove('hide');$('loadTxt').textContent='Loading scenery';
   NP.cx=1e9;nearPatchStart(P.pos.x,P.pos.z);await new Promise(r=>{const w=()=>NP.busy?setTimeout(w,40):r();w()});
   $('loading').classList.add('hide');GAME.mode='fly';GAME.paused=false;GAME.cam=SAVE.set.cam0||'chase';GAME.orbit.yaw=0;GAME.orbit.pitch=0.12;camReset=true;CALL.last=1e9;
-  if(GAME.mission&&GAME.mission.start)GAME.mission.start(P);if(!GAME.mission)toast(A.name+' at '+a.name+'. '+(cfg.start==='rwy'?'Full throttle (Shift), then pull back gently at '+A.Vr+' kt.':'You have control.'),6);
+  if(GAME.mission&&GAME.mission.start)GAME.mission.start(P);if(!GAME.mission)toast(A.name+' at '+a.name+'. '+(cfg.start==='rwy'?'Full throttle (hold E), then pull back gently at '+A.Vr+' kt.':'You have control.'),6);
   audioInit();hudShow(true)}
 
 /* ---------- controls ---------- */
@@ -49,7 +49,7 @@ function readGamepad(){const gp=navigator.getGamepads?[...navigator.getGamepads(
   return{roll:dz(gp.axes[0]||0),pitch:dz(gp.axes[1]||0),yaw:dz(gp.axes[2]||0),thr:gp.buttons[7]?gp.buttons[7].value:0,rev:gp.buttons[6]?gp.buttons[6].value:0,brake:gp.buttons[0]&&gp.buttons[0].pressed}}
 function ramp(v,t,dt,up,down){const r=Math.abs(t)>Math.abs(v)||Math.sign(t)!==Math.sign(v)?up:down;return v+clamp(t-v,-r*dt,r*dt)}
 function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
-  let tp=(KEYS.ArrowDown||KEYS.s?1:0)-(KEYS.ArrowUp||KEYS.w?1:0),tr=(KEYS.ArrowRight||KEYS.d?1:0)-(KEYS.ArrowLeft||KEYS.a?1:0),ty=(KEYS.e?1:0)-(KEYS.q?1:0);
+  let tp=(KEYS.ArrowDown||KEYS.w?1:0)-(KEYS.ArrowUp||KEYS.s?1:0),tr=(KEYS.ArrowRight||KEYS.d?1:0)-(KEYS.ArrowLeft||KEYS.a?1:0),ty=(KEYS['.']?1:0)-(KEYS[',']?1:0);
   if(SAVE.set.invert)tp=-tp;
   IN.pitch=ramp(IN.pitch,tp,dt,2.2,4);IN.roll=ramp(IN.roll,tr,dt,3,5);IN.yaw=ramp(IN.yaw,ty,dt,2.5,4);
   let pitch=IN.pitch,roll=IN.roll,yaw=IN.yaw;
@@ -58,7 +58,7 @@ function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
   if(SAVE.set.yoke&&IN.mouse){pitch+=IN.mouse.y;roll+=IN.mouse.x}
   // throttle
   const thr0=P.thr;if(IN.thrUp)P.thr=Math.min(1,P.thr+dt*0.6);if(IN.thrDn)P.thr=Math.max(0,P.thr-dt*0.6);
-  if(KEYS.Shift||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*0.6);if(KEYS.Control||KEYS.f||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*0.6);
+  if(KEYS.Shift||KEYS.e||KEYS.r||KEYS['+']||KEYS['=']||KEYS.PageUp)P.thr=Math.min(1,P.thr+dt*0.6);if(KEYS.Control||KEYS.q||KEYS['-']||KEYS.PageDown)P.thr=Math.max(0,P.thr-dt*0.6);
   if(pad&&(pad.thr>0.02||pad.rev>0.02))P.thr=clamp(P.thr+(pad.thr-pad.rev)*dt,0,1);
   if(P.thr!==thr0)thrManual();
   if(KEYS[','])P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);if(KEYS['.'])P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.Home)P.trim=clamp(P.trim+dt*0.15,-0.5,0.5);if(KEYS.End)P.trim=clamp(P.trim-dt*0.15,-0.5,0.5);
@@ -237,7 +237,7 @@ function fxTick(dt){const P=GAME.P;for(const s of FX.parts){const u=s.userData;u
 let lastT=performance.now(),camFrame=0;function frame(now){requestAnimationFrame(frame);let rdt=Math.min(0.05,(now-lastT)/1000);lastT=now;GAME.fr++;
   if(toastT>0){toastT-=rdt;if(toastT<=0)$('toast').style.opacity=0}
   const P=GAME.P;if(!P){menuScene(rdt);GFX.r.render(GFX.sc,GFX.cam);return}
-  if(GAME.mode==='fly'&&!GAME.paused){const dt=rdt*GAME.speed;controls(P,rdt);const n=Math.ceil(dt/(1/240));for(let i=0;i<n;i++){stepPlane(P,dt/n);if(P.dead)break}if(!P.dead){missionTick&&missionTick(P,dt)}callouts(P)}
+  if(GAME.mode==='fly'&&!GAME.paused){const dt=rdt*GAME.speed,dtp=rdt*Math.min(GAME.speed,16);controls(P,rdt);const n=Math.ceil(dtp/(1/240));for(let i=0;i<n;i++){stepPlane(P,dtp/n);if(P.dead)break}if(dt>dtp&&!P.dead)warpRails(P,dt-dtp);if(!P.dead){missionTick&&missionTick(P,dt)}callouts(P)}
   GAME.mesh.position.copy(P.pos);GAME.mesh.quaternion.copy(P.q);P.cam=GAME.cam;animAC(GAME.mesh,P,rdt);
   camTick(rdt);const cp=GFX.cam.position;GFX.sky.position.copy(cp);const sd=sunDirAt(GAME.hour);GFX.sun.position.copy(P.pos).addScaledVector(sd,800);GFX.sun.target.position.copy(P.pos);
   terrainTick(P.pos.x,P.pos.z);if(GAME.fr%20===0)for(const c of GFX.treeChunks){const vis=Math.hypot(c.x-cp.x,c.z-cp.z)<(SAVE.set.quality==='low'?9000:15000);for(const m of c.m)m.visible=vis}
