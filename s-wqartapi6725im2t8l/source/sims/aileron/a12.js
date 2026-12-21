@@ -42,3 +42,9 @@ function rwyExtra(a){if(!a.xr||!a.xr.length||!a.G)return;const sh=new THREE.Mesh
     a.G.add(g)}}
 (()=>{const rt=runwayTex;runwayTex=function(a){if(rwsOK())return rt({ends:a.ends,len:120,wid:a.wid});return rt(a)};
   const ba=buildAirport;buildAirport=function(a){const r=ba.apply(this,arguments);try{if(rwsOK()&&a.G){const rw=a.G.children[0];if(rw&&rw.isMesh&&rw.geometry.parameters&&Math.abs(rw.geometry.parameters.height-a.len)<1){rw.material.dispose&&rw.material.map&&rw.material.map.dispose();rw.material=rwyMat(a.len,a.wid,rwyKind(a,a.surfSoft,a.code));rwyNums(a.G,a.len,a.wid,a.ends,0.12)}rwyExtra(a)}}catch(e){console.warn(e)}return r}})();
+/* plane pictures in the Real Earth airport picker (replaces the plain list) */
+(()=>{const wp=wPick;wPick=function(e){const r=wp.apply(this,arguments);try{const sel=$('wAc');if(!sel)return r;const lab=sel.closest('label');if(lab)lab.style.display='none';
+  const g=document.createElement('div');g.id='wAcGrid';g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;max-height:340px;overflow:auto';
+  const draw=()=>{g.innerHTML=AC_ORDER.map(id=>{const A=ACS[id],on=sel.value===id;return`<button type="button" class="acCard${on?' sel':''}" data-ac="${id}" style="text-align:left"><img src="${THUMBS[id]||''}" alt="" style="width:100%;border-radius:8px"><b>${A.name}</b><i>${A.kind}</i></button>`}).join('');
+    g.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.ac;SAVE.free.ac=b.dataset.ac;draw()})};
+  draw();const row=sel.closest('.row');row.parentNode.insertBefore(g,row.nextSibling);const t=document.createElement('div');t.className='k';t.style.marginTop='10px';t.textContent='Choose a plane';row.parentNode.insertBefore(t,g)}catch(err){console.warn(err)}return r}})();
