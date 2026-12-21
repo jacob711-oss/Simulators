@@ -10,7 +10,63 @@ const PADDIR=[Math.cos(-Math.PI/2),0,Math.sin(-Math.PI/2)];const F2DIR=[Math.cos
 const FIELDS=[{nm:'Eastfield',d:150000,len:3000,bk:400,ba:0.3,f0:0.0065,f1:0.012,gc:0x5d8a4a},{nm:'Westport',d:-225000,len:2700,bk:0,ba:0,f0:0.0065,f1:0.012,gc:0x5d8a4a},{nm:'Coral Isle',d:-120000,len:1800,bk:15000,ba:0.36,f0:0.0042,f1:0.03,gc:0xcdb98a}].map(f=>({...f,dir:[Math.cos(-Math.PI/2+f.d/640000),0,Math.sin(-Math.PI/2+f.d/640000)]}));
 function fBump(x,y,z){let s=0;for(const f of FIELDS){if(!f.ba)continue;const q=(x-f.dir[0])**2+y*y+(z-f.dir[2])**2;s+=Math.exp(-q*f.bk)*f.ba}return s}
 function fFlat(x,y,z){let m=1;for(const f of FIELDS){const d=Math.sqrt((x-f.dir[0])**2+y*y+(z-f.dir[2])**2);m*=clamp((d-f.f0)/f.f1,0,1)}return m}
+/* ===== Real Earth: the home world is the real Earth at one tenth of its size. Heights from a world elevation map,
+   colours from NASA's Blue Marble picture, and real satellite photos laid on the ground near you. The launch site sits
+   where Europe's spaceport is, at Kourou in French Guiana, five degrees north of the equator. ===== */
+var EARTH={ok:false,dem:null,W:2048,H:1024,img:null,iw:0,ih:0,CA:Math.cos(5.236*Math.PI/180),SA:Math.sin(5.236*Math.PI/180),OFF:37.225*Math.PI/180,VS:0.5,KR:6371000/640000,tiles:new Map(),busy:0};
+// planet direction (spinning frame) -> latitude, longitude in degrees. North is -y because the world spins toward +angle.
+function eLL(x,y,z){const n=-y,ny=n*EARTH.CA-z*EARTH.SA,zz=n*EARTH.SA+z*EARTH.CA;let lon=(Math.atan2(zz,x)+EARTH.OFF)*180/Math.PI;if(lon>180)lon-=360;if(lon<-180)lon+=360;return[Math.asin(Math.max(-1,Math.min(1,ny)))*180/Math.PI,lon]}
+function eDir(lat,lon){const la=lat*Math.PI/180,lo=lon*Math.PI/180-EARTH.OFF,ny=Math.sin(la),c=Math.cos(la),x=c*Math.cos(lo),zz=c*Math.sin(lo),n=ny*EARTH.CA+zz*EARTH.SA,z=-ny*EARTH.SA+zz*EARTH.CA;return[x,-n,z]}
+function eElev(lat,lon){const D=EARTH.dem,W=EARTH.W,H=EARTH.H;let u=(lon+180)/360*W-0.5,v=(90-lat)/180*H-0.5;v=Math.max(0,Math.min(H-1.001,v));const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,i0=(i%W+W)%W,i1=(i0+1)%W;
+  return(D[j*W+i0]*(1-fu)+D[j*W+i1]*fu)*(1-fv)+(D[(j+1)*W+i0]*(1-fu)+D[(j+1)*W+i1]*fu)*fv}
+function eLandAt(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]);if(pd<0.0042)return true;if(fBump(x,y,z)>0.08)return true;const [la,lo]=eLL(x,y,z);return eElev(la,lo)>0.5}
+function eHeight(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]);if(!eLandAt(x,y,z))return 0;const [la,lo]=eLL(x,y,z);let e=Math.max(0,eElev(la,lo));
+  const h=Math.max(6,e*EARTH.VS),m=Math.min(1,h/60),d=(fbm(x*380,y*380,z*380,4)-0.5)*2*(40+h*0.22)*m+(vnoise(x*1600,y*1600,z*1600)-0.5)*40*m+(vnoise(x*6400,y*6400,z*6400)-0.5)*10*m;
+  return Math.max(2,h+d)*clamp((pd-0.012)/0.02,0,1)*fFlat(x,y,z)}
+function eColor(x,y,z){const [la,lo]=eLL(x,y,z);if(EARTH.img){const W=EARTH.iw,H=EARTH.ih,u=(lo+180)/360*W-0.5,v=(90-la)/180*H-0.5,i=Math.floor(u),j=Math.max(0,Math.min(H-2,Math.floor(v))),fu=u-i,fv=Math.max(0,Math.min(1,v-j)),i0=(i%W+W)%W,i1=(i0+1)%W,D=EARTH.img;
+    const s=k=>(D[(j*W+i0)*4+k]*(1-fu)+D[(j*W+i1)*4+k]*fu)*(1-fv)+(D[((j+1)*W+i0)*4+k]*(1-fu)+D[((j+1)*W+i1)*4+k]*fu)*fv;return[s(0),s(1),s(2),eLandAt(x,y,z)?1:0]}
+  const e=eElev(la,lo);if(e<=0.5)return[20,52,96,0];const s=Math.min(1,e/3000);return[70+s*110,100+s*60,50+s*90,1]}
+function eLoad(){const base=(document.currentScript&&document.currentScript.src)||location.href;
+  const dem=new Image(),bm=new Image();let n=0;const done=()=>{if(++n<2)return;EARTH.ok=true;try{eReady()}catch(e){console.warn(e)}};
+  dem.onload=()=>{const c=document.createElement('canvas');c.width=dem.width;c.height=dem.height;const g=c.getContext('2d');g.drawImage(dem,0,0);const d=g.getImageData(0,0,c.width,c.height).data,A=new Float32Array(c.width*c.height);for(let i=0;i<A.length;i++)A[i]=d[i*4]*256+d[i*4+1]-1;EARTH.dem=A;EARTH.W=c.width;EARTH.H=c.height;done()};
+  bm.onload=()=>{const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);EARTH.img=g.getImageData(0,0,c.width,c.height).data;EARTH.iw=c.width;EARTH.ih=c.height;done()};
+  dem.onerror=()=>console.warn('earth elevation failed');bm.onerror=()=>{EARTH.img=null;done()};
+  const root=(location.pathname.match(/^(.*\/s-[a-z0-9]+\/)/)||[])[1]||'../';dem.src=root+'apogee/earth_dem.png';bm.src=root+'apogee/earth_bm.jpg'}
+eLoad();
+/* satellite photos on the ground around you: the patch's own grid is dense in the middle, so the picture is too;
+   each pixel takes the sharpest photo tile that has arrived, falling back to coarser ones and then to Blue Marble */
+const ESAT=[(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`];let ESRC=0;
+function eImg(url){return new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url})}
+function eTile(z,x,y){const k=z+'/'+x+'/'+y,T=EARTH.tiles;if(T.has(k))return T.get(k);const p=(async()=>{for(let a=0;a<ESAT.length;a++){const s=(ESRC+a)%ESAT.length,im=await eImg(ESAT[s](z,x,y));if(im){ESRC=s;try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0,256,256);const d=g.getImageData(0,0,256,256).data;T.set(k,d);return d}catch(e){break}}}T.set(k,null);return null})();T.set(k,p);
+  if(T.size>260){for(const kk of T.keys()){T.delete(kk);if(T.size<200)break}}return p}
+const eTX=(lon,z)=>(lon+180)/360*(1<<z),eTY=(lat,z)=>{const l=Math.max(-85.05,Math.min(85.05,lat))*Math.PI/180;return(1-Math.log(Math.tan(l)+1/Math.cos(l))/Math.PI)/2*(1<<z)};
+async function ePatchSat(b,c,s,mesh){if(b!==0||!EARTH.ok||SATOFF())return;const B=BODIES[0],S=1024,N=48,ts=Math.tan(s),up=Math.abs(c[1])<0.9?[0,1,0]:[1,0,0];
+  let e1=[c[1]*up[2]-c[2]*up[1],c[2]*up[0]-c[0]*up[2],c[0]*up[1]-c[1]*up[0]];let l=Math.hypot(...e1);e1=e1.map(v=>v/l);const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]];
+  const at=(u0,v0)=>{const u=Math.sign(u0)*Math.abs(u0)**1.9,v=Math.sign(v0)*Math.abs(v0)**1.9;let x=c[0]+(e1[0]*u+e2[0]*v)*ts,y=c[1]+(e1[1]*u+e2[1]*v)*ts,z=c[2]+(e1[2]*u+e2[2]*v)*ts;const L=Math.hypot(x,y,z);return eLL(x/L,y/L,z/L)};
+  const zAt=(u0,v0,lat,zmax)=>{const g=Math.max(0.6,ts*B.R*1.9*Math.pow(Math.max(Math.abs(u0),Math.abs(v0)),0.9)*(2/S)*EARTH.KR);return Math.max(3,Math.min(zmax,Math.ceil(Math.log2(156543*Math.cos(lat*Math.PI/180)/g))))};
+  let zmax=15,need;for(;;){need=new Map();for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u0=i/N*2-1,v0=j/N*2-1,[la,lo]=at(u0,v0),z=zAt(u0,v0,la,zmax);for(const zz of [z,Math.max(3,z-3)]){const k=zz+'/'+Math.floor(eTX(lo,zz))+'/'+Math.floor(eTY(la,zz));need.set(k,[zz,Math.floor(eTX(lo,zz)),Math.floor(eTY(la,zz))])}}if(need.size<=90||zmax<=6)break;zmax--}
+  await Promise.all([...need.values()].map(([z,x,y])=>eTile(z,x,y)));if(GL.patch&&GL.patch.mesh!==mesh)return;
+  const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d'),im=g.createImageData(S,S),D=im.data,T=EARTH.tiles;let got=0;
+  // corners of 8-pixel cells: work the position out there, then slide smoothly across each cell
+  const C=8,NC=S/C,LL=new Float64Array((NC+1)*(NC+1)*2);for(let j=0;j<=NC;j++)for(let i=0;i<=NC;i++){const [la,lo]=at(i/NC*2-1,j/NC*2-1),q=(j*(NC+1)+i)*2;LL[q]=la;LL[q+1]=lo}
+  let cj=0;await new Promise(done=>{const step=()=>{if(GL.patch&&GL.patch.mesh!==mesh)return done();const t0=performance.now();while(cj<NC&&performance.now()-t0<14){for(let ci=0;ci<NC;ci++){
+      const q00=(cj*(NC+1)+ci)*2,q10=q00+2,q01=q00+(NC+1)*2,q11=q01+2,lam=(LL[q00]+LL[q11])/2;let lo00=LL[q00+1],lo10=LL[q10+1],lo01=LL[q01+1],lo11=LL[q11+1];
+      if(Math.abs(lo10-lo00)>180||Math.abs(lo01-lo00)>180||Math.abs(lo11-lo00)>180){const f=v=>v-lo00>180?v-360:v-lo00<-180?v+360:v;lo10=f(lo10);lo01=f(lo01);lo11=f(lo11)}
+      const zc=zAt((ci+0.5)/NC*2-1,(cj+0.5)/NC*2-1,lam,zmax);let z=zc,ok=null;
+      for(;z>=3;z--){const fx=eTX(LL[q00+1],z),fy=eTY(LL[q00],z),d=T.get(z+'/'+Math.floor(fx)+'/'+Math.floor(fy));if(d&&!(d instanceof Promise)){ok=z;break}}
+      if(ok==null){for(let y=0;y<C;y++)for(let x=0;x<C;x++){const o=((cj*C+y)*S+ci*C+x)*4,la=LL[q00]+(LL[q01]-LL[q00])*(y/C),lo=LL[q00+1]+(lo10-lo00)*(x/C),L=eDir(la,lo),col=eColor(L[0],L[1],L[2]);D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255}continue}
+      const n=1<<ok,X=v=>(v+180)/360*n,Y=la=>eTY(la,ok),x00=X(lo00),x10=X(lo10),x01=X(lo01),x11=X(lo11),y00=Y(LL[q00]),y10=Y(LL[q10]),y01=Y(LL[q01]),y11=Y(LL[q11]);
+      for(let y=0;y<C;y++){const fy=(y+0.5)/C;for(let x=0;x<C;x++){const fx=(x+0.5)/C,tx=(x00*(1-fx)+x10*fx)*(1-fy)+(x01*(1-fx)+x11*fx)*fy,ty=(y00*(1-fx)+y10*fx)*(1-fy)+(y01*(1-fx)+y11*fx)*fy,o=((cj*C+y)*S+ci*C+x)*4;
+        const kx=((Math.floor(tx)%n)+n)%n,d=T.get(ok+'/'+kx+'/'+Math.floor(ty));if(d&&!(d instanceof Promise)){const q=((Math.min(255,(ty%1)*256|0))*256+Math.min(255,(tx%1)*256|0))*4;D[o]=d[q];D[o+1]=d[q+1];D[o+2]=d[q+2];got++}else{D[o]=D[o-4]||60;D[o+1]=D[o-3]||80;D[o+2]=D[o-2]||50}D[o+3]=255}}}cj++}
+    if(cj<NC)setTimeout(step,0);else done()};step()});
+  if(!got||(GL.patch&&GL.patch.mesh!==mesh))return;g.putImageData(im,0,0);const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.flipY=false;tex.anisotropy=8;
+  const ao=mesh.geometry.userData.ao,col=mesh.geometry.attributes.color;if(ao){for(let q=0;q<ao.length;q++){const a=Math.pow(ao[q],1.6);col.setXYZ(q,a,a,a)}col.needsUpdate=true}
+  if(mesh.material.map&&mesh.material.map!==GL.grainT)mesh.material.map.dispose();mesh.material.map=tex;mesh.material.needsUpdate=true;EARTH.satOK=(EARTH.satOK||0)+1}
+function SATOFF(){try{return localStorage.getItem('apogee_sat')==='off'}catch(e){return false}}
+function eReady(){try{HARB=null;DOCKS=null}catch(e){}if(GL&&GL.terraMesh){const old=GL.terraMesh.material.map;GL.terraMesh.material.map=sphereTexP(terraAt,2048,1024);GL.terraMesh.material.needsUpdate=true;old&&old.dispose()}if(GL&&GL.patch)GL.patch.c=[9,9,9];if(GL&&GL.farmGround)GL.farmGround.visible=false}
+
 function terraAt(x,y,z){// x,y,z: unit vector in the planet's own (spinning) frame
+  if(EARTH.ok)return eColor(x,y,z);
   const pad=Math.exp(-((x-PADDIR[0])**2+(y-PADDIR[1])**2+(z-PADDIR[2])**2)*40)*0.35+fBump(x,y,z),e=fbm(x*1.9+7,y*1.9,z*1.9-3)+pad,lat=Math.abs(y),dry=fbm(x*3+11,y*3,z*3);
   if(e<0.5){const d=clamp((0.5-e)/0.18,0,1);return[lerp(42,12,d),lerp(110,52,d),lerp(176,112,d),0]}
   const h=(e-0.5)/0.25;if(lat>0.86||h>0.9)return[236,240,245,1];if(e<0.515)return[205,190,140,1];
@@ -62,7 +118,7 @@ function gl3Init(){if(GL.ok||typeof THREE==='undefined')return;try{
   GL.sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:gradTex([[0,'rgba(255,255,240,1)'],[0.12,'rgba(255,240,200,.95)'],[0.35,'rgba(255,200,120,.25)'],[1,'rgba(255,180,90,0)']],256,1),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sc0.add(GL.sunSpr);
   // Terra: land, sea, clouds and a glowing rim of air
   const T=BODIES[0];GL.terra=new THREE.Group();sc0.add(GL.terra);
-  const tm=new THREE.Mesh(new THREE.SphereGeometry(T.R,160,120),new THREE.MeshStandardMaterial({map:sphereTexP(terraAt,1024,512),roughness:0.85,metalness:0}));GL.terra.add(tm);
+  const tm=new THREE.Mesh(new THREE.SphereGeometry(T.R,160,120),new THREE.MeshStandardMaterial({map:sphereTexP(terraAt,1024,512),roughness:0.85,metalness:0}));GL.terraMesh=tm;GL.terra.add(tm);
   const ct=sphereTexP((x,y,z)=>{const v=fbm(x*3.2+20,y*3.2*1.6,z*3.2,5);const a=clamp((v-0.5)*4,0,1)*255;return[255,255,255,a]},1024,512,true);GL.clouds=new THREE.Mesh(new THREE.SphereGeometry(T.R*1.006,128,96),new THREE.MeshStandardMaterial({map:ct,transparent:true,depthWrite:false,roughness:1}));GL.terra.add(GL.clouds);
   const atm=new THREE.ShaderMaterial({uniforms:{sun:{value:GL.sunDir},col:{value:new THREE.Vector3(0.35,0.6,1)}},vertexShader:'varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader:'uniform vec3 sun;uniform vec3 col;varying vec3 vN;varying vec3 vV;void main(){float r=1.0-max(dot(vN,vV),0.0);float i=pow(r,3.0)*1.3;float d=clamp(dot(vN,sun)*0.8+0.35,0.0,1.0);gl_FragColor=vec4(col*i*d,i*d);}',side:THREE.FrontSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
@@ -92,7 +148,7 @@ function gl3Init(){if(GL.ok||typeof THREE==='undefined')return;try{
     for(let k=0;k<26;k++){const x=(rnd(k,1)-0.5)*W*0.9,y=(rnd(k,2)-0.5)*W*0.9;if(Math.hypot(x,y)<500/mpp)continue;g.fillStyle=k%3?'#e2dcd0':'#b4472f';g.fillRect(x,y,4,3);g.fillStyle='#8c8f94';g.fillRect(x+6,y-1,3,5)}g.restore();
     const n=g.getImageData(0,0,W,W),d=n.data;for(let i=0;i<d.length;i+=4){const v=(Math.random()-0.5)*14;d[i]+=v;d[i+1]+=v;d[i+2]+=v;const px=(i/4)%W-W/2,py=Math.floor(i/4/W)-W/2,r=Math.hypot(px,py)/(W/2);d[i+3]=r<0.82?255:Math.max(0,255*(1-(r-0.82)/0.18))}g.putImageData(n,0,0)}
   const ft=new THREE.CanvasTexture(farmC);ft.encoding=THREE.sRGBEncoding;ft.anisotropy=8;
-  const ground=new THREE.Mesh(gGeo,new THREE.MeshStandardMaterial({map:ft,roughness:1,transparent:true}));ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;ground.renderOrder=-1;site.add(ground);
+  const ground=new THREE.Mesh(gGeo,new THREE.MeshStandardMaterial({map:ft,roughness:1,transparent:true}));ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;ground.renderOrder=-1;site.add(ground);GL.farmGround=ground;if(EARTH.ok)ground.visible=false;
   {const iG=new THREE.CircleGeometry(430,96);const pa=iG.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i);pa.setZ(i,-(x*x+y*y)/(2*T.R)-0.2)}iG.computeVertexNormals();gt.repeat.set(16,16);const ac=document.createElement('canvas');ac.width=ac.height=256;const a2=ac.getContext('2d'),gr=a2.createRadialGradient(128,128,90,128,128,128);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#000');a2.fillStyle=gr;a2.fillRect(0,0,256,256);
     const inner=new THREE.Mesh(iG,new THREE.MeshStandardMaterial({map:gt,color:0xa8c890,roughness:1,transparent:true,alphaMap:new THREE.CanvasTexture(ac),depthWrite:false}));inner.rotation.x=-Math.PI/2;inner.receiveShadow=true;site.add(inner)}
   const rwC=document.createElement('canvas');rwC.width=256;rwC.height=64;{const g2=rwC.getContext('2d');g2.fillStyle='#3a3c42';g2.fillRect(0,0,256,64);g2.fillStyle='#f2f2f2';for(let i=0;i<256;i+=64)g2.fillRect(i,30,34,4);g2.fillRect(0,2,256,2);g2.fillRect(0,60,256,2)}const rwT=new THREE.CanvasTexture(rwC);rwT.encoding=THREE.sRGBEncoding;

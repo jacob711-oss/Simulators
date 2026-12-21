@@ -3,6 +3,7 @@
 const TER={moon:3200,cinder:4000,veil:2500,rust:5200,rock:700,frost:2400,ember:3000,rime:1800};
 function rotAng(b,t){const B=BODIES[b];return(B.rot||0)*t+(b===1?B.m0:0)}
 function heightAt(b,x,y,z){const B=BODIES[b],k=B.kind;if(k==='star'||k==='gas')return 0;
+  if(k==='terra'&&EARTH.ok)return eHeight(x,y,z);
   if(k==='terra'){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),e=fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+fBump(x,y,z);if(e<0.5)return 0;
     const h=Math.pow((e-0.5)/0.25,1.6)*3800+(fbm(x*24,y*24,z*24,3)-0.5)*500*Math.min(1,(e-0.5)*12);const m=Math.min(1,(e-0.5)*20),d=(fbm(x*380,y*380,z*380,4)-0.5)*2*(260+Math.max(0,h)*0.35)*m+(vnoise(x*1600,y*1600,z*1600)-0.5)*90*m+(vnoise(x*6400,y*6400,z*6400)-0.5)*22*m;return Math.max(0,h+d)*clamp((pd-0.012)/0.02,0,1)*fFlat(x,y,z)}
   const a=TER[k]||2000;let h=(fbm(x*2.6+3,y*2.6,z*2.6)-0.5)*2*a+(fbm(x*11,y*11,z*11,3)-0.5)*a*0.35;const c=vnoise(x*7,y*7,z*7);if(c>0.72){const d=(c-0.72)/0.28;h-=a*0.6*Math.sin(d*Math.PI)*(d<0.8?1:0.3)}
@@ -28,10 +29,10 @@ function buildPatch(b,c,s){const B=BODIES[b],N=200,UV=new Float32Array((N+1)*(N+
   const fn=B.kind==='terra'?terraAt:B.kind==='moon'?lunaAt:WORLDTEX[B.kind],ts=Math.tan(s);let k=0;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u0=i/N*2-1,v0=j/N*2-1,u=Math.sign(u0)*Math.abs(u0)**1.9,v=Math.sign(v0)*Math.abs(v0)**1.9;let d=[c[0]+(e1[0]*u+e2[0]*v)*ts,c[1]+(e1[1]*u+e2[1]*v)*ts,c[2]+(e1[2]*u+e2[2]*v)*ts];l=Math.hypot(...d);d=d.map(x=>x/l);
     const m=Math.max(Math.abs(u0),Math.abs(v0)),w=m<0.8?1:Math.max(0,1-(m-0.8)/0.2),wf=w*w*(3-2*w);let h=heightAt(b,d[0],d[1],d[2])*wf;if(B.kind==='terra'){const pq=Math.hypot(d[0]-PADDIR[0],d[1]-PADDIR[1],d[2]-PADDIR[2]);if(pq<0.0078)h-=pq<0.0064?3:3*(0.0078-pq)/0.0014}
-    const rr0=B.R+h-(1-wf)*15;HH[k/3]=h;const gs=ts*B.R/90;UV[k/3*2]=u*gs;UV[k/3*2+1]=v*gs;P[k]=d[0]*rr0;P[k+1]=d[1]*rr0;P[k+2]=d[2]*rr0;let col=fn(d[0],d[1],d[2]);
+    const rr0=B.R+h-(1-wf)*15;HH[k/3]=h;const gs=ts*B.R/90;if(B.kind==='terra'&&EARTH.ok){UV[k/3*2]=i/N;UV[k/3*2+1]=j/N}else{UV[k/3*2]=u*gs;UV[k/3*2+1]=v*gs}P[k]=d[0]*rr0;P[k+1]=d[1]*rr0;P[k+2]=d[2]*rr0;let col=fn(d[0],d[1],d[2]);
     C[k]=col[0]/255;C[k+1]=col[1]/255;C[k+2]=col[2]/255;k+=3}
   // what the ground is made of, from its height, steepness and whether it sits in a hollow or on a ridge
-  const DIR=new Float32Array((N+1)*(N+1)*3);for(let q=0;q<DIR.length/3;q++){const L0=Math.hypot(P[q*3],P[q*3+1],P[q*3+2])||1;DIR[q*3]=P[q*3]/L0;DIR[q*3+1]=P[q*3+1]/L0;DIR[q*3+2]=P[q*3+2]/L0}
+  const AO=new Float32Array((N+1)*(N+1));const DIR=new Float32Array((N+1)*(N+1)*3);for(let q=0;q<DIR.length/3;q++){const L0=Math.hypot(P[q*3],P[q*3+1],P[q*3+2])||1;DIR[q*3]=P[q*3]/L0;DIR[q*3+1]=P[q*3+1]/L0;DIR[q*3+2]=P[q*3+2]/L0}
   const mix=(a,b2,f)=>[a[0]+(b2[0]-a[0])*f,a[1]+(b2[1]-a[1])*f,a[2]+(b2[2]-a[2])*f],hx=s=>[parseInt(s.slice(1,3),16)/255,parseInt(s.slice(3,5),16)/255,parseInt(s.slice(5,7),16)/255];
   const T={grass:hx('#4a7330'),grass2:hx('#6b8a35'),dry:hx('#9a9455'),forest:hx('#24401c'),rock:hx('#5e564b'),rock2:hx('#736859'),snow:hx('#e9edf2'),sand:hx('#c9b787'),water:hx('#1c4a72'),
     rust:hx('#9a3f1f'),rust2:hx('#c2602f'),rustDust:hx('#d48a57'),rustRock:hx('#4e2416'),moon:hx('#55534f'),moonDark:hx('#3a3937'),moonBright:hx('#7e7c78')};
@@ -41,7 +42,8 @@ function buildPatch(b,c,s){const B=BODIES[b],N=200,UV=new Float32Array((N+1)*(N+
     let col=[C[q*3],C[q*3+1],C[q*3+2]];
     // every world has its own palette: regions, slopes, hollows, ridges and poles all get different colours
     const lat=Math.abs(y),n1=vnoise(x*700,y*700,z*700),n2=vnoise(x*260+9,y*260,z*260),reg=fbm(x*5+11,y*5,z*5,3),reg2=fbm(x*9-4,y*9+2,z*9,3),band=0.5+0.5*Math.sin(h*0.035+n2*4);
-    if(B.kind==='terra'){const water=col[2]>col[1]&&col[2]>col[0]&&h<0.5;if(water)col=mix(T.water,[col[0],col[1],col[2]],0.3);else{
+    if(B.kind==='terra'&&EARTH.ok){const n3=vnoise(x*900,y*900,z*900);col=col.map(v=>v*(0.93+0.14*n3));if(sl>0.45)col=mix(col,mix(T.rock,T.rock2,n1),clamp((sl-0.45)/0.4,0,0.5))}
+    else if(B.kind==='terra'){const water=col[2]>col[1]&&col[2]>col[0]&&h<0.5;if(water)col=mix(T.water,[col[0],col[1],col[2]],0.3);else{
         const n3=fbm(x*1400,y*1400,z*1400,3);col=mix(T.grass,T.grass2,n1);col=mix(col,hx('#86a844'),clamp((n2-0.45)*2,0,0.5));
         if(reg>0.6&&lat<0.55){const d=clamp((reg-0.6)*6,0,1);col=mix(col,mix(mix(hx('#d8b878'),hx('#c98d4f'),n1),hx('#a5573a'),clamp((n2-0.55)*3,0,1)),d)}
         else if(reg>0.53&&lat<0.6)col=mix(col,hx('#a7a24f'),clamp((reg-0.53)*10,0,0.8));
@@ -68,9 +70,9 @@ function buildPatch(b,c,s){const B=BODIES[b],N=200,UV=new Float32Array((N+1)*(N+
     else{const k=0.86;col=[clamp((col[0]-0.5)*1.25+0.5,0,1)*k,clamp((col[1]-0.5)*1.25+0.5,0,1)*k,clamp((col[2]-0.5)*1.25+0.5,0,1)*k];if(sl>0.3){const r=clamp((sl-0.3)/0.4,0,0.4);col=col.map(v=>v*(1-r))}}
     // hollows a bit darker, ridges a bit brighter (soft shading that works from any viewing angle)
     const ao=clamp(1+curv*(B.atm?3:5),0.72,1.18);// colours are picked by eye (sRGB); the renderer works in linear light, so convert
-    C[q*3]=Math.pow(clamp(col[0]*ao,0,1),2.2);C[q*3+1]=Math.pow(clamp(col[1]*ao,0,1),2.2);C[q*3+2]=Math.pow(clamp(col[2]*ao,0,1),2.2)}
+    AO[q]=ao;C[q*3]=Math.pow(clamp(col[0]*ao,0,1),2.2);C[q*3+1]=Math.pow(clamp(col[1]*ao,0,1),2.2);C[q*3+2]=Math.pow(clamp(col[2]*ao,0,1),2.2)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b2=a+1,c2=a+N+1,d2=c2+1;I.push(a,c2,b2,b2,c2,d2)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('uv',new THREE.BufferAttribute(UV,2));g.setIndex(I);g.computeVertexNormals();return g}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('uv',new THREE.BufferAttribute(UV,2));g.setIndex(I);g.computeVertexNormals();g.userData.ao=AO;return g}
 // close to a rocky world, hide the smooth far-away globe (it sits at the average height and would cover craters and valleys)
 function baseShow(cb,show){if(GL.baseHid!=null&&(GL.baseHid!==cb||show)){const o=GL.B[GL.baseHid];if(o&&o.mesh&&o.mesh.material)o.mesh.material.visible=true;GL.baseHid=null}if(!show&&cb>0){const o=GL.B[cb];if(o&&o.mesh&&o.mesh.material){o.mesh.material.visible=false;GL.baseHid=cb}}}
 function updatePatch(cb,cam,fx,fy,t){if(!GL.ok)return;const B=BODIES[cb],o=GL.B&&GL.B[cb];if(!o||B.kind==='star'||B.kind==='gas'){if(GL.patch)GL.patch.mesh.visible=false;if(GL.rocks)GL.rocks.visible=false;baseShow(cb,true);return}
@@ -78,7 +80,7 @@ function updatePatch(cb,cam,fx,fy,t){if(!GL.ok)return;const B=BODIES[cb],o=GL.B&
   GL.camAlt=alt;GL.camB=cb;const th=rotAng(cb,t),ct=Math.cos(th),st=Math.sin(th),c=[(ct*wx+st*wz)/r,wy/r,(-st*wx+ct*wz)/r],s=clamp(Math.max(alt,1500)*16,40000,450000)/B.R;
   baseShow(cb,!(alt<20000&&BODIES[cb].kind!=='terra'));const P0=GL.patch;if(P0&&P0.b===cb){const ang=Math.acos(clamp(P0.c[0]*c[0]+P0.c[1]*c[1]+P0.c[2]*c[2],-1,1));if(ang<P0.s*(alt<6000?0.012:0.06)&&s/P0.s>0.6&&s/P0.s<1.6){P0.mesh.visible=true;return}}
   const g=buildPatch(cb,c,s);if(P0){P0.mesh.parent&&P0.mesh.parent.remove(P0.mesh);P0.mesh.geometry.dispose()}
-  const mesh=new THREE.Mesh(g,GL.patchMat||(GL.patchMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,metalness:0,side:THREE.DoubleSide,map:grainTex()})));mesh.receiveShadow=false;o.grp.add(mesh);GL.patch={b:cb,c,s,mesh};placeRocks(cb,c,o)}
+  if(P0&&P0.own){P0.mesh.material.map&&P0.mesh.material.map.dispose();P0.mesh.material.dispose()}const own=B.kind==='terra'&&EARTH.ok;const mesh=new THREE.Mesh(g,own?new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,metalness:0,side:THREE.DoubleSide}):(GL.patchMat||(GL.patchMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,metalness:0,side:THREE.DoubleSide,map:grainTex()}))));mesh.receiveShadow=false;o.grp.add(mesh);GL.patch={b:cb,c,s,mesh,own};if(own)ePatchSat(cb,c,s,mesh).catch(e=>console.warn(e));placeRocks(cb,c,o)}
 // boulders scattered around (rocky worlds everywhere; on Terra only up in the mountains), on a fixed grid so they don't jump about
 function placeRocks(cb,c,o){const B=BODIES[cb];if(!GL.rocks){const geo=new THREE.DodecahedronGeometry(1,0);GL.rocks=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0x8a8580,roughness:0.95,flatShading:true}),500);GL.rocks.castShadow=true;GL.rocks.receiveShadow=true;GL.rocks.frustumCulled=false}
   const R0=GL.rocks;if(R0.parent!==o.grp){R0.parent&&R0.parent.remove(R0);o.grp.add(R0)}const col={terra:0x4a4540,moon:0x3e3c3a,rust:0x5a2a1a,cinder:0x3a302c,frost:0x9aa6b2,ember:0x30261f,rime:0x86929c,veil:0x6a5c44}[B.kind]||0x55504c;R0.material.color.setHex(col);
@@ -113,7 +115,7 @@ function nearClouds(){const vis=GL.camB===0&&GL.camAlt<40000;if(!GL.nc){if(!vis)
   if(typeof WX!=='undefined'&&GL.ncK!==WX.k){GL.ncK=WX.k;const ch=GL.nc.children,n=ch.length,dark=WX.k.storm?0.42:WX.k.c>0.9?0.72:1;ch.forEach((s,i)=>{s.visible=i<n*WX.k.c+1;s.material.color.setRGB(dark*0.95,dark*0.95,dark*0.98)})}}
 
 /* ---------- Terra's sea: is a spot open water, and a moving, wavy sea surface near you ---------- */
-function seaAtUnit(x,y,z){const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),pd2=0;return fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+fBump(x,y,z)<0.5}
+function seaAtUnit(x,y,z){if(EARTH.ok)return !eLandAt(x,y,z);const pd=Math.hypot(x-PADDIR[0],y-PADDIR[1],z-PADDIR[2]),pd2=0;return fbm(x*1.9+7,y*1.9,z*1.9-3)+Math.exp(-pd*pd*40)*0.35+fBump(x,y,z)<0.5}
 function isSea(b,dx,dy,dz,t){if(BODIES[b].kind!=='terra')return false;const r=Math.hypot(dx,dy,dz)||1,th=rotAng(b,t),c=Math.cos(th),s=Math.sin(th);return seaAtUnit((c*dx+s*dy)/r,dz/r,(-s*dx+c*dy)/r)}
 function waveH(x,y,z,tt){// a few rolling swells plus small ripples (metres)
   return 0.7*Math.sin(x*9000+tt*0.8)+0.5*Math.sin(z*7600-tt*0.95+y*5000)+0.25*Math.sin((x+z)*16000+tt*1.7)}
