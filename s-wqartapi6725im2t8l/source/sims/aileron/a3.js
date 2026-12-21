@@ -44,7 +44,10 @@ function prop(r,blades,mat){const G=new THREE.Group(),hub=new THREE.Mesh(new THR
   for(let i=0;i<blades;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(r*0.12,r,0.04),MAT.dark);b.position.y=r/2;b.rotation.y=0.35;const h=new THREE.Group();h.add(b);h.rotation.z=i*2*Math.PI/blades;bl.add(h)}
   G.add(bl);const disc=new THREE.Mesh(new THREE.CircleGeometry(r,32),MAT.blur);G.add(disc);G.userData={bl,disc};return G}
 function navLights(G,b,tailZ,tailY){mats();const mk=(m,x,y,z)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,4),m);s.position.set(x,y,z);G.add(s);return s};
-  const L=[mk(MAT.nav.g,b/2,0,0),mk(MAT.nav.r,-b/2,0,0),mk(MAT.nav.w,0,tailY,tailZ)];const strobe=mk(MAT.nav.w,0,-0.2,0);strobe.scale.setScalar(1.5);G.userData.strobe=strobe;G.userData.nav=L}
+  // put the red and green lights exactly on the real wingtips (the outermost points of the model)
+  let tipR=null,tipL=null;try{G.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(G.matrixWorld).invert(),v=new THREE.Vector3();G.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const pa=o.geometry.attributes.position,m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m);if(!tipR||v.x>tipR.x)tipR=v.clone();if(!tipL||v.x<tipL.x)tipL=v.clone()}})}catch(e){}
+  const okT=t=>t&&Math.abs(Math.abs(t.x)-b/2)<b*0.2;
+  const L=[okT(tipR)?mk(MAT.nav.g,tipR.x+0.05,tipR.y,tipR.z):mk(MAT.nav.g,b/2,0,0),okT(tipL)?mk(MAT.nav.r,tipL.x-0.05,tipL.y,tipL.z):mk(MAT.nav.r,-b/2,0,0),mk(MAT.nav.w,0,tailY,tailZ)];const strobe=mk(MAT.nav.w,0,-0.2,0);strobe.scale.setScalar(1.5);G.userData.strobe=strobe;G.userData.nav=L}
 
 /* ---------- the five builders ---------- */
 function buildAC(id,forPark){const M=mats(),A=ACS[id],G=new THREE.Group(),P=paint(A.col),P2=paint(A.col2);const U={ctl:[],props:[],gear:[],flaps:[],spoil:[]};G.userData=U;
@@ -85,8 +88,8 @@ function buildAC(id,forPark){const M=mats(),A=ACS[id],G=new THREE.Group(),P=pain
     addW(wing(16.5,7.2,1.6,0.12,26,5,M.white,[0.62,0.86,0.2,'ail']),-1.0,0.0);
     for(const s of [1,-1]){const fp=new THREE.Group();fp.position.set(s*5,-0.7,4.6);const fb=new THREE.Mesh(new THREE.BoxGeometry(6.5,0.12,1.3),M.white);fb.position.z=0.65;fp.add(fb);G.add(fp);U.flaps.push(fp);
       const sp=new THREE.Group();sp.position.set(s*6.5,-0.42,3.8);const sb=new THREE.Mesh(new THREE.BoxGeometry(4.5,0.06,0.9),M.white);sb.position.z=0.45;sp.add(sb);G.add(sp);U.spoil.push(sp);
-      const en=fuse([[1.6,0.55],[0.5,0.95],[-2,1.05],[-2.6,0.98]],M.white);en.position.set(s*5.7,-2.0,-3.2);G.add(en);const fan=new THREE.Mesh(new THREE.CircleGeometry(0.92,20),M.dark);fan.position.set(s*5.7,-2.0,-5.78);fan.rotation.y=Math.PI;G.add(fan);
-      const ac=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.1,6,24),P);ac.position.set(s*5.7,-2.0,-5.8);G.add(ac);const py=new THREE.Mesh(new THREE.BoxGeometry(0.3,1.0,3),M.white);py.position.set(s*5.7,-1.25,-2.8);G.add(py)}
+      const en=fuse([[1.6,0.55],[0.5,0.95],[-2,1.05],[-2.6,0.98]],M.white);en.position.set(s*5.7,-1.8,-3.2);G.add(en);const fan=new THREE.Mesh(new THREE.CircleGeometry(0.92,20),M.dark);fan.position.set(s*5.7,-1.8,-5.78);fan.rotation.y=Math.PI;G.add(fan);
+      const ac=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.1,6,24),P);ac.position.set(s*5.7,-1.8,-5.8);G.add(ac);const py=new THREE.Mesh(new THREE.BoxGeometry(0.34,1.35,7.2),M.white);py.position.set(s*5.7,-0.95,-1.3);G.add(py)}
     const fin=new THREE.Mesh(finGeo(7,6.5,2.4,38,0.11),P);fin.position.set(0,1.6,13.2);G.add(fin);addW(wing(6.2,4,1.6,0.1,30,6,M.white,[0.05,0.95,0.3,'elev']),0.6,16.2);
     const rp=new THREE.Group();rp.position.set(0,4.5,18.4);const rb=new THREE.Mesh(new THREE.BoxGeometry(0.15,5,1.2),P);rb.position.z=0.6;rp.add(rb);rp.userData={key:'rud'};G.add(rp);U.ctl.push(rp);
     U.gear.push(gearLeg(0,-1.3,-13.2,2.0,0.45,true),gearLeg(3.2,-1.4,1.6,2.2,0.62,true),gearLeg(-3.2,-1.4,1.6,2.2,0.62,true));navLights(G,34.5,19.2,0.8)}

@@ -88,7 +88,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
   <span class="k">SPD</span><button class="btn" data-a="spd" data-d="-1">-</button><output id="apS">0</output><button class="btn" data-a="spd" data-d="1">+</button></div>
 </div>
 <div id="ctl" class="hide">
- <div id="topBtns2" style="position:absolute;left:var(--gut);top:var(--top);pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-k="Escape">Pause</button><button class="btn" data-k="v" id="bCam">Chase</button><button class="btn" data-k="m">Map</button><button class="btn" data-k="n">Next airport</button><button class="btn" data-k="t">Sim speed</button><button class="btn thrB" id="bThrDn" title="Throttle down (F or Ctrl, hold). I = idle">Throttle -</button><button class="btn thrB" id="bThrUp" title="Throttle up (R or Shift, hold)">Throttle +</button></div>
+ <div id="topBtns2" style="position:absolute;left:var(--gut);top:var(--top);pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-k="Escape">Pause</button><button class="btn" data-k="v" id="bCam">Chase</button><button class="btn" data-k="m">Map</button><button class="btn" data-k="n">Next airport</button><button class="btn" data-k="t">Sim speed</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" data-k="g">Gear</button><button class="btn" id="bRadio" onclick="this.blur();window.dispatchEvent(new KeyboardEvent('keydown',{key:'y'}))">Radio</button><button class="btn" id="bKeys" title="Show all the controls (or press ?)">Controls</button><button class="btn thrB" id="bThrDn" title="Throttle down (F or Ctrl, hold). I = idle">Throttle -</button><button class="btn thrB" id="bThrUp" title="Throttle up (R or Shift, hold)">Throttle +</button></div>
  <div class="tOnly"><div id="tStick"><div id="tKnob"></div></div><div id="tThr"><div id="tThrK"></div></div>
  <div id="tBtns"><button class="btn" data-k="g">Gear</button><button class="btn" data-k="z">Auto</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" id="tBrake">Brake</button><button class="btn" data-k="p">Park</button></div></div>
 </div>
@@ -112,12 +112,12 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
   <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
   <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
   <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>
-  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
+  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Swap radio frequencies</span><kbd>U</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
   <div><span>Sim speed (any time)</span><kbd>T</kbd></div><div><span>Engine on / off</span><kbd>K</kbd></div><div><span>Pause</span><kbd>Esc</kbd></div></div>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6">On a phone or tablet, use the stick on the left and the throttle on the right. A game controller also works: left stick to fly, right trigger for power.<br>Taking off: full power, keep straight, then pull back gently at the rotate speed. Landing: aim at the white bars, keep the approach speed, and raise the nose a little just above the runway. The PAPI lights next to the runway show 2 white and 2 red when your slope is right.</p>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6"><b style="color:var(--ink)">Real physics.</b> Every plane is flown by a full 6-axis model: lift, drag and stall from the angle of attack, flaps, gear and spoiler drag, ground effect near the runway, a standard atmosphere (thin air up high means less lift and engine power), wind, gusts, thermals and ridge lift. Single-prop planes pull left at full power, so add some right rudder (E) on takeoff. Stall a yawing plane and it spins. Jets get extra drag near the speed of sound. Wet runways in rain are slippery, so brake early. The wheels are real springs: land harder than about 800 fpm and the gear breaks.</p></div>
  <div id="pSet" class="pane card hide set"><div class="grid2" style="align-items:start">
-  <div><label><input type="checkbox" id="sEasy"> Easy mode (wings level themselves, hard to stall)</label><label><input type="checkbox" id="sMetric"> Metric units</label><label><input type="checkbox" id="sInv"> Invert pitch (Up pulls the nose up)</label><label><input type="checkbox" id="sYoke"> Mouse flies the plane</label><label><input type="checkbox" id="sCall"> Spoken height callouts</label></div>
+  <div><label><input type="checkbox" id="sEasy"> Easy mode (wings level themselves, hard to stall)</label><label><input type="checkbox" id="sARud"> Auto-rudder (smooth, coordinated turns)</label><label><input type="checkbox" id="sTAs"> Nose hold (let go and the nose stays put; roll and yaw stay free)</label><label><input type="checkbox" id="sMetric"> Metric units</label><label><input type="checkbox" id="sInv"> Invert pitch (Up pulls the nose up)</label><label><input type="checkbox" id="sYoke"> Mouse flies the plane</label><label><input type="checkbox" id="sCall"> Spoken height callouts</label></div>
   <div class="fld"><span class="k">Volume</span><input type="range" id="sVol" min="0" max="1" step="0.05"><span class="k">Graphics</span><select id="sQual"><option value="high">High (shadows)</option><option value="low">Fast</option></select><span class="k">Starting view</span><select id="sCam"><option value="chase">Chase</option><option value="cockpit">Cockpit</option></select></div></div></div>
  <p class="k" style="margin-top:14px"><a href="../simulations/" style="color:var(--dim)">More simulators</a></p>
 </div></div>
@@ -131,6 +131,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
 <script>
 /* Aileron: an open-world flight simulator. Everything (world, airports, aircraft) is generated in code. */
 (()=>{'use strict';
+if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,DEG=Math.PI/180,RAD=180/Math.PI,G0=9.81,KT=1.94384,FT=3.28084;
 const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)};
@@ -424,7 +425,10 @@ function prop(r,blades,mat){const G=new THREE.Group(),hub=new THREE.Mesh(new THR
   for(let i=0;i<blades;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(r*0.12,r,0.04),MAT.dark);b.position.y=r/2;b.rotation.y=0.35;const h=new THREE.Group();h.add(b);h.rotation.z=i*2*Math.PI/blades;bl.add(h)}
   G.add(bl);const disc=new THREE.Mesh(new THREE.CircleGeometry(r,32),MAT.blur);G.add(disc);G.userData={bl,disc};return G}
 function navLights(G,b,tailZ,tailY){mats();const mk=(m,x,y,z)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,4),m);s.position.set(x,y,z);G.add(s);return s};
-  const L=[mk(MAT.nav.g,b/2,0,0),mk(MAT.nav.r,-b/2,0,0),mk(MAT.nav.w,0,tailY,tailZ)];const strobe=mk(MAT.nav.w,0,-0.2,0);strobe.scale.setScalar(1.5);G.userData.strobe=strobe;G.userData.nav=L}
+  // put the red and green lights exactly on the real wingtips (the outermost points of the model)
+  let tipR=null,tipL=null;try{G.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(G.matrixWorld).invert(),v=new THREE.Vector3();G.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const pa=o.geometry.attributes.position,m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m);if(!tipR||v.x>tipR.x)tipR=v.clone();if(!tipL||v.x<tipL.x)tipL=v.clone()}})}catch(e){}
+  const okT=t=>t&&Math.abs(Math.abs(t.x)-b/2)<b*0.2;
+  const L=[okT(tipR)?mk(MAT.nav.g,tipR.x+0.05,tipR.y,tipR.z):mk(MAT.nav.g,b/2,0,0),okT(tipL)?mk(MAT.nav.r,tipL.x-0.05,tipL.y,tipL.z):mk(MAT.nav.r,-b/2,0,0),mk(MAT.nav.w,0,tailY,tailZ)];const strobe=mk(MAT.nav.w,0,-0.2,0);strobe.scale.setScalar(1.5);G.userData.strobe=strobe;G.userData.nav=L}
 
 /* ---------- the five builders ---------- */
 function buildAC(id,forPark){const M=mats(),A=ACS[id],G=new THREE.Group(),P=paint(A.col),P2=paint(A.col2);const U={ctl:[],props:[],gear:[],flaps:[],spoil:[]};G.userData=U;
@@ -465,8 +469,8 @@ function buildAC(id,forPark){const M=mats(),A=ACS[id],G=new THREE.Group(),P=pain
     addW(wing(16.5,7.2,1.6,0.12,26,5,M.white,[0.62,0.86,0.2,'ail']),-1.0,0.0);
     for(const s of [1,-1]){const fp=new THREE.Group();fp.position.set(s*5,-0.7,4.6);const fb=new THREE.Mesh(new THREE.BoxGeometry(6.5,0.12,1.3),M.white);fb.position.z=0.65;fp.add(fb);G.add(fp);U.flaps.push(fp);
       const sp=new THREE.Group();sp.position.set(s*6.5,-0.42,3.8);const sb=new THREE.Mesh(new THREE.BoxGeometry(4.5,0.06,0.9),M.white);sb.position.z=0.45;sp.add(sb);G.add(sp);U.spoil.push(sp);
-      const en=fuse([[1.6,0.55],[0.5,0.95],[-2,1.05],[-2.6,0.98]],M.white);en.position.set(s*5.7,-2.0,-3.2);G.add(en);const fan=new THREE.Mesh(new THREE.CircleGeometry(0.92,20),M.dark);fan.position.set(s*5.7,-2.0,-5.78);fan.rotation.y=Math.PI;G.add(fan);
-      const ac=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.1,6,24),P);ac.position.set(s*5.7,-2.0,-5.8);G.add(ac);const py=new THREE.Mesh(new THREE.BoxGeometry(0.3,1.0,3),M.white);py.position.set(s*5.7,-1.25,-2.8);G.add(py)}
+      const en=fuse([[1.6,0.55],[0.5,0.95],[-2,1.05],[-2.6,0.98]],M.white);en.position.set(s*5.7,-1.8,-3.2);G.add(en);const fan=new THREE.Mesh(new THREE.CircleGeometry(0.92,20),M.dark);fan.position.set(s*5.7,-1.8,-5.78);fan.rotation.y=Math.PI;G.add(fan);
+      const ac=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.1,6,24),P);ac.position.set(s*5.7,-1.8,-5.8);G.add(ac);const py=new THREE.Mesh(new THREE.BoxGeometry(0.34,1.35,7.2),M.white);py.position.set(s*5.7,-0.95,-1.3);G.add(py)}
     const fin=new THREE.Mesh(finGeo(7,6.5,2.4,38,0.11),P);fin.position.set(0,1.6,13.2);G.add(fin);addW(wing(6.2,4,1.6,0.1,30,6,M.white,[0.05,0.95,0.3,'elev']),0.6,16.2);
     const rp=new THREE.Group();rp.position.set(0,4.5,18.4);const rb=new THREE.Mesh(new THREE.BoxGeometry(0.15,5,1.2),P);rb.position.z=0.6;rp.add(rb);rp.userData={key:'rud'};G.add(rp);U.ctl.push(rp);
     U.gear.push(gearLeg(0,-1.3,-13.2,2.0,0.45,true),gearLeg(3.2,-1.4,1.6,2.2,0.62,true),gearLeg(-3.2,-1.4,1.6,2.2,0.62,true));navLights(G,34.5,19.2,0.8)}
@@ -650,9 +654,16 @@ function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
   if(AP.on)apFly(P,dt,pitch,roll);else{
     const at=attitude(P);
     // easy mode: wings level themselves, rudder is coordinated, and the stall is hard to reach
-    if(SAVE.set.easy&&!P.onGround){if(Math.abs(roll)<0.05)roll=clamp(-at.bank*0.03+P.w.z*0.4,-0.5,0.5);yaw+=clamp(P.beta*RAD*0.12,-0.6,0.6);
+    if(SAVE.set.easy&&!P.onGround){const BH=IN.bh||(IN.bh={t:null});if(Math.abs(roll)<0.05){if(BH.t==null)BH.t=Math.abs(at.bank)<5?0:clamp(at.bank,-45,45);roll=clamp((BH.t-at.bank)*0.03+P.w.z*0.4,-0.5,0.5)}else BH.t=null;yaw+=clamp(P.beta*RAD*0.12,-0.6,0.6);
       const asMax=(A.CLmax+A.flapCL*P.flapA-A.CL0-A.flapCL*P.flapA*0.75)/A.CLa;if(pitch>0&&P.alpha>asMax-0.06)pitch*=clamp((asMax-P.alpha)/0.06,0,1);
       if(Math.abs(at.bank)>60&&roll*at.bank>0)roll*=0.2}
+    if((P.onGround||P.ias<=15)&&IN.nh)IN.nh.t=null;if(P.onGround&&IN.bh)IN.bh.t=null;
+    // assists, on by default like most modern sims: auto-rudder keeps turns coordinated, turn assist holds the nose up in a bank
+    if(!P.onGround&&P.ias>15){if(!SAVE.set.easy&&SAVE.set.autoRud!==false&&Math.abs(yaw)<0.1)yaw+=clamp(P.beta*RAD*0.1+P.ail*0.12,-0.5,0.5);
+      // nose hold: let go of pitch and the nose stays where you left it (roll and yaw stay free)
+      const NH=IN.nh||(IN.nh={t:null,i:0});
+      if(SAVE.set.turnAs!==false&&Math.abs(pitch)<0.04&&Math.abs(at.bank)<75&&P.stall<0.2&&!SAVE.set.yoke){if(NH.t==null){NH.t=clamp(at.pitch,-20,25);NH.i=P.elev}
+        const e=NH.t-at.pitch;NH.i=clamp(NH.i+e*dt*0.06,-0.8,0.8);pitch=clamp(NH.i+e*0.1-P.w.x*1.6,-0.8,0.8)}else NH.t=null}
     P.elev=clamp(pitch,-1,1);P.ail=clamp(roll,-1,1);P.rud=clamp(yaw,-1,1)}
   P.steer=clamp(P.rud+(P.onGround&&!AP.on?IN.roll*0.4:0),-1,1);
   P.gearA=clamp(P.gearA+(P.gearDown?1:-1)*dt/(A.retract?5:0.1),0,1);const fT=A.flaps[P.flapI]/A.flaps[A.flaps.length-1];P.flapA+=clamp(fT-P.flapA,-dt*0.25,dt*0.25);P.spoilA+=clamp((P.spoil||(P.onGround&&P.spoil!==0&&A.spoil&&P.thr<0.05&&P.touch&&P.ias>20?1:0))-P.spoilA,-dt*2,dt*2)}
@@ -839,6 +850,16 @@ function menuScene(dt){// slow fly-over behind the menu
 function togglePause(force){if(GAME.mode!=='fly')return;GAME.paused=force!=null?force:!GAME.paused;$('pause').classList.toggle('hide',!GAME.paused);if(SND.ctx)GAME.paused?SND.ctx.suspend():SND.ctx.resume()}
 // on-screen throttle buttons: hold to move the throttle
 (()=>{const hold=(id,k)=>{const b=document.getElementById(id);if(!b)return;const on=e=>{e.preventDefault();IN[k]=1},off=()=>{IN[k]=0};b.addEventListener('pointerdown',on);for(const t of ['pointerup','pointerleave','pointercancel'])b.addEventListener(t,off)};hold('bThrDn','thrDn');hold('bThrUp','thrUp')})();
+// Controls button: shows every key (and the phone controls) over the flight, and pauses while open
+(()=>{const ov=document.createElement('div');ov.id='keysOv';ov.className='hide';ov.style.cssText='position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.55);padding:16px;box-sizing:border-box';
+  const box=document.createElement('div');box.className='card';box.style.cssText='max-width:980px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px;box-sizing:border-box';ov.appendChild(box);document.body.appendChild(ov);
+  let wasP=false;const open=()=>{const src=document.querySelector('#pHow .keys');box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:18px">Controls</b><button class="btn" id="keysX">Close (Esc)</button></div>'+(src?'<div class="keys">'+src.innerHTML+'</div>':'')+
+    '<p style="color:#9fb4c8;line-height:1.5;margin:12px 0 0">Phone or tablet: the stick on the left flies the plane, the bar on the right is the throttle. Game controller: left stick to fly, right trigger for power, left trigger to reduce it. Autopilot (Z): moving the throttle yourself takes it over; press SPD + or - to hand it back.</p>';
+    box.querySelector('#keysX').onclick=close;wasP=GAME.paused;if(GAME.mode==='fly'&&!GAME.paused)togglePause(true);$('pause').classList.add('hide');ov.classList.remove('hide')};
+  const close=()=>{ov.classList.add('hide');if(GAME.mode==='fly'&&!wasP)togglePause(false)};
+  ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
+  const b=$('bKeys');if(b)b.onclick=e=>{e.currentTarget.blur();open()};
+  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const on=!ov.classList.contains('hide');if(on&&(e.key==='Escape'||e.key==='?')){e.stopImmediatePropagation();close()}else if(!on&&e.key==='?'&&GAME.mode==='fly'){e.stopImmediatePropagation();open()}},true)})();
 
 // ================= lessons, challenges, landing grades, menus and start-up =================
 const EVS=new Set();function ev(n){EVS.add(n);if(GAME.mission)GAME.mission.ev.add(n)}
@@ -951,7 +972,7 @@ function menuFill(){const ac=$('acList');ac.innerHTML=AC_ORDER.map(id=>{const A=
   const card=(d)=>{const s=SAVE.stars[d.id]||0;return`<button class="mis" data-m="${d.id}"><b>${d.name}</b><i>${ACS[d.ac].name} · ${APT(d.apt).name}</i><span>${d.brief.split('. ')[0]}.</span><em>${'\u2605'.repeat(s)}${'\u2606'.repeat(3-s)}</em></button>`};
   $('lesList').innerHTML=LESSONS.map(card).join('');$('chList').innerHTML=CHALLENGES.map(card).join('');
   const tot=[...LESSONS,...CHALLENGES].reduce((s,d)=>s+(SAVE.stars[d.id]||0),0);$('starTot').textContent=tot+' / '+(LESSONS.length+CHALLENGES.length)*3+' stars';
-  const S=SAVE.set;$('sMetric').checked=S.metric;$('sEasy').checked=S.easy;$('sInv').checked=!!S.invert;$('sYoke').checked=S.yoke;$('sCall').checked=S.callouts;$('sVol').value=S.vol;$('sQual').value=S.quality;$('sCam').value=S.cam0||'chase'}
+  const S=SAVE.set;$('sMetric').checked=S.metric;$('sEasy').checked=S.easy;$('sARud').checked=S.autoRud!==false;$('sTAs').checked=S.turnAs!==false;$('sInv').checked=!!S.invert;$('sYoke').checked=S.yoke;$('sCall').checked=S.callouts;$('sVol').value=S.vol;$('sQual').value=S.quality;$('sCam').value=S.cam0||'chase'}
 function freeLabels(){const h=+$('fHour').value;$('fHourL').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round((h%1)*60)).padStart(2,'0');$('fWindL').textContent=$('fWind').value+' kt from '+String($('fWdir').value).padStart(3,'0')+'°'}
 function readFree(){const F=SAVE.free;F.apt=$('fApt').value;F.dest=$('fDest').value;F.start=$('fStart').value;F.hour=+$('fHour').value;F.wx=$('fWx').value;F.wind=+$('fWind').value;F.wdir=+$('fWdir').value;persist();return Object.assign({},F,{dest:F.dest||F.apt})}
 function menuInit(){const m=$('menu');m.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -962,7 +983,7 @@ function menuInit(){const m=$('menu');m.addEventListener('click',e=>{const t=e.t
     if(t.id==='fMap'){toggleMap(true);GAME.pickMap=true}});
   ['fHour','fWind','fWdir'].forEach(id=>$(id).addEventListener('input',freeLabels));
   const S=SAVE.set,bind=(id,k,f)=>$(id).addEventListener('change',e=>{S[k]=f?f(e.target):e.target.checked;persist();if(k==='quality'){GFX.r.shadowMap.enabled=S.quality!=='low'}});
-  bind('sMetric','metric');bind('sEasy','easy');bind('sInv','invert');bind('sYoke','yoke');bind('sCall','callouts');bind('sVol','vol',t=>+t.value);bind('sQual','quality',t=>t.value);bind('sCam','cam0',t=>t.value);
+  bind('sMetric','metric');bind('sEasy','easy');bind('sARud','autoRud');bind('sTAs','turnAs');bind('sInv','invert');bind('sYoke','yoke');bind('sCall','callouts');bind('sVol','vol',t=>+t.value);bind('sQual','quality',t=>t.value);bind('sCam','cam0',t=>t.value);
   $('bigC').addEventListener('click',e=>{const a=mapPick(e);if(!a)return;if(GAME.mode==='menu'||GAME.pickMap){$('fApt').value=a.code;drawBig(a);GAME.pickMap=false;setTimeout(()=>toggleMap(false),350)}else{GAME.nav={a,end:null};drawBig();toast('Navigating to '+a.name,2);ev('nav')}});
   $('mapX').onclick=()=>toggleMap(false);
   // in flight
@@ -986,6 +1007,61 @@ async function boot(){const L=$('loadTxt');L.textContent='Shaping the land';awai
   $('loading').classList.add('hide');$('menu').classList.remove('hide');requestAnimationFrame(frame);
   const q=new URLSearchParams(location.search);if(q.get('fly')){SAVE.free.ac=q.get('fly');startFlight(Object.assign({},SAVE.free,{ac:q.get('fly'),start:q.get('start')||'rwy',apt:q.get('apt')||'HBF',dest:q.get('apt')||'HBF'}))}
   window.AIL={controls,apToggle,ilsInfo,gradeLanding,GAME,APTS,ACS,startFlight,missionStart,LESSONS,CHALLENGES,AP,apBtn,attitude,setCam,KEYS,GFX,NP,WX,applyWx,lightingTick,stepPlane,onKey,toMenu,surfaceH}}
+/* ---------- radio and air traffic control ---------- */
+const RADIO={act:0,sby:0,open:false,log:[],clr:{},said:{},atisN:0};
+function fq(code,k){let h=0;for(const c of code)h=(h*31+c.charCodeAt(0))%9973;const ch=n=>Math.round(n/0.025)*0.025;
+  return k==='atis'?ch(126.0+(h%120)*0.025):k==='gnd'?ch(121.6+(h%14)*0.025):ch(118.1+(h%76)*0.025)}
+const CENTER=132.45;
+const fmtF=f=>f.toFixed(3);
+function stations(P){const out=[],x=P.pos.x,z=P.pos.z;
+  for(const a of APTS){const d=Math.hypot(a.x-x,a.z-z);if(d>60000)continue;out.push({a,d,k:'atis',f:fq(a.code,'atis'),nm:a.name+' ATIS'},{a,d,k:'gnd',f:fq(a.code,'gnd'),nm:a.name+' Ground'},{a,d,k:'twr',f:fq(a.code,'twr'),nm:a.name+' Tower'})}
+  out.sort((p,q)=>p.d-q.d);out.push({a:null,d:0,k:'ctr',f:CENTER,nm:'Islands Center'});return out}
+function rwyFor(a){const wd=WX.windDir||0,e1=a.hdg,e2=(a.hdg+180)%360,hw=h=>Math.cos((wd-h)*DEG);const h=hw(e1)>=hw(e2)?e1:e2;return{hdg:h,nm:String(Math.round(h/10)||36).padStart(2,'0')}}
+function tuned(P){const f=RADIO.act;return stations(P).find(s=>Math.abs(s.f-f)<0.001&&(s.k==='ctr'||s.d<(s.k==='gnd'?15000:s.k==='twr'?40000:60000)))||null}
+function cs(){const A=GAME.P.A;return A.name+' '+(GAME.P.callN||(GAME.P.callN=String(100+Math.floor(Math.random()*900))))}
+function rlog(who,t,speak){RADIO.log.push({who,t});RADIO.log=RADIO.log.slice(-6);if(speak)say(t);if(!RADIO.open)toast(who+': '+t,5);atcDraw()}
+function windTxt(){return WX.windK<2?'wind calm':`wind ${String(Math.round(WX.windDir/10)*10).padStart(3,'0')} at ${Math.round(WX.windK)}`}
+function atcMsgs(P){const s=tuned(P);if(!s)return[];const a=s.a,on=P.onGround,slow=P.ias<25,near=a?Math.hypot(a.x-P.pos.x,a.z-P.pos.z):0,M=[];
+  if(s.k==='atis')M.push(['Listen to ATIS',()=>{const r=rwyFor(a),L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'[RADIO.atisN++%26],vis=WX.vis>=9000?'visibility 10 kilometres or more':'visibility '+(WX.vis/1000).toFixed(1)+' kilometres',sky={clear:'sky clear',few:'few clouds',cloudy:'broken clouds',overcast:'overcast',rain:'rain, overcast',storm:'thunderstorms',fog:'fog'}[WX.kind]||WX.kind;
+    rlog(s.nm,`${a.name} information ${L}. ${windTxt()}, ${vis}, ${sky}. Landing and departing runway ${r.nm}. Advise on initial contact you have information ${L}.`,true);RADIO.clr.atis=a.code}]);
+  if(s.k==='gnd'&&on)M.push(['Request taxi',()=>{const r=rwyFor(a);rlog('You',`${a.name} Ground, ${cs()}, ready to taxi${RADIO.clr.atis===a.code?' with the ATIS':''}.`);setTimeout(()=>{rlog(s.nm,`${cs()}, taxi to runway ${r.nm}, hold short. Contact Tower on ${fmtF(fq(a.code,'twr'))} when ready.`,true);RADIO.clr.taxi=a.code;RADIO.sby=fq(a.code,'twr');atcDraw()},1200)}]);
+  if(s.k==='twr'&&on&&slow)M.push(['Ready for departure',()=>{const r=rwyFor(a);rlog('You',`${a.name} Tower, ${cs()}, holding short runway ${r.nm}, ready for departure.`);setTimeout(()=>{rlog(s.nm,`${cs()}, ${windTxt()}, runway ${r.nm}, cleared for takeoff.`,true);RADIO.clr.to=a.code;RADIO.sby=CENTER;atcDraw();try{ev('atcTO')}catch(e){}},1200)}]);
+  if(s.k==='twr'&&!on&&near<40000){M.push(['Request full-stop landing',()=>{const r=rwyFor(a);rlog('You',`${a.name} Tower, ${cs()}, ${(near/1852).toFixed(0)} miles out, inbound for landing.`);setTimeout(()=>{rlog(s.nm,`${cs()}, ${windTxt()}, runway ${r.nm}, cleared to land.`,true);RADIO.clr.land=a.code;atcDraw();try{ev('atcLand')}catch(e){}},1200)}],
+    ['Request touch and go',()=>{const r=rwyFor(a);rlog('You',`${a.name} Tower, ${cs()}, request touch and go.`);setTimeout(()=>{rlog(s.nm,`${cs()}, runway ${r.nm}, cleared touch and go.`,true);RADIO.clr.land=a.code;RADIO.clr.to=a.code;atcDraw()},1200)}],
+    ['Leaving the area',()=>{rlog('You',`${a.name} Tower, ${cs()}, leaving your airspace.`);setTimeout(()=>{rlog(s.nm,`${cs()}, frequency change approved. Good day.`,true);RADIO.sby=CENTER;atcDraw()},1000)}])}
+  if(s.k==='ctr'&&!on){const d=GAME.nav&&GAME.nav.a;M.push(['Request flight following',()=>{rlog('You',`Islands Center, ${cs()}, ${Math.round(P.pos.y*FT/100)*100} feet, request flight following${d?' to '+d.name:''}.`);setTimeout(()=>{rlog('Islands Center',`${cs()}, radar contact, ${Math.round(P.pos.y*FT/100)*100} feet. Maintain VFR.${d?' '+d.name+' tower is on '+fmtF(fq(d.code,'twr'))+'.':''}`,true);RADIO.clr.ff=1;if(d)RADIO.sby=fq(d.code,'twr');atcDraw()},1300)}]);
+    if(RADIO.clr.ff)M.push(['Cancel flight following',()=>{rlog('You',`Islands Center, ${cs()}, cancel flight following.`);setTimeout(()=>{rlog('Islands Center',`${cs()}, radar service terminated, squawk VFR. Good day.`,true);RADIO.clr.ff=0;atcDraw()},1000)}])}
+  if(s.k==='twr'&&on&&!slow)M.push(['Clear of the runway',()=>{}]);
+  return M.filter(m=>m[0]!=='Clear of the runway')}
+// the tower answers on its own when you take off or land without asking
+function atcTick(P){if(!P||GAME.mode!=='fly')return;const a=APTS.reduce((b,q)=>Math.hypot(q.x-P.pos.x,q.z-P.pos.z)<Math.hypot(b.x-P.pos.x,b.z-P.pos.z)?q:b,APTS[0]),d=Math.hypot(a.x-P.pos.x,a.z-P.pos.z);
+  const wasG=RADIO.g;RADIO.g=P.onGround;if(wasG===undefined)return;
+  if(wasG&&!P.onGround&&d<3000){if(RADIO.clr.to!==a.code&&!RADIO.said['to'+a.code]){RADIO.said['to'+a.code]=1;toast(a.name+' Tower: you took off without a clearance. Next time call Tower first (Radio button).',6)}RADIO.clr.to=null}
+  if(!wasG&&P.onGround&&d<3000){const t=tuned(P);if(RADIO.clr.land===a.code){if(t&&t.k==='twr')setTimeout(()=>rlog(t.nm,`${cs()}, exit the runway when able, contact Ground on ${fmtF(fq(a.code,'gnd'))}.`,true),2500);RADIO.sby=fq(a.code,'gnd');try{ev('atcLanded')}catch(e){}}
+    else if(!RADIO.said['ld'+a.code]&&P.ias>20){RADIO.said['ld'+a.code]=1;toast(a.name+' Tower: you landed without a clearance. Call Tower when you are inbound.',6)}RADIO.clr.land=null}}
+/* the radio panel: active and standby frequency, swap, tuning knob and the station list */
+const atcBox=document.createElement('div');atcBox.id='atc';atcBox.className='card hide';
+atcBox.style.cssText='position:fixed;right:12px;top:56px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;z-index:30;padding:12px;box-sizing:border-box;font-size:13px;pointer-events:auto';
+document.body.appendChild(atcBox);
+function atcDraw(){if(!RADIO.open||!GAME.P)return;const P=GAME.P,t=tuned(P),st=stations(P).slice(0,13),M=atcMsgs(P);
+  const html=`<div style="display:flex;justify-content:space-between;align-items:center"><b>COM 1 radio</b><button class="btn" data-a="x">Close (Y)</button></div>
+  <div style="display:flex;gap:8px;align-items:center;margin:10px 0;font-family:'IBM Plex Mono',monospace">
+   <div style="flex:1;background:#05080d;border:1px solid #2a3a4c;border-radius:8px;padding:6px 8px"><div class="k">Active</div><div style="font-size:20px;color:#7dffb0">${fmtF(RADIO.act)}</div><div style="color:#9fb4c8;font-size:11px;min-height:14px">${t?t.nm:'no station'}</div></div>
+   <button class="btn" data-a="swap" title="Swap active and standby">&#8644;</button>
+   <div style="flex:1;background:#05080d;border:1px solid #2a3a4c;border-radius:8px;padding:6px 8px"><div class="k">Standby</div><div style="font-size:20px;color:#ffd166">${fmtF(RADIO.sby)}</div><div style="display:flex;gap:4px;margin-top:2px"><button class="btn" data-a="m-">-</button><button class="btn" data-a="m+">+</button><span class="k" style="align-self:center">MHz</span><button class="btn" data-a="k-">-</button><button class="btn" data-a="k+">+</button><span class="k" style="align-self:center">kHz</span></div></div></div>
+  <div class="k" style="margin:4px 0">Say</div><div style="display:flex;flex-direction:column;gap:4px">${M.length?M.map((m,i)=>`<button class="btn" style="text-align:left" data-m="${i}">${i+1}. ${m[0]}</button>`).join(''):`<div style="color:#9fb4c8">${t?'Nothing to ask this station right now.':'Nobody is on this frequency. Pick one below, then swap it to active.'}</div>`}</div>
+  <div style="margin-top:8px;background:#05080d;border-radius:8px;padding:6px 8px;min-height:40px;font-size:12px;line-height:1.45">${RADIO.log.map(l=>`<div><b style="color:${l.who==='You'?'#7fc8ff':'#7dffb0'}">${l.who}:</b> ${l.t}</div>`).join('')||'<span style="color:#9fb4c8">Radio log</span>'}</div>
+  <div class="k" style="margin:8px 0 4px">Nearby frequencies (click to put in standby)</div><div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px">${st.map(s=>`<a href="#" data-f="${s.f}" style="color:#dfe8f3;text-decoration:none">${s.nm}${s.a?` <span style="color:#7f8fa3">${(s.d/1852).toFixed(0)} nm</span>`:''}</a><span style="font-family:'IBM Plex Mono',monospace;color:#ffd166">${fmtF(s.f)}</span>`).join('')}</div>`;
+  if(html===atcBox._h)return;atcBox._h=html;atcBox.innerHTML=html;
+  atcBox.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.preventDefault();const a=b.dataset.a;if(a==='x')return atcOpen(false);if(a==='swap'){[RADIO.act,RADIO.sby]=[RADIO.sby,RADIO.act];try{ev('swapFreq')}catch(e){}}
+    const lo=118,hi=136.975;if(a==='m-')RADIO.sby-=1;if(a==='m+')RADIO.sby+=1;if(a==='k-')RADIO.sby-=0.025;if(a==='k+')RADIO.sby+=0.025;RADIO.sby=Math.round(Math.min(hi,Math.max(lo,RADIO.sby))/0.025)*0.025;atcDraw()});
+  atcBox.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=M[+b.dataset.m];if(m)m[1]()});
+  atcBox.querySelectorAll('[data-f]').forEach(b=>b.onclick=e=>{e.preventDefault();RADIO.sby=+b.dataset.f;atcDraw()})}
+function atcOpen(on){RADIO.open=on==null?!RADIO.open:on;atcBox.classList.toggle('hide',!RADIO.open);atcDraw()}
+function atcReset(P){const a=APTS.reduce((b,q)=>Math.hypot(q.x-P.pos.x,q.z-P.pos.z)<Math.hypot(b.x-P.pos.x,b.z-P.pos.z)?q:b,APTS[0]);RADIO.act=fq(a.code,P.onGround?'atis':'twr');RADIO.sby=fq(a.code,P.onGround?'gnd':'atis');RADIO.log=[];RADIO.clr={};RADIO.said={};RADIO.g=undefined;P.callN=null}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||GAME.mode!=='fly')return;if(e.key==='y'||e.key==='Y')atcOpen();else if(e.key==='u'||e.key==='U'){[RADIO.act,RADIO.sby]=[RADIO.sby,RADIO.act];toast('COM 1 '+fmtF(RADIO.act)+(tuned(GAME.P)?' '+tuned(GAME.P).nm:''),2);atcDraw()}});
+(()=>{const o=startFlight;startFlight=function(){const r=o.apply(this,arguments);try{atcReset(GAME.P)}catch(e){}return r}})();
+setInterval(()=>{try{if(GAME.mode==='fly'&&GAME.P){atcTick(GAME.P);if(RADIO.open&&!atcBox.matches(':hover'))atcDraw()}else if(RADIO.open)atcOpen(false)}catch(e){}},500);
 boot().catch(e=>{$('loadTxt').textContent='Sorry, something went wrong: '+e.message;console.error(e)});
 })();
 

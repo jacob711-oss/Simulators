@@ -67,9 +67,16 @@ function controls(P,dt){const A=P.A,pad=readGamepad(),tc=IN.touch;
   if(AP.on)apFly(P,dt,pitch,roll);else{
     const at=attitude(P);
     // easy mode: wings level themselves, rudder is coordinated, and the stall is hard to reach
-    if(SAVE.set.easy&&!P.onGround){if(Math.abs(roll)<0.05)roll=clamp(-at.bank*0.03+P.w.z*0.4,-0.5,0.5);yaw+=clamp(P.beta*RAD*0.12,-0.6,0.6);
+    if(SAVE.set.easy&&!P.onGround){const BH=IN.bh||(IN.bh={t:null});if(Math.abs(roll)<0.05){if(BH.t==null)BH.t=Math.abs(at.bank)<5?0:clamp(at.bank,-45,45);roll=clamp((BH.t-at.bank)*0.03+P.w.z*0.4,-0.5,0.5)}else BH.t=null;yaw+=clamp(P.beta*RAD*0.12,-0.6,0.6);
       const asMax=(A.CLmax+A.flapCL*P.flapA-A.CL0-A.flapCL*P.flapA*0.75)/A.CLa;if(pitch>0&&P.alpha>asMax-0.06)pitch*=clamp((asMax-P.alpha)/0.06,0,1);
       if(Math.abs(at.bank)>60&&roll*at.bank>0)roll*=0.2}
+    if((P.onGround||P.ias<=15)&&IN.nh)IN.nh.t=null;if(P.onGround&&IN.bh)IN.bh.t=null;
+    // assists, on by default like most modern sims: auto-rudder keeps turns coordinated, turn assist holds the nose up in a bank
+    if(!P.onGround&&P.ias>15){if(!SAVE.set.easy&&SAVE.set.autoRud!==false&&Math.abs(yaw)<0.1)yaw+=clamp(P.beta*RAD*0.1+P.ail*0.12,-0.5,0.5);
+      // nose hold: let go of pitch and the nose stays where you left it (roll and yaw stay free)
+      const NH=IN.nh||(IN.nh={t:null,i:0});
+      if(SAVE.set.turnAs!==false&&Math.abs(pitch)<0.04&&Math.abs(at.bank)<75&&P.stall<0.2&&!SAVE.set.yoke){if(NH.t==null){NH.t=clamp(at.pitch,-20,25);NH.i=P.elev}
+        const e=NH.t-at.pitch;NH.i=clamp(NH.i+e*dt*0.06,-0.8,0.8);pitch=clamp(NH.i+e*0.1-P.w.x*1.6,-0.8,0.8)}else NH.t=null}
     P.elev=clamp(pitch,-1,1);P.ail=clamp(roll,-1,1);P.rud=clamp(yaw,-1,1)}
   P.steer=clamp(P.rud+(P.onGround&&!AP.on?IN.roll*0.4:0),-1,1);
   P.gearA=clamp(P.gearA+(P.gearDown?1:-1)*dt/(A.retract?5:0.1),0,1);const fT=A.flaps[P.flapI]/A.flaps[A.flaps.length-1];P.flapA+=clamp(fT-P.flapA,-dt*0.25,dt*0.25);P.spoilA+=clamp((P.spoil||(P.onGround&&P.spoil!==0&&A.spoil&&P.thr<0.05&&P.touch&&P.ias>20?1:0))-P.spoilA,-dt*2,dt*2)}
@@ -256,3 +263,13 @@ function menuScene(dt){// slow fly-over behind the menu
 function togglePause(force){if(GAME.mode!=='fly')return;GAME.paused=force!=null?force:!GAME.paused;$('pause').classList.toggle('hide',!GAME.paused);if(SND.ctx)GAME.paused?SND.ctx.suspend():SND.ctx.resume()}
 // on-screen throttle buttons: hold to move the throttle
 (()=>{const hold=(id,k)=>{const b=document.getElementById(id);if(!b)return;const on=e=>{e.preventDefault();IN[k]=1},off=()=>{IN[k]=0};b.addEventListener('pointerdown',on);for(const t of ['pointerup','pointerleave','pointercancel'])b.addEventListener(t,off)};hold('bThrDn','thrDn');hold('bThrUp','thrUp')})();
+// Controls button: shows every key (and the phone controls) over the flight, and pauses while open
+(()=>{const ov=document.createElement('div');ov.id='keysOv';ov.className='hide';ov.style.cssText='position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.55);padding:16px;box-sizing:border-box';
+  const box=document.createElement('div');box.className='card';box.style.cssText='max-width:980px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px;box-sizing:border-box';ov.appendChild(box);document.body.appendChild(ov);
+  let wasP=false;const open=()=>{const src=document.querySelector('#pHow .keys');box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:18px">Controls</b><button class="btn" id="keysX">Close (Esc)</button></div>'+(src?'<div class="keys">'+src.innerHTML+'</div>':'')+
+    '<p style="color:#9fb4c8;line-height:1.5;margin:12px 0 0">Phone or tablet: the stick on the left flies the plane, the bar on the right is the throttle. Game controller: left stick to fly, right trigger for power, left trigger to reduce it. Autopilot (Z): moving the throttle yourself takes it over; press SPD + or - to hand it back.</p>';
+    box.querySelector('#keysX').onclick=close;wasP=GAME.paused;if(GAME.mode==='fly'&&!GAME.paused)togglePause(true);$('pause').classList.add('hide');ov.classList.remove('hide')};
+  const close=()=>{ov.classList.add('hide');if(GAME.mode==='fly'&&!wasP)togglePause(false)};
+  ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
+  const b=$('bKeys');if(b)b.onclick=e=>{e.currentTarget.blur();open()};
+  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const on=!ov.classList.contains('hide');if(on&&(e.key==='Escape'||e.key==='?')){e.stopImmediatePropagation();close()}else if(!on&&e.key==='?'&&GAME.mode==='fly'){e.stopImmediatePropagation();open()}},true)})();

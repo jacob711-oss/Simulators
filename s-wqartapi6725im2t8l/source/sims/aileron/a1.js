@@ -1,5 +1,6 @@
 /* Aileron: an open-world flight simulator. Everything (world, airports, aircraft) is generated in code. */
 (()=>{'use strict';
+if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,DEG=Math.PI/180,RAD=180/Math.PI,G0=9.81,KT=1.94384,FT=3.28084;
 const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)};
