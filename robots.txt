@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/sitemap.xml
