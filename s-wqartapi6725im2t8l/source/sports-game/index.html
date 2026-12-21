@@ -481,7 +481,7 @@ function drawField(F){const W=F.W,L=F.L,hw=W/2,k=F.kind;const y0=-12,y1=L+12;
  if(tt){poly([[-hw-.02,-.02,z],[hw+.02,-.02,z],[hw+.02,L+.02,z],[-hw-.02,L+.02,z]],'#0f2a6b');[[-hw+.1,.15],[hw-.1,.15],[-hw+.1,L-.15],[hw-.1,L-.15]].forEach(([x,y])=>{lineStyle('#111',8);seg(x,y,x,y,0,z);g2.stroke()})}
  if(k==='rugby'){poly([[-hw,-10,0],[hw,-10,0],[hw,0,0],[-hw,0,0]],'#2a7a35');poly([[-hw,L,0],[hw,L,0],[hw,L+10,0],[-hw,L+10,0]],'#2a7a35')}
  const ns=F.ice?1:Math.max(6,Math.round(L/(k==='basketball'?2.5:8)));for(let i=0;i<ns;i++){const a=L*i/ns,b=L*(i+1)/ns;poly([[-hw,a,z],[hw,a,z],[hw,b,z],[-hw,b,z]],i%2?F.c2:F.c1)}
- if(!tt){const yh=CAM.hy+CAM.camH*CAM.f/Math.max(CAM.near,1e-3);g2.save();g2.globalAlpha=F.ice?.35:1;poly([[-300,CAM.camY+CAM.near,0],[300,CAM.camY+CAM.near,0],[300,y1+60,0],[-300,y1+60,0]],grassTex());g2.restore();
+ if(!tt){const yh=CAM.hy+CAM.camH*CAM.f/Math.max(CAM.near,1e-3);g2.save();g2.globalAlpha=F.ice?.35:1;poly([[-300,CAM.camY+CAM.near,0],[300,CAM.camY+CAM.near,0],[300,y1+60,0],[-300,y1+60,0]],surfacePat(F));g2.restore();courtExtras(F,hw,L,z);
   /* floodlight pools and a soft vignette */const fl=g2.createRadialGradient(CW/2,CH*.55,CH*.05,CW/2,CH*.55,CW*.75);fl.addColorStop(0,'rgba(255,250,230,.10)');fl.addColorStop(.6,'rgba(255,250,230,0)');fl.addColorStop(1,'rgba(0,0,10,.28)');g2.fillStyle=fl;g2.fillRect(0,0,CW,CH)}
  if(k==='basketball'){poly([[-2.45,0,0],[2.45,0,0],[2.45,5.8,0],[-2.45,5.8,0]],'#9a3412');poly([[-2.45,L,0],[2.45,L,0],[2.45,L-5.8,0],[-2.45,L-5.8,0]],'#9a3412')}
  if(k==='volleyball'){poly([[-hw,L/2-3,0],[hw,L/2-3,0],[hw,L/2+3,0],[-hw,L/2+3,0]],'#ea9a50')}
@@ -632,6 +632,25 @@ const drawBall0=drawBall;drawBall=function(b,B){drawBall0(b,B);if(!b||!b.vis||B.
 /* the camera: a soft vignette and floodlight warmth over everything */
 const render0=render;render=function(){render0();if(!M||M.ad&&M.ad.draw2d)return;const g=g2.createRadialGradient(CW/2,CH*.55,Math.min(CW,CH)*.35,CW/2,CH*.55,Math.max(CW,CH)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.38)');g2.fillStyle=g;g2.fillRect(0,0,CW,CH);
  g2.fillStyle='rgba(255,236,200,.035)';g2.fillRect(0,0,CW,CH)};
+/* court surfaces: wood planks, sports-floor grain, ice with skate marks, rink boards, and floodlights mirrored in shiny floors */
+const SURF={};
+function surfCanvas(kind){const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),R=Math.random;
+ if(kind==='ice'){for(let i=0;i<260;i++){x.strokeStyle='rgba('+(R()<.5?'255,255,255':'120,140,160')+','+(.08+R()*.18)+')';x.lineWidth=.5+R()*.8;x.beginPath();const px=R()*S,py=R()*S,r=20+R()*120,a=R()*6.28;x.arc(px,py,r,a,a+.2+R()*.6);x.stroke()}
+  for(let i=0;i<900;i++){x.fillStyle='rgba(255,255,255,'+R()*.25+')';x.fillRect(R()*S,R()*S,1,1)}}
+ else if(kind==='wood'){for(let i=0;i<1400;i++){x.strokeStyle='rgba('+(R()<.6?'60,30,10':'255,230,190')+','+(.03+R()*.07)+')';x.lineWidth=.4+R()*.9;const px=R()*S,py=R()*S,h=6+R()*30;x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+(R()-.5)*2,py+h/2,px+(R()-.5)*1.5,py+h);x.stroke()}
+  for(let i=0;i<14;i++){x.fillStyle='rgba(70,35,10,.07)';x.beginPath();x.ellipse(R()*S,R()*S,1.5+R()*2.5,5+R()*8,0,0,7);x.fill()}}
+ else{for(let i=0;i<9000;i++){x.fillStyle=R()<.5?'rgba(255,255,255,'+(.03+R()*.06)+')':'rgba(0,0,0,'+(.04+R()*.07)+')';x.fillRect(R()*S,R()*S,1+R(),1+R())}}
+ return g2.createPattern(c,'repeat')}
+function surfacePat(F){const k=F.kind,kind=F.ice?'ice':k==='basketball'?'wood':(k==='football'||k==='rugby'||k==='baseball')?'grass':'floor';if(kind==='grass')return grassTex();return SURF[kind]||(SURF[kind]=surfCanvas(kind))}
+function courtExtras(F,hw,L,z){const k=F.kind;
+ if(k==='basketball'){const pw=0.5,n=Math.round(2*hw/pw);for(let i=0;i<n;i++){const xa=-hw+i*pw,xb=xa+pw,h=Math.sin(i*12.9898)*43758.5453%1,sh=Math.abs(h);poly([[xa,0,z],[xb,0,z],[xb,L,z],[xa,L,z]],'rgba('+(sh<.5?'255,235,200':'80,40,10')+','+(0.03+sh*0.05)+')');
+   lineStyle('rgba(70,40,15,.35)',Math.max(.5,.6*DPR));seg(xa,0,xa,L);g2.stroke();for(let y=(sh*3.7)%3.7;y<L;y+=3.7){seg(xa,y,xb,y);g2.stroke()}}}
+ if(F.ice){const wall=1.07;for(const [a,b,c,d] of [[[-hw,L,0],[hw,L,0],[hw,L,wall],[-hw,L,wall]],[[-hw,0,0],[-hw,L,0],[-hw,L,wall],[-hw,0,wall]],[[hw,0,0],[hw,L,0],[hw,L,wall],[hw,0,wall]]]){poly([a,b,c,d],'#f3f6f9');
+   poly([a,b,[b[0],b[1],0.22],[a[0],a[1],0.22]],'#f2c230');poly([[c[0],c[1],wall],[d[0],d[1],wall],[d[0],d[1],wall+0.1],[c[0],c[1],wall+0.1]],'#c8102e');poly([[c[0],c[1],wall+0.1],[d[0],d[1],wall+0.1],[d[0],d[1],wall+1.9],[c[0],c[1],wall+1.9]],'rgba(200,225,245,.12)')}
+  adBoards(-hw,hw,L-0.02,0.7)}
+ // floodlights reflected in polished floors and ice
+ const shine=F.ice?.22:k==='basketball'?.14:(k==='football'||k==='rugby'||k==='baseball')?0:.09;if(shine){const far=P(0,L,z),near=P(0,Math.max(CAM.camY+CAM.near+0.5,0),z);if(far){const y0=far.y,y1=near?near.y:CH;
+  for(const fx of [.12,.38,.62,.88]){const cx=CW*fx,cy=y0+(y1-y0)*.18,rx=CW*.035,ry=Math.max(8,(y1-y0)*.35);const gr=g2.createRadialGradient(cx,cy,0,cx,cy,ry);gr.addColorStop(0,'rgba(255,250,235,'+shine+')');gr.addColorStop(1,'rgba(255,250,235,0)');g2.save();g2.translate(cx,cy);g2.scale(rx/ry,1);g2.translate(-cx,-cy);g2.fillStyle=gr;g2.fillRect(cx-ry,cy-ry,2*ry,2*ry);g2.restore()}}}}
 function mkActor(team,x,y,o){return Object.assign({team,x,y,z:0,skin:(Math.abs(Math.round(x*7+y*3)))%SKIN.length},o||{})}
 
 /* ================= team invasion sports ================= */
