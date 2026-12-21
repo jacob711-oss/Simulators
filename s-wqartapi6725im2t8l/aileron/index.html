@@ -97,7 +97,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pWorld">Real Earth</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
  <div id="pFree" class="pane card"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
   <div class="grid2">
-   <div class="fld"><span class="k">Airport</span><div class="row"><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
+   <div class="fld"><span class="k">Airport</span><div class="row"><button class="btn" type="button" id="fAnyApt" title="Search every airport on Earth">Any airport on Earth</button><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
    <div class="fld"><span class="k">Start</span><select id="fStart"><option value="rwy">On the runway</option><option value="appr">Lined up to land</option><option value="air">In the air</option></select></div>
    <div class="fld"><span class="k">Fly to</span><select id="fDest"></select></div>
    <div class="fld"><span class="k">Time of day <span id="fHourL"></span></span><input type="range" id="fHour" min="0" max="23.9" step="0.1"></div>
@@ -109,14 +109,14 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div id="pWorld" class="pane card hide"><p class="k" style="margin-top:0">Fly anywhere on Earth: real satellite pictures, real mountains and every airport in the world</p>
   <input id="wQ" type="search" placeholder="Search a city, airport or code (London, KJFK, SYD)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#0b1220;color:#e9eefb;font:15px inherit">
   <div id="wRes" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
-  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Sentinel-2 cloudless by EOX (s2maps.eu, contains modified Copernicus Sentinel data, CC BY-NC-SA 4.0). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
+  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
  <div id="pHow" class="pane card hide"><div class="keys">
   <div><span>Nose down / up</span><kbd>W S or Up Down</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>Q E</kbd></div>
   <div><span>Throttle up / down</span><kbd>Shift Ctrl or R F</kbd></div><div><span>Flaps up / down</span><kbd>[ ]</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
   <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
   <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
   <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>
-  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Time lapse (day goes by fast)</span><kbd>L</kbd></div><div><span>Route: add waypoints</span><kbd>Map (M), Add waypoints</kbd></div><div><span>Swap radio frequencies</span><kbd>U</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
+  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Time lapse (day goes by fast)</span><kbd>L</kbd></div><div><span>Route: add waypoints</span><kbd>Map (M), Add waypoints</kbd></div><div><span>Pick a radio request</span><kbd>1 to 9 (radio open)</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
   <div><span>Sim speed (any time)</span><kbd>T</kbd></div><div><span>Engine on / off</span><kbd>K</kbd></div><div><span>Pause</span><kbd>Esc</kbd></div></div>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6">On a phone or tablet, use the stick on the left and the throttle on the right. A game controller also works: left stick to fly, right trigger for power.<br>Taking off: full power, keep straight, then pull back gently at the rotate speed. Landing: aim at the white bars, keep the approach speed, and raise the nose a little just above the runway. The PAPI lights next to the runway show 2 white and 2 red when your slope is right.</p>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6"><b style="color:var(--ink)">Real physics.</b> Every plane is flown by a full 6-axis model: lift, drag and stall from the angle of attack, flaps, gear and spoiler drag, ground effect near the runway, a standard atmosphere (thin air up high means less lift and engine power), wind, gusts, thermals and ridge lift. Single-prop planes pull left at full power, so add some right rudder (E) on takeoff. Stall a yawing plane and it spins. Jets get extra drag near the speed of sound. Wet runways in rain are slippery, so brake early. The wheels are real springs: land harder than about 800 fpm and the gear breaks.</p></div>
@@ -1061,60 +1061,78 @@ async function boot(){const L=$('loadTxt');L.textContent='Shaping the land';awai
   $('loading').classList.add('hide');$('menu').classList.remove('hide');requestAnimationFrame(frame);
   const q=new URLSearchParams(location.search);if(q.get('fly')){SAVE.free.ac=q.get('fly');startFlight(Object.assign({},SAVE.free,{ac:q.get('fly'),start:q.get('start')||'rwy',apt:q.get('apt')||'HBF',dest:q.get('apt')||'HBF'}))}
   window.AIL={controls,apToggle,ilsInfo,gradeLanding,GAME,APTS,ACS,startFlight,missionStart,LESSONS,CHALLENGES,AP,apBtn,attitude,setCam,KEYS,GFX,NP,WX,applyWx,lightingTick,stepPlane,onKey,toMenu,surfaceH}}
-/* ---------- radio and air traffic control ---------- */
-const RADIO={act:0,sby:0,open:false,log:[],clr:{},said:{},atisN:0};
+/* ---------- radio and air traffic control: pick a request, the controller answers ---------- */
+const RADIO={act:0,sby:0,open:false,hide:false,log:[],clr:{},said:{},atisN:0,sub:null,next:null,qnh:1013};
 function fq(code,k){let h=0;for(const c of code)h=(h*31+c.charCodeAt(0))%9973;const ch=n=>Math.round(n/0.025)*0.025;
   return k==='atis'?ch(126.0+(h%120)*0.025):k==='gnd'?ch(121.6+(h%14)*0.025):ch(118.1+(h%76)*0.025)}
-const CENTER=132.45;
-const fmtF=f=>f.toFixed(3);
-function stations(P){const out=[],x=P.pos.x,z=P.pos.z;
-  for(const a of APTS){const d=Math.hypot(a.x-x,a.z-z);if(d>60000)continue;out.push({a,d,k:'atis',f:fq(a.code,'atis'),nm:a.name+' ATIS'},{a,d,k:'gnd',f:fq(a.code,'gnd'),nm:a.name+' Ground'},{a,d,k:'twr',f:fq(a.code,'twr'),nm:a.name+' Tower'})}
-  out.sort((p,q)=>p.d-q.d);out.push({a:null,d:0,k:'ctr',f:CENTER,nm:'Islands Center'});return out}
-function rwyFor(a){const wd=WX.windDir||0,e1=a.hdg,e2=(a.hdg+180)%360,hw=h=>Math.cos((wd-h)*DEG);const h=hw(e1)>=hw(e2)?e1:e2;return{hdg:h,nm:String(Math.round(h/10)||36).padStart(2,'0')}}
-function tuned(P){const f=RADIO.act;return stations(P).find(s=>Math.abs(s.f-f)<0.001&&(s.k==='ctr'||s.d<(s.k==='gnd'?15000:s.k==='twr'?40000:60000)))||null}
-function cs(){const A=GAME.P.A;return A.name+' '+(GAME.P.callN||(GAME.P.callN=String(100+Math.floor(Math.random()*900))))}
-function rlog(who,t,speak){RADIO.log.push({who,t});RADIO.log=RADIO.log.slice(-6);if(speak)say(t);if(!RADIO.open)toast(who+': '+t,5);atcDraw()}
+const CENTER=124.85;const fmtF=f=>f.toFixed(3);
+function nearApts(P,n){return APTS.map(a=>({a,d:Math.hypot(a.x-P.pos.x,a.z-P.pos.z)})).sort((p,q)=>p.d-q.d).slice(0,n||3)}
+function stations(P){const out=[];for(const {a,d} of nearApts(P,4)){out.push({a,d,k:'twr',f:fq(a.code,'twr'),nm:a.name+' Tower'},{a,d,k:'gnd',f:fq(a.code,'gnd'),nm:a.name+' Ground'},{a,d,k:'atis',f:fq(a.code,'atis'),nm:a.name+' ATIS'})}
+  out.push({a:null,d:0,k:'ctr',f:CENTER,nm:'Area Control'});return out}
+function rwyFor(a){const wd=WX.windDir||0,hw=h=>Math.cos((wd-h)*DEG);const e=a.ends&&a.ends.length?a.ends.reduce((b,x)=>hw(x.hdg)>hw(b.hdg)?x:b):{hdg:a.hdg,num:String(Math.round(a.hdg/10)||36).padStart(2,'0')};return{hdg:e.hdg,nm:e.num||String(Math.round(e.hdg/10)||36).padStart(2,'0')}}
+function tuned(P){const f=RADIO.act;return stations(P).find(s=>Math.abs(s.f-f)<0.001&&(s.k==='ctr'||s.d<(s.k==='gnd'?15000:s.k==='twr'?45000:60000)))||null}
+function autoTune(P){const t=tuned(P);if(t)return t;const n=nearApts(P,1)[0];let s;if(n&&P.onGround&&n.d<6000)s={k:'gnd',a:n.a};else if(n&&n.d<18000)s={k:'twr',a:n.a};else s={k:'ctr'};RADIO.act=s.k==='ctr'?CENTER:fq(s.a.code,s.k);return tuned(P)}
+function cs(){const P=GAME.P;return P.A.name+' '+(P.callN||(P.callN=String(100+Math.floor(Math.random()*900))))}
+function rlog(who,t,speak){RADIO.log.push({who,t});RADIO.log=RADIO.log.slice(-5);if(who!=='You')RADIO.last={who,t};if(speak)say(t);if(!RADIO.open||RADIO.hide)toast(who+': '+t,5);atcDraw()}
+function ask(you,who,reply,then){rlog('You',you);setTimeout(()=>{rlog(who,reply,true);if(then)then();atcDraw()},1100)}
 function windTxt(){return WX.windK<2?'wind calm':`wind ${String(Math.round(WX.windDir/10)*10).padStart(3,'0')} at ${Math.round(WX.windK)}`}
-function atcMsgs(P){const s=tuned(P);if(!s)return[];const a=s.a,on=P.onGround,slow=P.ias<25,near=a?Math.hypot(a.x-P.pos.x,a.z-P.pos.z):0,M=[];
-  if(s.k==='atis')M.push(['Listen to ATIS',()=>{const r=rwyFor(a),L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'[RADIO.atisN++%26],vis=WX.vis>=9000?'visibility 10 kilometres or more':'visibility '+(WX.vis/1000).toFixed(1)+' kilometres',sky={clear:'sky clear',few:'few clouds',cloudy:'broken clouds',overcast:'overcast',rain:'rain, overcast',storm:'thunderstorms',fog:'fog'}[WX.kind]||WX.kind;
-    rlog(s.nm,`${a.name} information ${L}. ${windTxt()}, ${vis}, ${sky}. Landing and departing runway ${r.nm}. Advise on initial contact you have information ${L}.`,true);RADIO.clr.atis=a.code}]);
-  if(s.k==='gnd'&&on)M.push(['Request taxi',()=>{const r=rwyFor(a);rlog('You',`${a.name} Ground, ${cs()}, ready to taxi${RADIO.clr.atis===a.code?' with the ATIS':''}.`);setTimeout(()=>{rlog(s.nm,`${cs()}, taxi to runway ${r.nm}, hold short. Contact Tower on ${fmtF(fq(a.code,'twr'))} when ready.`,true);RADIO.clr.taxi=a.code;RADIO.sby=fq(a.code,'twr');atcDraw()},1200)}]);
-  if(s.k==='twr'&&on&&slow)M.push(['Ready for departure',()=>{const r=rwyFor(a);rlog('You',`${a.name} Tower, ${cs()}, holding short runway ${r.nm}, ready for departure.`);setTimeout(()=>{rlog(s.nm,`${cs()}, ${windTxt()}, runway ${r.nm}, cleared for takeoff.`,true);RADIO.clr.to=a.code;RADIO.sby=CENTER;atcDraw();try{ev('atcTO')}catch(e){}},1200)}]);
-  if(s.k==='twr'&&!on&&near<40000){M.push(['Request full-stop landing',()=>{const r=rwyFor(a);rlog('You',`${a.name} Tower, ${cs()}, ${(near/1852).toFixed(0)} miles out, inbound for landing.`);setTimeout(()=>{rlog(s.nm,`${cs()}, ${windTxt()}, runway ${r.nm}, cleared to land.${typeof trafficNote==='function'?trafficNote(a):''}`,true);RADIO.clr.land=a.code;atcDraw();try{ev('atcLand')}catch(e){}},1200)}],
-    ['Request touch and go',()=>{const r=rwyFor(a);rlog('You',`${a.name} Tower, ${cs()}, request touch and go.`);setTimeout(()=>{rlog(s.nm,`${cs()}, runway ${r.nm}, cleared touch and go.`,true);RADIO.clr.land=a.code;RADIO.clr.to=a.code;atcDraw()},1200)}],
-    ['Leaving the area',()=>{rlog('You',`${a.name} Tower, ${cs()}, leaving your airspace.`);setTimeout(()=>{rlog(s.nm,`${cs()}, frequency change approved. Good day.`,true);RADIO.sby=CENTER;atcDraw()},1000)}])}
-  if(s.k==='ctr'&&!on){const d=GAME.nav&&GAME.nav.a;M.push(['Request flight following',()=>{rlog('You',`Islands Center, ${cs()}, ${Math.round(P.pos.y*FT/100)*100} feet, request flight following${d?' to '+d.name:''}.`);setTimeout(()=>{rlog('Islands Center',`${cs()}, radar contact, ${Math.round(P.pos.y*FT/100)*100} feet. Maintain VFR.${d?' '+d.name+' tower is on '+fmtF(fq(d.code,'twr'))+'.':''}`,true);RADIO.clr.ff=1;if(d)RADIO.sby=fq(d.code,'twr');atcDraw()},1300)}]);
-    if(RADIO.clr.ff)M.push(['Cancel flight following',()=>{rlog('You',`Islands Center, ${cs()}, cancel flight following.`);setTimeout(()=>{rlog('Islands Center',`${cs()}, radar service terminated, squawk VFR. Good day.`,true);RADIO.clr.ff=0;atcDraw()},1000)}])}
-  if(s.k==='twr'&&on&&!slow)M.push(['Clear of the runway',()=>{}]);
-  return M.filter(m=>m[0]!=='Clear of the runway')}
-// the tower answers on its own when you take off or land without asking
-function atcTick(P){if(!P||GAME.mode!=='fly')return;const a=APTS.reduce((b,q)=>Math.hypot(q.x-P.pos.x,q.z-P.pos.z)<Math.hypot(b.x-P.pos.x,b.z-P.pos.z)?q:b,APTS[0]),d=Math.hypot(a.x-P.pos.x,a.z-P.pos.z);
-  const wasG=RADIO.g;RADIO.g=P.onGround;if(wasG===undefined)return;
-  if(wasG&&!P.onGround&&d<3000){if(RADIO.clr.to!==a.code&&!RADIO.said['to'+a.code]){RADIO.said['to'+a.code]=1;toast(a.name+' Tower: you took off without a clearance. Next time call Tower first (Radio button).',6)}RADIO.clr.to=null}
-  if(!wasG&&P.onGround&&d<3000){const t=tuned(P);if(RADIO.clr.land===a.code){if(t&&t.k==='twr')setTimeout(()=>rlog(t.nm,`${cs()}, exit the runway when able, contact Ground on ${fmtF(fq(a.code,'gnd'))}.`,true),2500);RADIO.sby=fq(a.code,'gnd');try{ev('atcLanded')}catch(e){}}
-    else if(!RADIO.said['ld'+a.code]&&P.ias>20){RADIO.said['ld'+a.code]=1;toast(a.name+' Tower: you landed without a clearance. Call Tower when you are inbound.',6)}RADIO.clr.land=null}}
-/* the radio panel: active and standby frequency, swap, tuning knob and the station list */
-const atcBox=document.createElement('div');atcBox.id='atc';atcBox.className='card hide';
-atcBox.style.cssText='position:fixed;right:12px;top:56px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;z-index:30;padding:12px;box-sizing:border-box;font-size:13px;pointer-events:auto';
-document.body.appendChild(atcBox);
-function atcDraw(){if(!RADIO.open||!GAME.P)return;const P=GAME.P,t=tuned(P),st=stations(P).slice(0,13),M=atcMsgs(P);
-  const html=`<div style="display:flex;justify-content:space-between;align-items:center"><b>COM 1 radio</b><button class="btn" data-a="x">Close (Y)</button></div>
-  <div style="display:flex;gap:8px;align-items:center;margin:10px 0;font-family:'IBM Plex Mono',monospace">
-   <div style="flex:1;background:#05080d;border:1px solid #2a3a4c;border-radius:8px;padding:6px 8px"><div class="k">Active</div><div style="font-size:20px;color:#7dffb0">${fmtF(RADIO.act)}</div><div style="color:#9fb4c8;font-size:11px;min-height:14px">${t?t.nm:'no station'}</div></div>
-   <button class="btn" data-a="swap" title="Swap active and standby">&#8644;</button>
-   <div style="flex:1;background:#05080d;border:1px solid #2a3a4c;border-radius:8px;padding:6px 8px"><div class="k">Standby</div><div style="font-size:20px;color:#ffd166">${fmtF(RADIO.sby)}</div><div style="display:flex;gap:4px;margin-top:2px"><button class="btn" data-a="m-">-</button><button class="btn" data-a="m+">+</button><span class="k" style="align-self:center">MHz</span><button class="btn" data-a="k-">-</button><button class="btn" data-a="k+">+</button><span class="k" style="align-self:center">kHz</span></div></div></div>
-  <div class="k" style="margin:4px 0">Say</div><div style="display:flex;flex-direction:column;gap:4px">${M.length?M.map((m,i)=>`<button class="btn" style="text-align:left" data-m="${i}">${i+1}. ${m[0]}</button>`).join(''):`<div style="color:#9fb4c8">${t?'Nothing to ask this station right now.':'Nobody is on this frequency. Pick one below, then swap it to active.'}</div>`}</div>
-  <div style="margin-top:8px;background:#05080d;border-radius:8px;padding:6px 8px;min-height:40px;font-size:12px;line-height:1.45">${RADIO.log.map(l=>`<div><b style="color:${l.who==='You'?'#7fc8ff':'#7dffb0'}">${l.who}:</b> ${l.t}</div>`).join('')||'<span style="color:#9fb4c8">Radio log</span>'}</div>
-  <div class="k" style="margin:8px 0 4px">Nearby frequencies (click to put in standby)</div><div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px">${st.map(s=>`<a href="#" data-f="${s.f}" style="color:#dfe8f3;text-decoration:none">${s.nm}${s.a?` <span style="color:#7f8fa3">${(s.d/1852).toFixed(0)} nm</span>`:''}</a><span style="font-family:'IBM Plex Mono',monospace;color:#ffd166">${fmtF(s.f)}</span>`).join('')}</div>`;
-  if(html===atcBox._h)return;atcBox._h=html;atcBox.innerHTML=html;
-  atcBox.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.preventDefault();const a=b.dataset.a;if(a==='x')return atcOpen(false);if(a==='swap'){[RADIO.act,RADIO.sby]=[RADIO.sby,RADIO.act];try{ev('swapFreq')}catch(e){}}
-    const lo=118,hi=136.975;if(a==='m-')RADIO.sby-=1;if(a==='m+')RADIO.sby+=1;if(a==='k-')RADIO.sby-=0.025;if(a==='k+')RADIO.sby+=0.025;RADIO.sby=Math.round(Math.min(hi,Math.max(lo,RADIO.sby))/0.025)*0.025;atcDraw()});
-  atcBox.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=M[+b.dataset.m];if(m)m[1]()});
-  atcBox.querySelectorAll('[data-f]').forEach(b=>b.onclick=e=>{e.preventDefault();RADIO.sby=+b.dataset.f;atcDraw()})}
-function atcOpen(on){RADIO.open=on==null?!RADIO.open:on;atcBox.classList.toggle('hide',!RADIO.open);atcDraw()}
-function atcReset(P){const a=APTS.reduce((b,q)=>Math.hypot(q.x-P.pos.x,q.z-P.pos.z)<Math.hypot(b.x-P.pos.x,b.z-P.pos.z)?q:b,APTS[0]);RADIO.act=fq(a.code,P.onGround?'atis':'twr');RADIO.sby=fq(a.code,P.onGround?'gnd':'atis');RADIO.log=[];RADIO.clr={};RADIO.said={};RADIO.g=undefined;P.callN=null}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||GAME.mode!=='fly')return;if(e.key==='y'||e.key==='Y')atcOpen();else if(e.key==='u'||e.key==='U'){[RADIO.act,RADIO.sby]=[RADIO.sby,RADIO.act];toast('COM 1 '+fmtF(RADIO.act)+(tuned(GAME.P)?' '+tuned(GAME.P).nm:''),2);atcDraw()}});
-(()=>{const o=startFlight;startFlight=function(){const r=o.apply(this,arguments);try{atcReset(GAME.P)}catch(e){}return r}})();
+function brgTo(P,a){return wrap360(Math.atan2(a.x-P.pos.x,-(a.z-P.pos.z))*RAD)}
+const hdgTxt=h=>String(Math.round(h/5)*5%360||360).padStart(3,'0'),nm=d=>Math.max(1,Math.round(d/1852));
+const altTxt=m=>{const ft=Math.round(m*FT/500)*500;return ft>=18000?'flight level '+Math.round(ft/100):ft.toLocaleString()+' feet'};
+function wxTxt(){const q=RADIO.qnh,vis=WX.vis>=9000?'visibility 10 kilometres or more':'visibility '+(WX.vis/1000).toFixed(1)+' kilometres',sky={clear:'sky clear',few:'few clouds',scattered:'scattered clouds',cloudy:'broken clouds',overcast:'overcast',rain:'rain, overcast',storm:'thunderstorms',fog:'fog'}[WX.kind]||WX.kind;
+  return `${windTxt()}, ${vis}, ${sky}, altimeter ${(q*0.02953).toFixed(2)}, QNH ${q}`}
+function target(P){return GAME.nav&&GAME.nav.a&&Math.hypot(GAME.nav.a.x-P.pos.x,GAME.nav.a.z-P.pos.z)>2500?GAME.nav.a:(nearApts(P,2).find(o=>o.d>2500)||nearApts(P,1)[0]).a}
+function wpAdd(a){try{if(typeof routeAdd==='function'){ROUTE.wps=ROUTE.wps.slice(ROUTE.i);ROUTE.i=0;routeAdd(a.x,a.z)}}catch(e){}GAME.nav={a,end:null}}
+/* what you can ask, depending on who you are talking to and what you are doing */
+function atcOpts(P){const s=tuned(P),on=P.onGround,slow=P.ias<25,O=[];const who=s?s.nm:'Area Control';
+  if(RADIO.next){const n=RADIO.next;O.push(['Switch to '+n.nm,fmtF(n.f)+' (the controller asked you to)',()=>{RADIO.act=n.f;RADIO.next=null;rlog('You',`${n.nm}, ${cs()}, with you.`);setTimeout(()=>rlog(n.nm,`${cs()}, ${n.nm}, go ahead.`,true),900)}])}
+  if(RADIO.sub==='alt'){const cur=P.pos.y,A=P.A,top=A.eng==='jet'?11800:A.eng==='tprop'?7600:A.glider?3000:4200;const L=[cur+600,cur+1200,cur+2400,cur-600,cur-1200,1500,3000,6000,9000,11000].map(m=>Math.round(m*FT/500)*500/FT).filter((m,i,arr)=>m>=Math.max(450,(P.agl>0?P.pos.y-P.agl:0)+300)&&m<=top&&arr.indexOf(m)===i&&Math.abs(m-cur)>100).slice(0,7);
+    for(const m of L)O.push([(m>cur?'Climb to ':'Descend to ')+altTxt(m),'',()=>{RADIO.sub=null;ask(`${who}, ${cs()}, request ${m>cur?'climb':'descent'} to ${altTxt(m)}.`,who,`${cs()}, ${m>cur?'climb':'descend'} and maintain ${altTxt(m)}.`,()=>{AP.alt=m;if(AP.on)AP.man=AP.man})}]);O.push(['Back','',()=>{RADIO.sub=null}]);return O}
+  if(RADIO.sub==='freq'){for(const st of stations(P).filter(x=>x.k==='ctr'||x.d<60000).slice(0,9))O.push([st.nm,fmtF(st.f)+(st.a?' · '+nm(st.d)+' nm':''),()=>{RADIO.sub=null;RADIO.act=st.f;RADIO.next=null;if(st.k==='atis')return atcAtis(st);rlog('You',`${st.nm}, ${cs()}, with you.`);setTimeout(()=>rlog(st.nm,`${cs()}, ${st.nm}, go ahead.`,true),900)}]);O.push(['Back','',()=>{RADIO.sub=null}]);return O}
+  if(s&&s.k==='atis'){O.push(['Listen to the ATIS','Weather and the runway in use at '+s.a.name,()=>atcAtis(s)])}
+  if(on){const a=nearApts(P,1)[0].a,r=rwyFor(a);
+    if(!s||s.k!=='twr')O.push(['Request taxi','Ask '+a.name+' Ground for the way to the runway',()=>{const g={k:'gnd',a,f:fq(a.code,'gnd'),nm:a.name+' Ground'};if(!s||s.k!=='gnd'){RADIO.act=g.f}ask(`${a.name} Ground, ${cs()}, ready to taxi.`,g.nm,`${cs()}, taxi to runway ${r.nm} and hold short. Contact Tower on ${fmtF(fq(a.code,'twr'))} when ready.`,()=>{RADIO.clr.taxi=a.code;RADIO.next={k:'twr',a,f:fq(a.code,'twr'),nm:a.name+' Tower'}})}]);
+    if(slow)O.push(['Ready for departure','Ask '+a.name+' Tower for takeoff clearance',()=>{const t={k:'twr',a,f:fq(a.code,'twr'),nm:a.name+' Tower'};RADIO.act=t.f;RADIO.next=null;ask(`${a.name} Tower, ${cs()}, holding short runway ${r.nm}, ready for departure.`,t.nm,`${cs()}, ${windTxt()}, runway ${r.nm}, cleared for takeoff.`,()=>{RADIO.clr.to=a.code;ev('atcTO')})}])}
+  else{const a=target(P),d=Math.hypot(a.x-P.pos.x,a.z-P.pos.z),b=brgTo(P,a);
+    O.push(['Request vectors to '+a.name,'Ask the way to '+(GAME.nav&&GAME.nav.a===a?'your destination':'the nearest airport'),()=>ask(`${who}, ${cs()}, request vectors to ${a.name}.`,who,`${cs()}, fly heading ${hdgTxt(b)}, ${a.name} is ${nm(d)} miles.${d<30000?' Descend and maintain '+altTxt(a.elev+900)+'.':''}`,()=>{GAME.nav={a,end:null};AP.hdg=Math.round(b);if(d<30000)AP.alt=a.elev+900;ev('atcVec')})]);
+    O.push(['Request altitude change','Ask to climb or descend',()=>{RADIO.sub='alt'}]);
+    O.push(['Request landing at '+a.name,'Ask to be brought in to land',()=>{const r=rwyFor(a),t={k:'twr',a,f:fq(a.code,'twr'),nm:a.name+' Tower'};
+      if(d<40000&&s&&s.k==='twr'&&s.a===a)ask(`${a.name} Tower, ${cs()}, ${nm(d)} miles out, inbound for landing.`,t.nm,`${cs()}, ${windTxt()}, runway ${r.nm}, cleared to land.${typeof trafficNote==='function'?trafficNote(a):''}`,()=>{RADIO.clr.land=a.code;GAME.nav={a,end:null};ev('atcLand')});
+      else if(d<40000)ask(`${who}, ${cs()}, request landing at ${a.name}.`,who,`${cs()}, fly heading ${hdgTxt(b)}, expect runway ${r.nm}. Contact ${a.name} Tower on ${fmtF(t.f)}.`,()=>{RADIO.next=t;GAME.nav={a,end:null}});
+      else ask(`${who}, ${cs()}, request landing at ${a.name}.`,who,`${cs()}, fly heading ${hdgTxt(b)}, ${a.name} is ${nm(d)} miles. Expect runway ${r.nm}, I'll hand you to the tower closer in.`,()=>{GAME.nav={a,end:null}})}]);
+    O.push(['Request altimeter and weather','Ask for conditions',()=>ask(`${who}, ${cs()}, request altimeter and weather.`,who,`${cs()}, ${wxTxt()}.`)]);
+    O.push(['Put '+a.name+' on my map','Set it as your waypoint so the map guides you there',()=>ask(`${who}, ${cs()}, request direct ${a.name}.`,who,`${cs()}, cleared direct ${a.name}, heading ${hdgTxt(b)}, ${nm(d)} miles.`,()=>wpAdd(a))]);
+    if(RADIO.clr.ff)O.push(['Cancel flight following','Leave the controller',()=>ask(`${who}, ${cs()}, cancel flight following.`,who,`${cs()}, radar service terminated, squawk VFR. Good day.`,()=>{RADIO.clr.ff=0})]);
+    else if(!s||s.k==='ctr')O.push(['Request flight following','Have the controller watch your flight',()=>ask(`Area Control, ${cs()}, ${altTxt(P.pos.y)}, request flight following.`,'Area Control',`${cs()}, radar contact, ${altTxt(P.pos.y)}. Maintain VFR.`,()=>{RADIO.clr.ff=1})])}
+  O.push(['Switch frequency','Pick which station to talk to',()=>{RADIO.sub='freq'}]);
+  if(!on)O.push(['Declare an emergency','Get priority and the nearest runway, now',()=>{const n=nearApts(P,1)[0],a=n.a,b=brgTo(P,a),r=rwyFor(a);ask(`Mayday, mayday, mayday, ${who}, ${cs()}, declaring an emergency.`,who,`${cs()}, roger mayday. ${a.name} is ${nm(n.d)} miles, fly heading ${hdgTxt(b)}. All runways are yours, runway ${r.nm} cleared to land. Emergency vehicles are standing by.`,()=>{RADIO.clr.land=a.code;wpAdd(a);AP.hdg=Math.round(b);ev('mayday')})}]);
+  O.push(['Never mind','Close the radio menu',()=>atcOpen(false)]);return O}
+function atcAtis(s){const a=s.a,r=rwyFor(a),L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'[RADIO.atisN++%26];rlog(s.nm,`${a.name} information ${L}. ${wxTxt()}. Landing and departing runway ${r.nm}. Advise on initial contact you have information ${L}.`,true);RADIO.clr.atis=a.code}
+/* the tower speaks up on its own when you take off or land without asking */
+function atcTick(P){if(!P||GAME.mode!=='fly')return;const n=nearApts(P,1)[0];if(!n)return;const a=n.a,d=n.d;const wasG=RADIO.g;RADIO.g=P.onGround;if(wasG===undefined)return;
+  if(wasG&&!P.onGround&&d<3000){if(RADIO.clr.to!==a.code&&!RADIO.said['to'+a.code]){RADIO.said['to'+a.code]=1;toast(a.name+' Tower: you took off without a clearance. Next time ask first (Radio).',6)}RADIO.clr.to=null}
+  if(!wasG&&P.onGround&&d<3000){const t=tuned(P);if(RADIO.clr.land===a.code){if(t&&t.k==='twr')setTimeout(()=>rlog(t.nm,`${cs()}, welcome to ${a.name}. Exit the runway when able, contact Ground on ${fmtF(fq(a.code,'gnd'))}.`,true),2500);RADIO.next={k:'gnd',a,f:fq(a.code,'gnd'),nm:a.name+' Ground'};ev('atcLanded')}
+    else if(!RADIO.said['ld'+a.code]&&P.ias>20){RADIO.said['ld'+a.code]=1;toast(a.name+' Tower: you landed without a clearance. Ask for landing when you are inbound.',6)}RADIO.clr.land=null}}
+/* the panel */
+const atcBox=document.createElement('div');atcBox.id='atc';atcBox.className='hide';
+atcBox.style.cssText='position:fixed;left:12px;top:60px;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;z-index:30;box-sizing:border-box;font-size:13px;pointer-events:auto;background:rgba(9,14,24,.9);border:1px solid rgba(120,160,220,.25);border-radius:10px;backdrop-filter:blur(8px)';
+document.body.appendChild(atcBox);let ATCO=[];
+function atcDraw(){if(!RADIO.open||!GAME.P)return;const P=GAME.P,t=tuned(P),O=RADIO.hide?[]:atcOpts(P);ATCO=O;const last=RADIO.last;
+  const head=`<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.08);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em"><span style="width:7px;height:7px;border-radius:50%;background:#5cff9d"></span><b style="color:#9fb4c8">ATC</b><span style="flex:1;color:#e9eefb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${(t?t.nm:'No station').toUpperCase()}</span><span style="color:#ffd166">${fmtF(RADIO.act)}</span><button class="btn" data-a="hide" style="padding:2px 8px;font-size:11px">${RADIO.hide?'SHOW':'HIDE'}</button><button class="btn" data-a="x" style="padding:2px 8px;font-size:11px;color:#ff8a8a">OFF</button></div>`;
+  const body=RADIO.hide?'':`<div style="padding:10px 12px 4px;font-family:'IBM Plex Mono',monospace;color:#e9eefb;line-height:1.45">${last?last.t:(t?t.nm:'Area Control')+', '+cs()+', go ahead.'}</div>
+   <div style="padding:2px 12px 8px;color:#9fb4c8">${RADIO.sub==='alt'?'Which altitude?':RADIO.sub==='freq'?'Who do you want to talk to?':'Pick what you want to ask the controller.'}</div>
+   <div style="display:flex;flex-direction:column;gap:5px;padding:0 10px 10px">${O.map((o,i)=>`<button class="atcO" data-m="${i}" style="display:flex;gap:10px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:7px;padding:8px 10px;color:#e9eefb;cursor:pointer;font:inherit"><span style="flex:none;min-width:18px;height:18px;border:1px solid rgba(255,255,255,.25);border-radius:4px;font:10px 'IBM Plex Mono',monospace;color:#9fb4c8;display:flex;align-items:center;justify-content:center">${i<9?i+1:''}</span><span><b style="font-weight:600">${o[0]}</b>${o[1]?`<br><span style="color:#8a9bb2;font-size:11.5px">${o[1]}</span>`:''}</span></button>`).join('')}</div>
+   <div style="padding:8px 12px 10px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;line-height:1.45;color:#b9c6dc;max-height:120px;overflow:auto">${RADIO.log.slice(-4).map(l=>`<div><b style="color:${l.who==='You'?'#7fc8ff':'#7dffb0'}">${l.who}:</b> ${l.t}</div>`).join('')||'<span class="k">Radio log</span>'}</div>`;
+  const html=head+body;if(html===atcBox._h)return;atcBox._h=html;atcBox.innerHTML=html;
+  atcBox.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.preventDefault();b.blur();if(b.dataset.a==='x')return atcOpen(false);RADIO.hide=!RADIO.hide;atcDraw()});
+  atcBox.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.blur();atcPick(+b.dataset.m)})}
+function atcPick(i){const o=ATCO[i];if(!o)return;o[2]();atcDraw()}
+function atcOpen(on){RADIO.open=on==null?!RADIO.open:on;RADIO.sub=null;if(RADIO.open&&GAME.P){autoTune(GAME.P);RADIO.hide=false}atcBox.classList.toggle('hide',!RADIO.open);atcBox._h='';atcDraw()}
+function atcReset(P){RADIO.act=0;RADIO.log=[];RADIO.last=null;RADIO.clr={};RADIO.said={};RADIO.g=undefined;RADIO.next=null;RADIO.sub=null;RADIO.qnh=WX.kind==='storm'?998:WX.kind==='rain'?1006:1013+Math.round(Math.random()*8-3);P.callN=null;autoTune(P)}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||GAME.mode!=='fly')return;
+  if(RADIO.open&&!RADIO.hide&&/^[1-9]$/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();atcPick(+e.key-1);return}
+  if(e.key==='y'||e.key==='Y'){e.stopImmediatePropagation();atcOpen()}},true);
+(()=>{const o=startFlight;startFlight=function(){const r=o.apply(this,arguments);setTimeout(()=>{try{atcReset(GAME.P)}catch(e){}},30);return r}})();
 setInterval(()=>{try{if(GAME.mode==='fly'&&GAME.P){atcTick(GAME.P);if(RADIO.open&&!atcBox.matches(':hover'))atcDraw()}else if(RADIO.open)atcOpen(false)}catch(e){}},500);
 /* ---------- Real Earth: satellite imagery on real elevation, with every airport in the world ----------
    Imagery: Sentinel-2 cloudless by EOX (s2maps.eu), contains modified Copernicus Sentinel data.
@@ -1127,7 +1145,9 @@ function ll2xz(lat,lon){return[(lon-WO.lon)*DEG*RE*WO.k,-(lat-WO.lat)*DEG*RE]}
 function xz2ll(x,z){return[WO.lat-z/(RE*DEG),WO.lon+x/(RE*DEG*WO.k)]}
 const tX=(lon,z)=>(lon+180)/360*Math.pow(2,z),tY=(lat,z)=>{const r=lat*DEG;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)};
 const tLon=(x,z)=>x/Math.pow(2,z)*360-180,tLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return RAD*Math.atan(Math.sinh(n))};
-const IMG=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`;
+const IMGS=[(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`];
+let IMGSRC=0;const IMG=(z,x,y)=>IMGS[IMGSRC](z,x,y);
+async function loadSat(z,x,y){for(let k=0;k<IMGS.length;k++){const s=(IMGSRC+k)%IMGS.length,im=await loadImg(IMGS[s](z,x,y));if(im){if(s!==IMGSRC)IMGSRC=s;return im}}return null}
 const DEM=(z,x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 function loadImg(url){return new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url})}
 /* airports near the start become the game's airports */
@@ -1153,11 +1173,11 @@ function earthH(x,z){const h=rawEarth(x,z),f=flatAt(x,z);if(!f)return h;const w=
 /* tiles: a mesh per map tile, coloured from the satellite picture */
 function farMatPatch(m){m.onBeforeCompile=sh=>{sh.uniforms.uR=TL.uR;sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vec4 wq=modelMatrix*vec4(transformed,1.0);float dd=length(wq.xz-cameraPosition.xz);transformed.y-=45.0*(1.0-smoothstep(uR.value*0.85,uR.value,dd));\n#include <project_vertex>').replace('void main() {','uniform float uR;\nvoid main() {')}}
 function tileKey(z,x,y){return z+'/'+x+'/'+y}
-async function tileMake(L,map,z,x,y,N){const key=tileKey(z,x,y);const t={z,x,y,h:null,mesh:null,dead:false};map.set(key,t);
+async function tileMake(L,map,z,x,y,N,sharp){const key=tileKey(z,x,y);const t={z,x,y,h:null,mesh:null,dead:false};map.set(key,t);
   const dem=await loadImg(DEM(z,x,y));if(t.dead)return;if(dem){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(dem,0,0);try{const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;t.h=H}catch(e){t.h=new Float32Array(65536)}}else t.h=new Float32Array(65536);
   // picture: start with a colour from the heights, then paint the satellite tiles over it
-  const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d'),im=g.createImageData(S,S);
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const h=t.h[((j>>1)*256)+(i>>1)],k=(j*S+i)*4;if(h<=0){im.data[k]=24;im.data[k+1]=58;im.data[k+2]=84}else{const s=Math.min(1,h/2500);im.data[k]=70+s*90;im.data[k+1]=96+s*50;im.data[k+2]=52+s*80}im.data[k+3]=255}g.putImageData(im,0,0);
+  const IZ=sharp?2:1,S=256<<IZ,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d'),im=g.createImageData(S,S);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const h=t.h[((j>>IZ)*256)+(i>>IZ)],k=(j*S+i)*4;if(h<=0){im.data[k]=24;im.data[k+1]=58;im.data[k+2]=84}else{const s=Math.min(1,h/2500);im.data[k]=70+s*90;im.data[k+1]=96+s*50;im.data[k+2]=52+s*80}im.data[k+3]=255}g.putImageData(im,0,0);
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const M=N+3,pos=new Float32Array(M*M*3),uv=new Float32Array(M*M*2),idx=[];
   for(let j=-1;j<=N+1;j++)for(let i=-1;i<=N+1;i++){const ii=Math.min(N,Math.max(0,i)),jj=Math.min(N,Math.max(0,j)),lon=tLon(x+ii/N,z),lat=tLat(y+jj/N,z),[px,pz]=ll2xz(lat,lon);
@@ -1168,30 +1188,45 @@ async function tileMake(L,map,z,x,y,N){const key=tileKey(z,x,y);const t={z,x,y,h
   const mat=new THREE.MeshStandardMaterial({map:tex,roughness:0.97,metalness:0,envMapIntensity:0.35});if(L==='far')farMatPatch(mat);
   const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=L==='near';mesh.renderOrder=L==='far'?-1:0;GFX.sc.add(mesh);t.mesh=mesh;t.ready=true;
   // satellite picture (one zoom level sharper, 2 by 2)
-  let got=0;await Promise.all([0,1].flatMap(b=>[0,1].map(async a=>{const im2=await loadImg(IMG(z+1,x*2+a,y*2+b));if(im2&&!t.dead){g.drawImage(im2,a*S/2,b*S/2,S/2,S/2);got++}})));if(got&&!t.dead)tex.needsUpdate=true;if(!got)TL.noImg=(TL.noImg||0)+1}
+  let got=0;const n=1<<IZ,R=[...Array(n).keys()];await Promise.all(R.flatMap(b=>R.map(async a=>{const im2=await loadSat(z+IZ,x*n+a,y*n+b);if(im2&&!t.dead){g.drawImage(im2,a*S/n,b*S/n,S/n,S/n);got++;if(got%4===0)tex.needsUpdate=true}})));if(got&&!t.dead)tex.needsUpdate=true;if(!got)TL.noImg=(TL.noImg||0)+1}
 function tileDrop(map,key){const t=map.get(key);if(!t)return;t.dead=true;if(t.mesh){GFX.sc.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.map&&t.mesh.material.map.dispose();t.mesh.material.dispose()}map.delete(key)}
 function tilesUpdate(x,z){const [lat,lon]=xz2ll(x,z);const want=[];
   for(const [L,map,Z,N,r] of [['near',TL.near,TL.NZ,40,TL.ring],['far',TL.far,TL.FZ,28,3]]){const cx=Math.floor(tX(lon,Z)),cy=Math.floor(tY(lat,Z)),keep=new Set();
-    for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const k=tileKey(Z,cx+i,cy+j);keep.add(k);if(!map.has(k))want.push([Math.hypot(i,j)+(L==='far'?1.5:0),L,map,Z,cx+i,cy+j,N])}
+    for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const k=tileKey(Z,cx+i,cy+j);keep.add(k);if(!map.has(k))want.push([Math.hypot(i,j)+(L==='far'?1.5:0),L,map,Z,cx+i,cy+j,N,L==='near'&&Math.abs(i)<=1&&Math.abs(j)<=1])}
     for(const k of [...map.keys()]){const t=map.get(k);if(!keep.has(k)&&(Math.abs(t.x-cx)>r+1||Math.abs(t.y-cy)>r+1))tileDrop(map,k)}}
   want.sort((a,b)=>a[0]-b[0]);TL.q=want}
-function tilesPump(){while(TL.busy<8&&TL.q.length){const [,L,map,Z,x,y,N]=TL.q.shift();if(map.has(tileKey(Z,x,y)))continue;TL.busy++;tileMake(L,map,Z,x,y,N).catch(e=>console.warn(e)).finally(()=>TL.busy--)}}
+function tilesPump(){while(TL.busy<8&&TL.q.length){const [,L,map,Z,x,y,N,sh]=TL.q.shift();if(map.has(tileKey(Z,x,y)))continue;TL.busy++;tileMake(L,map,Z,x,y,N,sh).catch(e=>console.warn(e)).finally(()=>TL.busy--)}}
 function nearReady(x,z){const [lat,lon]=xz2ll(x,z),cx=Math.floor(tX(lon,TL.NZ)),cy=Math.floor(tY(lat,TL.NZ));for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=TL.near.get(tileKey(TL.NZ,cx+i,cy+j));if(!t||!t.ready)return false}return true}
+/* every airport on Earth: the ones within reach are added as you fly, far ones are removed */
+const WA={on:new Map()};
+function wAptDrop(a){if(a.G){GFX.sc.remove(a.G);a.G.traverse(o=>{if(o.geometry)o.geometry.dispose()})}if(a.parked)GFX.sc.remove(a.parked);a.parked=null;const i=APTS.indexOf(a);if(i>=0)APTS.splice(i,1);WA.on.delete(a.code)}
+function wAptsUpdate(build){if(!WLIST)return;const P=GAME.P,px=P?P.pos.x:0,pz=P?P.pos.z:0,[lat,lon]=xz2ll(px,pz),dl=1.0,dn=1.0/Math.max(0.15,Math.cos(lat*DEG));
+  const cand=[];for(const e of WLIST){if(Math.abs(e[2]-lat)>dl||Math.abs(e[3]-lon)>dn)continue;const [x,z]=ll2xz(e[2],e[3]),d=Math.hypot(x-px,z-pz);if(d<95000)cand.push({e,d,sc:d-(e[5]-1)*25000})}
+  cand.sort((a,b)=>a.sc-b.sc);const want=new Set(cand.slice(0,70).map(o=>o.e[0]));if(WORLD)want.add(WORLD.id);if(GAME.nav&&GAME.nav.a)want.add(GAME.nav.a.code);
+  for(const a of APTS.slice()){if(!want.has(a.code)){const d=Math.hypot(a.x-px,a.z-pz);if(d>125000)wAptDrop(a)}}
+  const added=[];for(const o of cand.slice(0,70)){if(WA.on.has(o.e[0]))continue;const a=wApt(o.e);APTS.push(a);WA.on.set(a.code,a);added.push(a);if(build)try{buildAirport(a)}catch(err){console.warn(err)}}
+  // ground under new airfields must be re-made flat
+  if(build&&added.length)for(const [k,t] of [...TL.near]){const [la,lo]=[tLat(t.y+0.5,t.z),tLon(t.x+0.5,t.z)],[tx,tz]=ll2xz(la,lo);if(added.some(a=>Math.hypot(a.x-tx,a.z-tz)<a.R+6000))tileDrop(TL.near,k)}
+  return added}
+function wRecentre(){const P=GAME.P;if(!P)return;const dx=P.pos.x,dz=P.pos.z,[lat,lon]=xz2ll(dx,dz);WO.lat=lat;WO.lon=lon;WO.k=Math.cos(lat*DEG);
+  P.pos.x-=dx;P.pos.z-=dz;GFX.cam.position.x-=dx;GFX.cam.position.z-=dz;for(const t of TR.list){t.x-=dx;t.z-=dz}for(const w of ROUTE.wps){w.x-=dx;w.z-=dz}try{routeMarkers()}catch(e){}
+  for(const a of APTS.slice())wAptDrop(a);for(const k of [...TL.near.keys()])tileDrop(TL.near,k);for(const k of [...TL.far.keys()])tileDrop(TL.far,k);
+  TL.uR.value=(TL.ring+0.5)*40075016*WO.k/Math.pow(2,TL.NZ);WIMG=null;wAptsUpdate(true);if(GAME.nav&&GAME.nav.a&&!APTS.includes(GAME.nav.a))GAME.nav.a=APTS[0];toast('Map re-centred',1.2)}
+let WIMG=null;
 /* switch the game to Real Earth before anything is built */
 async function worldSetup(){const L=$('loadTxt');L.textContent='Loading the world’s airports';const list=await wLoad();const me=list.find(e=>e[0]===WORLD.id);if(!me)throw new Error('Airport '+WORLD.id+' not found');
   WO.lat=me[2];WO.lon=me[3];WO.k=Math.cos(WO.lat*DEG);
-  const near=list.filter(e=>Math.abs(e[2]-WO.lat)<1.4&&Math.abs(e[3]-WO.lon)<1.4/Math.max(0.2,WO.k)).map(e=>{const [x,z]=ll2xz(e[2],e[3]);return{e,d:Math.hypot(x,z)}}).filter(o=>o.d<150000).sort((a,b)=>a.d-b.d);
-  const keep=near.filter((o,i)=>i===0||o.e[5]>=2||o.d<60000).slice(0,60);APTS.length=0;for(const o of keep)APTS.push(wApt(o.e));
+  APTS.length=0;wAptsUpdate(false);if(APTS[0].code!==WORLD.id){const i=APTS.findIndex(a=>a.code===WORLD.id);if(i>0)APTS.unshift(APTS.splice(i,1)[0])}
   TL.uR={value:(TL.ring+0.5)*40075016*WO.k/Math.pow(2,TL.NZ)};
   groundH=(x,z)=>earthH(x,z);
   buildTerrainFar=()=>{GFX.far={m:{geometry:{attributes:{position:{array:[]}}}},N:0,st:1}};buildTrees=()=>{GFX.treeChunks=[]};buildTowns=()=>{GFX.townMats=GFX.townMats||[]};
   farLower=()=>{};terrainTick=(x,z)=>{};
   nearPatchStart=(x,z)=>{NP.busy=true;NP.cx=x;NP.cz=z;tilesUpdate(x,z);const t0=performance.now();const w=()=>{tilesPump();const l=$('loadTxt');if(l)l.textContent='Loading satellite imagery and terrain';if(nearReady(x,z)||performance.now()-t0>20000)NP.busy=false;else setTimeout(w,150)};w()};
   // map pictures: satellite view of the area around the start
-  let WIMG=null;worldImage=()=>{if(WIMG)return WIMG;const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#16324a';g.fillRect(0,0,n,n);WIMG=c;
+  worldImage=()=>{if(WIMG)return WIMG;const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#16324a';g.fillRect(0,0,n,n);WIMG=c;
     const z=10,[la0,lo0]=xz2ll(-HW,-HW),[la1,lo1]=xz2ll(HW,HW),x0=Math.floor(tX(lo0,z)),x1=Math.floor(tX(lo1,z)),y0=Math.floor(tY(la0,z)),y1=Math.floor(tY(la1,z));
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)loadImg(IMG(z,x,y)).then(im=>{if(!im)return;const [pa,pb]=ll2xz(tLat(y,z),tLon(x,z)),[qa,qb]=ll2xz(tLat(y+1,z),tLon(x+1,z)),k=n/(2*HW);g.drawImage(im,(pa+HW)*k,(pb+HW)*k,(qa-pa)*k,(qb-pb)*k)});return c};
-  setInterval(()=>{if(GAME.P&&(GAME.mode==='fly'||GAME.mode==='load')){tilesUpdate(GFX.cam.position.x,GFX.cam.position.z)}},700);setInterval(tilesPump,120)}
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)loadSat(z,x,y).then(im=>{if(!im)return;const [pa,pb]=ll2xz(tLat(y,z),tLon(x,z)),[qa,qb]=ll2xz(tLat(y+1,z),tLon(x+1,z)),k=n/(2*HW);g.drawImage(im,(pa+HW)*k,(pb+HW)*k,(qa-pa)*k,(qb-pb)*k)});return c};
+  setInterval(()=>{if(GAME.P&&(GAME.mode==='fly'||GAME.mode==='load')){if(GAME.mode==='fly'&&Math.hypot(GAME.P.pos.x,GAME.P.pos.z)>140000)wRecentre();tilesUpdate(GFX.cam.position.x,GFX.cam.position.z);if(GFX.clouds){GFX.clouds.position.x=Math.round(GFX.cam.position.x/20000)*20000;GFX.clouds.position.z=Math.round(GFX.cam.position.z/20000)*20000}}},700);setInterval(()=>{if(GAME.mode==='fly')wAptsUpdate(true)},3000);setInterval(tilesPump,120)}
 (()=>{const ob=boot;boot=async function(){if(WORLD){try{await worldSetup()}catch(e){$('loadTxt').textContent='Could not start Real Earth: '+e.message;return}}
   await ob.apply(this,arguments);
   if(WORLD){document.body.classList.add('world');const a=APT(WORLD.id),ei=a&&WORLD.end?(a.world.le===WORLD.end?0:a.world.he===WORLD.end?1:-1):-1;
@@ -1211,7 +1246,7 @@ function wPick(e){const out=$('wRes');const ends=[];for(const r of e[9]){if(r[0]
    <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><label class="k">Runway <select id="wEnd">${ends.map(n=>`<option>${n}</option>`).join('')}</select></label><label class="k">Start <select id="wStart"><option value="rwy">On the runway</option><option value="air">On final approach</option></select></label><label class="k">Plane <select id="wAc">${acs}</select></label></div>
    <div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><button class="btn" id="wBack">Back</button><button class="btn go" id="wGo">Fly here</button></div></div>`;
   $('wBack').onclick=()=>$('wQ').dispatchEvent(new Event('input'));$('wGo').onclick=()=>{location.search='?world='+encodeURIComponent(e[0])+'&end='+encodeURIComponent($('wEnd').value)+'&start='+$('wStart').value+'&ac='+$('wAc').value}}
-setTimeout(wSearchInit,0);
+setTimeout(()=>{wSearchInit();const b=$('fAnyApt');if(b)b.onclick=()=>{const t=document.querySelector('.tab[data-tab="pWorld"]');if(t)t.click();setTimeout(()=>$('wQ').focus(),50)}},0);
 /* ---------- time lapse ---------- */
 GAME.tl=1;const TLS=[1,60,300,1200,3600];
 function tlCycle(){GAME.tl=TLS[(TLS.indexOf(GAME.tl)+1)%TLS.length];toast(GAME.tl===1?'Time lapse off: the clock runs in real time':'Time lapse: '+(GAME.tl>=3600?'1 hour per second':GAME.tl>=60?(GAME.tl/60)+' minutes per second':GAME.tl+'x'),2.5);ev('timelapse')}
@@ -1287,6 +1322,6 @@ boot().catch(e=>{$('loadTxt').textContent='Sorry, something went wrong: '+e.mess
 })();
 
 </script>
-<div id="wAttr" class="hide" style="position:fixed;left:8px;bottom:4px;z-index:5;font:10px system-ui;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000">Sentinel-2 cloudless by EOX (s2maps.eu) · Copernicus Sentinel data · AWS Terrain Tiles · OurAirports</div>
+<div id="wAttr" class="hide" style="position:fixed;left:8px;bottom:4px;z-index:5;font:10px system-ui;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000">Imagery: Esri, Maxar, Earthstar Geographics · Sentinel-2 cloudless by EOX · AWS Terrain Tiles · OurAirports</div>
 </body>
 </html>

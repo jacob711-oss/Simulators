@@ -9,7 +9,9 @@ function ll2xz(lat,lon){return[(lon-WO.lon)*DEG*RE*WO.k,-(lat-WO.lat)*DEG*RE]}
 function xz2ll(x,z){return[WO.lat-z/(RE*DEG),WO.lon+x/(RE*DEG*WO.k)]}
 const tX=(lon,z)=>(lon+180)/360*Math.pow(2,z),tY=(lat,z)=>{const r=lat*DEG;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)};
 const tLon=(x,z)=>x/Math.pow(2,z)*360-180,tLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return RAD*Math.atan(Math.sinh(n))};
-const IMG=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`;
+const IMGS=[(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`];
+let IMGSRC=0;const IMG=(z,x,y)=>IMGS[IMGSRC](z,x,y);
+async function loadSat(z,x,y){for(let k=0;k<IMGS.length;k++){const s=(IMGSRC+k)%IMGS.length,im=await loadImg(IMGS[s](z,x,y));if(im){if(s!==IMGSRC)IMGSRC=s;return im}}return null}
 const DEM=(z,x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 function loadImg(url){return new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url})}
 /* airports near the start become the game's airports */
@@ -35,11 +37,11 @@ function earthH(x,z){const h=rawEarth(x,z),f=flatAt(x,z);if(!f)return h;const w=
 /* tiles: a mesh per map tile, coloured from the satellite picture */
 function farMatPatch(m){m.onBeforeCompile=sh=>{sh.uniforms.uR=TL.uR;sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vec4 wq=modelMatrix*vec4(transformed,1.0);float dd=length(wq.xz-cameraPosition.xz);transformed.y-=45.0*(1.0-smoothstep(uR.value*0.85,uR.value,dd));\n#include <project_vertex>').replace('void main() {','uniform float uR;\nvoid main() {')}}
 function tileKey(z,x,y){return z+'/'+x+'/'+y}
-async function tileMake(L,map,z,x,y,N){const key=tileKey(z,x,y);const t={z,x,y,h:null,mesh:null,dead:false};map.set(key,t);
+async function tileMake(L,map,z,x,y,N,sharp){const key=tileKey(z,x,y);const t={z,x,y,h:null,mesh:null,dead:false};map.set(key,t);
   const dem=await loadImg(DEM(z,x,y));if(t.dead)return;if(dem){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(dem,0,0);try{const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;t.h=H}catch(e){t.h=new Float32Array(65536)}}else t.h=new Float32Array(65536);
   // picture: start with a colour from the heights, then paint the satellite tiles over it
-  const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d'),im=g.createImageData(S,S);
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const h=t.h[((j>>1)*256)+(i>>1)],k=(j*S+i)*4;if(h<=0){im.data[k]=24;im.data[k+1]=58;im.data[k+2]=84}else{const s=Math.min(1,h/2500);im.data[k]=70+s*90;im.data[k+1]=96+s*50;im.data[k+2]=52+s*80}im.data[k+3]=255}g.putImageData(im,0,0);
+  const IZ=sharp?2:1,S=256<<IZ,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d'),im=g.createImageData(S,S);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const h=t.h[((j>>IZ)*256)+(i>>IZ)],k=(j*S+i)*4;if(h<=0){im.data[k]=24;im.data[k+1]=58;im.data[k+2]=84}else{const s=Math.min(1,h/2500);im.data[k]=70+s*90;im.data[k+1]=96+s*50;im.data[k+2]=52+s*80}im.data[k+3]=255}g.putImageData(im,0,0);
   const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const M=N+3,pos=new Float32Array(M*M*3),uv=new Float32Array(M*M*2),idx=[];
   for(let j=-1;j<=N+1;j++)for(let i=-1;i<=N+1;i++){const ii=Math.min(N,Math.max(0,i)),jj=Math.min(N,Math.max(0,j)),lon=tLon(x+ii/N,z),lat=tLat(y+jj/N,z),[px,pz]=ll2xz(lat,lon);
@@ -50,30 +52,45 @@ async function tileMake(L,map,z,x,y,N){const key=tileKey(z,x,y);const t={z,x,y,h
   const mat=new THREE.MeshStandardMaterial({map:tex,roughness:0.97,metalness:0,envMapIntensity:0.35});if(L==='far')farMatPatch(mat);
   const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=L==='near';mesh.renderOrder=L==='far'?-1:0;GFX.sc.add(mesh);t.mesh=mesh;t.ready=true;
   // satellite picture (one zoom level sharper, 2 by 2)
-  let got=0;await Promise.all([0,1].flatMap(b=>[0,1].map(async a=>{const im2=await loadImg(IMG(z+1,x*2+a,y*2+b));if(im2&&!t.dead){g.drawImage(im2,a*S/2,b*S/2,S/2,S/2);got++}})));if(got&&!t.dead)tex.needsUpdate=true;if(!got)TL.noImg=(TL.noImg||0)+1}
+  let got=0;const n=1<<IZ,R=[...Array(n).keys()];await Promise.all(R.flatMap(b=>R.map(async a=>{const im2=await loadSat(z+IZ,x*n+a,y*n+b);if(im2&&!t.dead){g.drawImage(im2,a*S/n,b*S/n,S/n,S/n);got++;if(got%4===0)tex.needsUpdate=true}})));if(got&&!t.dead)tex.needsUpdate=true;if(!got)TL.noImg=(TL.noImg||0)+1}
 function tileDrop(map,key){const t=map.get(key);if(!t)return;t.dead=true;if(t.mesh){GFX.sc.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.map&&t.mesh.material.map.dispose();t.mesh.material.dispose()}map.delete(key)}
 function tilesUpdate(x,z){const [lat,lon]=xz2ll(x,z);const want=[];
   for(const [L,map,Z,N,r] of [['near',TL.near,TL.NZ,40,TL.ring],['far',TL.far,TL.FZ,28,3]]){const cx=Math.floor(tX(lon,Z)),cy=Math.floor(tY(lat,Z)),keep=new Set();
-    for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const k=tileKey(Z,cx+i,cy+j);keep.add(k);if(!map.has(k))want.push([Math.hypot(i,j)+(L==='far'?1.5:0),L,map,Z,cx+i,cy+j,N])}
+    for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const k=tileKey(Z,cx+i,cy+j);keep.add(k);if(!map.has(k))want.push([Math.hypot(i,j)+(L==='far'?1.5:0),L,map,Z,cx+i,cy+j,N,L==='near'&&Math.abs(i)<=1&&Math.abs(j)<=1])}
     for(const k of [...map.keys()]){const t=map.get(k);if(!keep.has(k)&&(Math.abs(t.x-cx)>r+1||Math.abs(t.y-cy)>r+1))tileDrop(map,k)}}
   want.sort((a,b)=>a[0]-b[0]);TL.q=want}
-function tilesPump(){while(TL.busy<8&&TL.q.length){const [,L,map,Z,x,y,N]=TL.q.shift();if(map.has(tileKey(Z,x,y)))continue;TL.busy++;tileMake(L,map,Z,x,y,N).catch(e=>console.warn(e)).finally(()=>TL.busy--)}}
+function tilesPump(){while(TL.busy<8&&TL.q.length){const [,L,map,Z,x,y,N,sh]=TL.q.shift();if(map.has(tileKey(Z,x,y)))continue;TL.busy++;tileMake(L,map,Z,x,y,N,sh).catch(e=>console.warn(e)).finally(()=>TL.busy--)}}
 function nearReady(x,z){const [lat,lon]=xz2ll(x,z),cx=Math.floor(tX(lon,TL.NZ)),cy=Math.floor(tY(lat,TL.NZ));for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=TL.near.get(tileKey(TL.NZ,cx+i,cy+j));if(!t||!t.ready)return false}return true}
+/* every airport on Earth: the ones within reach are added as you fly, far ones are removed */
+const WA={on:new Map()};
+function wAptDrop(a){if(a.G){GFX.sc.remove(a.G);a.G.traverse(o=>{if(o.geometry)o.geometry.dispose()})}if(a.parked)GFX.sc.remove(a.parked);a.parked=null;const i=APTS.indexOf(a);if(i>=0)APTS.splice(i,1);WA.on.delete(a.code)}
+function wAptsUpdate(build){if(!WLIST)return;const P=GAME.P,px=P?P.pos.x:0,pz=P?P.pos.z:0,[lat,lon]=xz2ll(px,pz),dl=1.0,dn=1.0/Math.max(0.15,Math.cos(lat*DEG));
+  const cand=[];for(const e of WLIST){if(Math.abs(e[2]-lat)>dl||Math.abs(e[3]-lon)>dn)continue;const [x,z]=ll2xz(e[2],e[3]),d=Math.hypot(x-px,z-pz);if(d<95000)cand.push({e,d,sc:d-(e[5]-1)*25000})}
+  cand.sort((a,b)=>a.sc-b.sc);const want=new Set(cand.slice(0,70).map(o=>o.e[0]));if(WORLD)want.add(WORLD.id);if(GAME.nav&&GAME.nav.a)want.add(GAME.nav.a.code);
+  for(const a of APTS.slice()){if(!want.has(a.code)){const d=Math.hypot(a.x-px,a.z-pz);if(d>125000)wAptDrop(a)}}
+  const added=[];for(const o of cand.slice(0,70)){if(WA.on.has(o.e[0]))continue;const a=wApt(o.e);APTS.push(a);WA.on.set(a.code,a);added.push(a);if(build)try{buildAirport(a)}catch(err){console.warn(err)}}
+  // ground under new airfields must be re-made flat
+  if(build&&added.length)for(const [k,t] of [...TL.near]){const [la,lo]=[tLat(t.y+0.5,t.z),tLon(t.x+0.5,t.z)],[tx,tz]=ll2xz(la,lo);if(added.some(a=>Math.hypot(a.x-tx,a.z-tz)<a.R+6000))tileDrop(TL.near,k)}
+  return added}
+function wRecentre(){const P=GAME.P;if(!P)return;const dx=P.pos.x,dz=P.pos.z,[lat,lon]=xz2ll(dx,dz);WO.lat=lat;WO.lon=lon;WO.k=Math.cos(lat*DEG);
+  P.pos.x-=dx;P.pos.z-=dz;GFX.cam.position.x-=dx;GFX.cam.position.z-=dz;for(const t of TR.list){t.x-=dx;t.z-=dz}for(const w of ROUTE.wps){w.x-=dx;w.z-=dz}try{routeMarkers()}catch(e){}
+  for(const a of APTS.slice())wAptDrop(a);for(const k of [...TL.near.keys()])tileDrop(TL.near,k);for(const k of [...TL.far.keys()])tileDrop(TL.far,k);
+  TL.uR.value=(TL.ring+0.5)*40075016*WO.k/Math.pow(2,TL.NZ);WIMG=null;wAptsUpdate(true);if(GAME.nav&&GAME.nav.a&&!APTS.includes(GAME.nav.a))GAME.nav.a=APTS[0];toast('Map re-centred',1.2)}
+let WIMG=null;
 /* switch the game to Real Earth before anything is built */
 async function worldSetup(){const L=$('loadTxt');L.textContent='Loading the world’s airports';const list=await wLoad();const me=list.find(e=>e[0]===WORLD.id);if(!me)throw new Error('Airport '+WORLD.id+' not found');
   WO.lat=me[2];WO.lon=me[3];WO.k=Math.cos(WO.lat*DEG);
-  const near=list.filter(e=>Math.abs(e[2]-WO.lat)<1.4&&Math.abs(e[3]-WO.lon)<1.4/Math.max(0.2,WO.k)).map(e=>{const [x,z]=ll2xz(e[2],e[3]);return{e,d:Math.hypot(x,z)}}).filter(o=>o.d<150000).sort((a,b)=>a.d-b.d);
-  const keep=near.filter((o,i)=>i===0||o.e[5]>=2||o.d<60000).slice(0,60);APTS.length=0;for(const o of keep)APTS.push(wApt(o.e));
+  APTS.length=0;wAptsUpdate(false);if(APTS[0].code!==WORLD.id){const i=APTS.findIndex(a=>a.code===WORLD.id);if(i>0)APTS.unshift(APTS.splice(i,1)[0])}
   TL.uR={value:(TL.ring+0.5)*40075016*WO.k/Math.pow(2,TL.NZ)};
   groundH=(x,z)=>earthH(x,z);
   buildTerrainFar=()=>{GFX.far={m:{geometry:{attributes:{position:{array:[]}}}},N:0,st:1}};buildTrees=()=>{GFX.treeChunks=[]};buildTowns=()=>{GFX.townMats=GFX.townMats||[]};
   farLower=()=>{};terrainTick=(x,z)=>{};
   nearPatchStart=(x,z)=>{NP.busy=true;NP.cx=x;NP.cz=z;tilesUpdate(x,z);const t0=performance.now();const w=()=>{tilesPump();const l=$('loadTxt');if(l)l.textContent='Loading satellite imagery and terrain';if(nearReady(x,z)||performance.now()-t0>20000)NP.busy=false;else setTimeout(w,150)};w()};
   // map pictures: satellite view of the area around the start
-  let WIMG=null;worldImage=()=>{if(WIMG)return WIMG;const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#16324a';g.fillRect(0,0,n,n);WIMG=c;
+  worldImage=()=>{if(WIMG)return WIMG;const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#16324a';g.fillRect(0,0,n,n);WIMG=c;
     const z=10,[la0,lo0]=xz2ll(-HW,-HW),[la1,lo1]=xz2ll(HW,HW),x0=Math.floor(tX(lo0,z)),x1=Math.floor(tX(lo1,z)),y0=Math.floor(tY(la0,z)),y1=Math.floor(tY(la1,z));
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)loadImg(IMG(z,x,y)).then(im=>{if(!im)return;const [pa,pb]=ll2xz(tLat(y,z),tLon(x,z)),[qa,qb]=ll2xz(tLat(y+1,z),tLon(x+1,z)),k=n/(2*HW);g.drawImage(im,(pa+HW)*k,(pb+HW)*k,(qa-pa)*k,(qb-pb)*k)});return c};
-  setInterval(()=>{if(GAME.P&&(GAME.mode==='fly'||GAME.mode==='load')){tilesUpdate(GFX.cam.position.x,GFX.cam.position.z)}},700);setInterval(tilesPump,120)}
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)loadSat(z,x,y).then(im=>{if(!im)return;const [pa,pb]=ll2xz(tLat(y,z),tLon(x,z)),[qa,qb]=ll2xz(tLat(y+1,z),tLon(x+1,z)),k=n/(2*HW);g.drawImage(im,(pa+HW)*k,(pb+HW)*k,(qa-pa)*k,(qb-pb)*k)});return c};
+  setInterval(()=>{if(GAME.P&&(GAME.mode==='fly'||GAME.mode==='load')){if(GAME.mode==='fly'&&Math.hypot(GAME.P.pos.x,GAME.P.pos.z)>140000)wRecentre();tilesUpdate(GFX.cam.position.x,GFX.cam.position.z);if(GFX.clouds){GFX.clouds.position.x=Math.round(GFX.cam.position.x/20000)*20000;GFX.clouds.position.z=Math.round(GFX.cam.position.z/20000)*20000}}},700);setInterval(()=>{if(GAME.mode==='fly')wAptsUpdate(true)},3000);setInterval(tilesPump,120)}
 (()=>{const ob=boot;boot=async function(){if(WORLD){try{await worldSetup()}catch(e){$('loadTxt').textContent='Could not start Real Earth: '+e.message;return}}
   await ob.apply(this,arguments);
   if(WORLD){document.body.classList.add('world');const a=APT(WORLD.id),ei=a&&WORLD.end?(a.world.le===WORLD.end?0:a.world.he===WORLD.end?1:-1):-1;
@@ -93,4 +110,4 @@ function wPick(e){const out=$('wRes');const ends=[];for(const r of e[9]){if(r[0]
    <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><label class="k">Runway <select id="wEnd">${ends.map(n=>`<option>${n}</option>`).join('')}</select></label><label class="k">Start <select id="wStart"><option value="rwy">On the runway</option><option value="air">On final approach</option></select></label><label class="k">Plane <select id="wAc">${acs}</select></label></div>
    <div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end"><button class="btn" id="wBack">Back</button><button class="btn go" id="wGo">Fly here</button></div></div>`;
   $('wBack').onclick=()=>$('wQ').dispatchEvent(new Event('input'));$('wGo').onclick=()=>{location.search='?world='+encodeURIComponent(e[0])+'&end='+encodeURIComponent($('wEnd').value)+'&start='+$('wStart').value+'&ac='+$('wAc').value}}
-setTimeout(wSearchInit,0);
+setTimeout(()=>{wSearchInit();const b=$('fAnyApt');if(b)b.onclick=()=>{const t=document.querySelector('.tab[data-tab="pWorld"]');if(t)t.click();setTimeout(()=>$('wQ').focus(),50)}},0);

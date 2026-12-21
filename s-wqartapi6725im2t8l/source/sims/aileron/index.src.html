@@ -97,7 +97,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pWorld">Real Earth</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
  <div id="pFree" class="pane card"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
   <div class="grid2">
-   <div class="fld"><span class="k">Airport</span><div class="row"><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
+   <div class="fld"><span class="k">Airport</span><div class="row"><button class="btn" type="button" id="fAnyApt" title="Search every airport on Earth">Any airport on Earth</button><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
    <div class="fld"><span class="k">Start</span><select id="fStart"><option value="rwy">On the runway</option><option value="appr">Lined up to land</option><option value="air">In the air</option></select></div>
    <div class="fld"><span class="k">Fly to</span><select id="fDest"></select></div>
    <div class="fld"><span class="k">Time of day <span id="fHourL"></span></span><input type="range" id="fHour" min="0" max="23.9" step="0.1"></div>
@@ -109,14 +109,14 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div id="pWorld" class="pane card hide"><p class="k" style="margin-top:0">Fly anywhere on Earth: real satellite pictures, real mountains and every airport in the world</p>
   <input id="wQ" type="search" placeholder="Search a city, airport or code (London, KJFK, SYD)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#0b1220;color:#e9eefb;font:15px inherit">
   <div id="wRes" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
-  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Sentinel-2 cloudless by EOX (s2maps.eu, contains modified Copernicus Sentinel data, CC BY-NC-SA 4.0). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
+  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
  <div id="pHow" class="pane card hide"><div class="keys">
   <div><span>Nose down / up</span><kbd>W S or Up Down</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>Q E</kbd></div>
   <div><span>Throttle up / down</span><kbd>Shift Ctrl or R F</kbd></div><div><span>Flaps up / down</span><kbd>[ ]</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
   <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
   <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
   <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>
-  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Time lapse (day goes by fast)</span><kbd>L</kbd></div><div><span>Route: add waypoints</span><kbd>Map (M), Add waypoints</kbd></div><div><span>Swap radio frequencies</span><kbd>U</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
+  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Radio and tower</span><kbd>Y</kbd></div><div><span>Time lapse (day goes by fast)</span><kbd>L</kbd></div><div><span>Route: add waypoints</span><kbd>Map (M), Add waypoints</kbd></div><div><span>Pick a radio request</span><kbd>1 to 9 (radio open)</kbd></div><div><span>Throttle to idle</span><kbd>I</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
   <div><span>Sim speed (any time)</span><kbd>T</kbd></div><div><span>Engine on / off</span><kbd>K</kbd></div><div><span>Pause</span><kbd>Esc</kbd></div></div>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6">On a phone or tablet, use the stick on the left and the throttle on the right. A game controller also works: left stick to fly, right trigger for power.<br>Taking off: full power, keep straight, then pull back gently at the rotate speed. Landing: aim at the white bars, keep the approach speed, and raise the nose a little just above the runway. The PAPI lights next to the runway show 2 white and 2 red when your slope is right.</p>
   <p style="color:var(--dim);font-size:13.5px;line-height:1.6"><b style="color:var(--ink)">Real physics.</b> Every plane is flown by a full 6-axis model: lift, drag and stall from the angle of attack, flaps, gear and spoiler drag, ground effect near the runway, a standard atmosphere (thin air up high means less lift and engine power), wind, gusts, thermals and ridge lift. Single-prop planes pull left at full power, so add some right rudder (E) on takeoff. Stall a yawing plane and it spins. Jets get extra drag near the speed of sound. Wet runways in rain are slippery, so brake early. The wheels are real springs: land harder than about 800 fpm and the gear breaks.</p></div>
@@ -135,6 +135,6 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
 <script>
 /*APP*/
 </script>
-<div id="wAttr" class="hide" style="position:fixed;left:8px;bottom:4px;z-index:5;font:10px system-ui;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000">Sentinel-2 cloudless by EOX (s2maps.eu) · Copernicus Sentinel data · AWS Terrain Tiles · OurAirports</div>
+<div id="wAttr" class="hide" style="position:fixed;left:8px;bottom:4px;z-index:5;font:10px system-ui;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000">Imagery: Esri, Maxar, Earthstar Geographics · Sentinel-2 cloudless by EOX · AWS Terrain Tiles · OurAirports</div>
 </body>
 </html>
