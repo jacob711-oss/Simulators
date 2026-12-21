@@ -177,8 +177,8 @@ function gl3Init(){if(GL.ok||typeof THREE==='undefined')return;try{
   {const lake=new THREE.Mesh(new THREE.CircleGeometry(140,48),std(0x2d6a8f,0.15,0.2,{envMap:GL.env||null}));lake.rotation.x=-Math.PI/2;lake.scale.set(1.4,1,1);const sh=new THREE.Mesh(new THREE.CircleGeometry(152,48),std(0xc8b88e,1));sh.rotation.x=-Math.PI/2;sh.scale.set(1.4,1,1);const g=new THREE.Group();g.add(sh);lake.position.y=0.05;g.add(lake);add(g,-700,-0.1,-520)}
   // trees: pines and leafy trees in many greens (some autumn colours), and bushes
   {const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),c=new THREE.Color();
-    const mk=(geo,n)=>{const m=new THREE.InstancedMesh(geo,std(0xffffff,0.95),n);m.castShadow=true;return m};
-    const pine=mk(new THREE.ConeGeometry(3.6,13,8).translate(0,8.5,0),900),leaf=mk(new THREE.IcosahedronGeometry(4.6,1).translate(0,7.2,0),900),trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35,0.5,4,6).translate(0,2,0),std(0x5a4030,1),1800),bush=mk(new THREE.IcosahedronGeometry(1.8,0).translate(0,1,0),700);
+    const mk=(geo,n)=>{const m=new THREE.InstancedMesh(geo,std(0xffffff,0.95,0,{vertexColors:true}),n);m.castShadow=true;return m};
+    const pine=mk(treeGeo('pine'),900),leaf=mk(treeGeo('leaf'),900),trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35,0.5,4,6).translate(0,2,0),std(0x5a4030,1),1800),bush=mk(treeGeo('bush'),700);
     let np=0,nl=0,nt=0,nb=0;const ok=(x,z)=>!(Math.hypot(x,z)<150||(x>250&&x<3800&&z>-60&&z<230)||(Math.abs(x+430)<110&&Math.abs(z-300)<90)||(Math.abs(x+300)<60&&Math.abs(z+300)<45)||Math.hypot((x+700)/1.4,z+520)<160||(x<-20&&x>-400&&Math.abs(z-(-55+(x+20)/(-360)*305))<30));
     for(let i=0;i<9000&&(np<900||nl<900);i++){const cl=Math.random()<0.6,a=Math.random()*Math.PI*2,d=170+Math.pow(Math.random(),0.7)*3400;let x=Math.cos(a)*d,z=Math.sin(a)*d;if(cl){x+=Math.sin(i*0.7)*40;z+=Math.cos(i*1.3)*40}if(!ok(x,z))continue;
       const s=0.6+Math.random()*0.9,y=-(x*x+z*z)/(2*T.R);Q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*6.28);S.set(s,s*(0.85+Math.random()*0.4),s);P.set(x,y,z);M4.compose(P,Q,S);

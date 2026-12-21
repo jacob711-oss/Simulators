@@ -1355,8 +1355,8 @@ function gl3Init(){if(GL.ok||typeof THREE==='undefined')return;try{
   {const lake=new THREE.Mesh(new THREE.CircleGeometry(140,48),std(0x2d6a8f,0.15,0.2,{envMap:GL.env||null}));lake.rotation.x=-Math.PI/2;lake.scale.set(1.4,1,1);const sh=new THREE.Mesh(new THREE.CircleGeometry(152,48),std(0xc8b88e,1));sh.rotation.x=-Math.PI/2;sh.scale.set(1.4,1,1);const g=new THREE.Group();g.add(sh);lake.position.y=0.05;g.add(lake);add(g,-700,-0.1,-520)}
   // trees: pines and leafy trees in many greens (some autumn colours), and bushes
   {const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),c=new THREE.Color();
-    const mk=(geo,n)=>{const m=new THREE.InstancedMesh(geo,std(0xffffff,0.95),n);m.castShadow=true;return m};
-    const pine=mk(new THREE.ConeGeometry(3.6,13,8).translate(0,8.5,0),900),leaf=mk(new THREE.IcosahedronGeometry(4.6,1).translate(0,7.2,0),900),trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35,0.5,4,6).translate(0,2,0),std(0x5a4030,1),1800),bush=mk(new THREE.IcosahedronGeometry(1.8,0).translate(0,1,0),700);
+    const mk=(geo,n)=>{const m=new THREE.InstancedMesh(geo,std(0xffffff,0.95,0,{vertexColors:true}),n);m.castShadow=true;return m};
+    const pine=mk(treeGeo('pine'),900),leaf=mk(treeGeo('leaf'),900),trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35,0.5,4,6).translate(0,2,0),std(0x5a4030,1),1800),bush=mk(treeGeo('bush'),700);
     let np=0,nl=0,nt=0,nb=0;const ok=(x,z)=>!(Math.hypot(x,z)<150||(x>250&&x<3800&&z>-60&&z<230)||(Math.abs(x+430)<110&&Math.abs(z-300)<90)||(Math.abs(x+300)<60&&Math.abs(z+300)<45)||Math.hypot((x+700)/1.4,z+520)<160||(x<-20&&x>-400&&Math.abs(z-(-55+(x+20)/(-360)*305))<30));
     for(let i=0;i<9000&&(np<900||nl<900);i++){const cl=Math.random()<0.6,a=Math.random()*Math.PI*2,d=170+Math.pow(Math.random(),0.7)*3400;let x=Math.cos(a)*d,z=Math.sin(a)*d;if(cl){x+=Math.sin(i*0.7)*40;z+=Math.cos(i*1.3)*40}if(!ok(x,z))continue;
       const s=0.6+Math.random()*0.9,y=-(x*x+z*z)/(2*T.R);Q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*6.28);S.set(s,s*(0.85+Math.random()*0.4),s);P.set(x,y,z);M4.compose(P,Q,S);
@@ -2025,7 +2025,7 @@ function findTransfer(){if(!R||R.dead||R.landed>=0)return toast('Get into orbit 
 const flying=()=>MODE==='flight'&&R&&!R.dead&&$('home').hidden;
 addEventListener('keydown',e=>{if(!flying())return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();
   const map=['v','q','e','a','d','w','s','arrowleft','arrowright','arrowup','arrowdown',' ','z','x','shift','t','c','m','f','g',',','.','b'];if(!map.includes(k))return;e.preventDefault();e.stopImmediatePropagation();if(DRAG.keys.has(k))return;DRAG.keys.add(k);DRAG.idle=0;
-  if(k===' ')userStage();else if(k==='z'){R.thr=1;ev('thr')}else if(k==='x'){R.thr=0;ev('thr')}else if(k==='t'){R.sas=R.sas?'':'hold';R.sasA=R.a;toast(R.sas?'Stability assist on':'Stability assist off')}else if(k==='c'){stage1chute()}else if(k==='m')smartMap();else if(k==='v'){GL.mode=GL.mode==='rcam'?'chase':'rcam';if(GL.mode==='chase')glReset();ev('rcam')}else if(k==='f')followRocket();else if(k==='g'){if(R.landed===0||(R.onWheels&&R.wheelB===0&&R.parked))recover()}else if(k===','||k==='.'){if(GL.ok){const n=BODIES.length;let b=GL.mode==='map'?GL.mapB:rel(R,S.t).b;b=(b+(k==='.'?1:n-1))%n;glMap(b);ev('mapcycle')}}},true);
+  if(k===' ')userStage();else if(k==='z'){R.thr=1;ev('thr')}else if(k==='x'){R.thr=0;ev('thr')}else if(k==='t'){R.sas=R.sas?'':'hold';R.sasA=R.a;toast(R.sas?'Stability assist on':'Stability assist off')}else if(k==='c'){stage1chute()}else if(k==='m')smartMap();else if(k==='v'){viewNext()}else if(k==='f')followRocket();else if(k==='g'){if(R.landed===0||(R.onWheels&&R.wheelB===0&&R.parked))recover()}else if(k===','||k==='.'){if(GL.ok){const n=BODIES.length;let b=GL.mode==='map'?GL.mapB:rel(R,S.t).b;b=(b+(k==='.'?1:n-1))%n;glMap(b);ev('mapcycle')}}},true);
 addEventListener('keyup',e=>DRAG.keys.delete(e.key.toLowerCase()),true);addEventListener('blur',()=>DRAG.keys.clear());
 function stage1chute(){if(!R)return;if(!has(R,'chute'))return toast('No parachute on this rocket');const q=rel(R,S.t),alt=Math.hypot(q.dx,q.dy,q.dz||0)-BODIES[q.b].R;if(rho(q.b,alt)>0&&0.5*rho(q.b,alt)*(q.vx*q.vx+q.vy*q.vy)<40000)openChute(R);else{R.chute=1;toast('Parachute armed: it opens when you are low and slow enough')}}
 function keyTick(dt){const k=DRAG.keys;DRAG.rot=(k.has('a')||k.has('arrowleft')||DRAG.padL?-1:0)+(k.has('d')||k.has('arrowright')||DRAG.padR?1:0);DRAG.tilt=(k.has('q')||DRAG.padQ?1:0)+(k.has('e')||DRAG.padE?-1:0);if(DRAG.tilt)ev('tilt');if(DRAG.rot||DRAG.tilt){ev('steer');if(AP.mode&&AP.mode!=='burn')apOff('Autopilot off: you have the controls')}
@@ -2247,7 +2247,7 @@ function hallBuildScene(){const W=innerWidth,H=innerHeight,cv=$('hallCv');const 
   // the hall: tall walls with steel ribs, girders and a huge door
   const HW=200,HD=200,HH=170;const wallT=tex(512,512,(x,w,h)=>{x.fillStyle='#4a5260';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=32){x.fillStyle=i%64?'#465060':'#505a6a';x.fillRect(i,0,30,h)}x.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<h;y+=128)x.fillRect(0,y,w,3)},[8,6]);
   const hall=new THREE.Mesh(new THREE.BoxGeometry(HW,HH,HD),M(0xffffff,{map:wallT,side:THREE.BackSide,roughness:0.9}));hall.position.y=HH/2;sc.add(hall);
-  const steel=M(0x8a95a5,{metalness:0.6,roughness:0.45}),orange=M(0xe2742d,{roughness:0.55,metalness:0.3}),dark=M(0x2b3038,{metalness:0.4,roughness:0.6}),yellow=M(0xf1c232,{roughness:0.5});
+  const steel=M(0x8a95a5,{metalness:0.6,roughness:0.45}),orange=M(0x6b7482,{roughness:0.32,metalness:0.8}),dark=M(0x2b3038,{metalness:0.4,roughness:0.6}),yellow=M(0xf1c232,{roughness:0.5});
   const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;sc.add(o);return o};
   for(let i=-2;i<=2;i++){for(const s of [-1,1]){box(2.2,HH,2.2,steel,i*HW/5,HH/2,s*(HD/2-1.2));box(2.2,HH,2.2,steel,s*(HW/2-1.2),HH/2,i*HD/5)}}
   for(let y=30;y<HH;y+=30){box(HW,1.2,1.4,steel,0,y,-HD/2+1.5);box(1.4,1.2,HD,steel,-HW/2+1.5,y,0);box(1.4,1.2,HD,steel,HW/2-1.5,y,0)}
@@ -2774,7 +2774,7 @@ function boatPreRender(){if(!R||!R.boat||R.dead||!GL.ok)return;const m=GL.meshes
     const f=B.hd,s=B.lt;p=Math.atan2(hAt(f[0]*L,f[1]*L,f[2]*L)-hAt(-f[0]*L,-f[1]*L,-f[2]*L),2*L);rl=Math.atan2(hAt(s[0]*Wd,s[1]*Wd,s[2]*Wd)-hAt(-s[0]*Wd,-s[1]*Wd,-s[2]*Wd),2*Wd)*0.6;
     const sp=R.boatV||0;p+=clamp(sp/40,0,0.06);rl+=clamp((DRAG.rot||0)*Math.min(Math.abs(sp),15)/15*0.08,-0.08,0.08)}catch(e){}
   const k=1-Math.exp(-dt*4);BRK.p+=(clamp(p,-0.2,0.2)-BRK.p)*k;BRK.r+=(clamp(rl,-0.2,0.2)-BRK.r)*k;
-  const inv=R.inv?-1:1;m.rotateZ(BRK.p*inv);m.rotateY(BRK.r);
+  const inv=R.inv?-1:1;m.rotateZ(BRK.p*inv);m.rotateY(BRK.r);try{const q=rel(R,S.t),rr=Math.hypot(q.dx,q.dy,q.dz||0),dr=rocketW(R.parts)*0.22;m.position.add(new THREE.Vector3(-q.dx/rr*dr,-(q.dz||0)/rr*dr,-q.dy/rr*dr))}catch(e){}
   // follow camera: aim behind the boat, eased every frame (drag the view to look around; it comes back after 4 s)
   if(GL.mode==='chase'&&!GL.drag&&performance.now()-BCAM.held>4000){try{const B=boatBasis(R,S.t),q=rel(R,S.t),bp=bodyPos(q.b,S.t),u=B.u,U=new THREE.Vector3(u[0],u[2],u[1]),N0=new THREE.Vector3(0,1,0),E=new THREE.Vector3().crossVectors(N0,U).normalize(),Nn=new THREE.Vector3().crossVectors(U,E).normalize(),H=new THREE.Vector3(B.hd[0],B.hd[2],B.hd[1]);
     const dir=(R.boatV||0)<-0.5?1:-1,want=Math.atan2(dir*H.dot(E),dir*H.dot(Nn));let d=want-GL.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));GL.yaw+=d*(1-Math.exp(-dt*1.6))}catch(e){}}}
@@ -2786,6 +2786,174 @@ function foamTex(){if(BTX.f)return BTX.f;const c=document.createElement('canvas'
   const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;return BTX.f=t}
 // rocket boat speed record for the challenge
 setInterval(()=>{try{if(R&&R.boat&&!R.dead&&R.parts.some(p=>PT[p].k==='eng'||PT[p].k==='srb')){const kn=Math.abs(R.boatV||0)*KN;if(kn>(MISSION.rbkn||0))MISSION.rbkn=kn;if(kn>=60&&!mv('rb60'))ev('rb60')}}catch(e){}},250);
+/* ===== Ideas set 8: the 3D hangar replaces the 2D blueprint, easier planes, better looks ===== */
+function hallEdit(){const kind=DBOAT?'boat':DPLANE?'plane':'rocket';hallOpen(kind);try{if(DESIGN&&DESIGN.length){const nm=($('preset')&&$('preset').selectedOptions[0]&&$('preset').value)?$('preset').selectedOptions[0].textContent:'';hallLoad({parts:DESIGN.slice(),side:(DSIDE||[]).map(s=>Object.assign({},s))},nm||'Current '+(kind==='boat'?'boat':kind));HALL.hist=[]}}catch(e){console.warn(e)}ev('halledit');window.HEDIT=1}
+function noBlueprint(){const pb=$('pane-build');if(!pb)return;const hide=el=>{if(el&&!el.hidden){el.hidden=true;el.style.display='none'}};
+  hide($('edit'));hide($('stack'));hide($('parts'));hide($('scratchGuide'));const rm=$('rmSide');if(rm)hide(rm.closest('.evs'));const cb=$('clearBtn');if(cb)hide(cb);
+  pb.querySelectorAll(':scope > .k').forEach(k=>{if(/top to bottom/i.test(k.textContent))hide(k)});
+  if(!$('hallEditBtn')){const w=document.createElement('div');w.id='hallEditBox';w.innerHTML=`<button class="btn" id="hallEditBtn" type="button">Edit in the hangar</button><p class="note" style="margin:6px 0 0">Build in 3D: drag parts onto your craft, turn it round, use symmetry and snapping. Pick a ready-made design above, or start fresh with the orange button.</p>`;
+    const st=document.createElement('style');st.textContent='#hallEditBtn{width:100%;padding:12px 14px;font-weight:700;font-size:15px;border-radius:10px;border:1px solid #6fb0ff;background:linear-gradient(180deg,#2b6fd6,#1d4fa3);color:#fff}#hallEditBox{margin:8px 0 10px}#thumb3d{width:100%;height:190px;display:block;border-radius:10px;background:radial-gradient(ellipse at 50% 85%,#3a4660,#141a26 70%);border:1px solid #2c3650;margin-top:8px}';document.head.appendChild(st);
+    const row=pb.querySelector('.row');row.after(w);$('hallEditBtn').onclick=hallEdit;
+    const cv=document.createElement('canvas');cv.id='thumb3d';cv.title='Your craft. Tap to edit it in the hangar';cv.onclick=hallEdit;w.appendChild(cv)}
+  // the orange "New rocket" button names the craft type
+  const nb=$('newRocketBtn');if(nb){const t=DBOAT?'New boat':DPLANE?'New plane':'New rocket';if(nb.textContent!==t)nb.textContent=t;if(!nb.dataset.k){nb.dataset.k=1;nb.onclick=()=>hallOpen(DBOAT?'boat':DPLANE?'plane':'rocket')}}}
+// a small turning 3D picture of the craft in place of the blueprint
+const TH={};
+function thumbTick(){const cv=$('thumb3d');if(!cv||!cv.offsetParent||typeof THREE==='undefined'||!GL||!GL.ok)return;try{
+  if(!TH.r){TH.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});TH.r.setPixelRatio(Math.min(2,devicePixelRatio||1));TH.r.outputEncoding=THREE.sRGBEncoding;TH.r.toneMapping=THREE.ACESFilmicToneMapping;TH.s=new THREE.Scene();TH.c=new THREE.PerspectiveCamera(30,1,0.1,2000);TH.s.add(new THREE.HemisphereLight(0xdfe9ff,0x3a3020,0.9));const d=new THREE.DirectionalLight(0xffffff,1.5);d.position.set(5,8,6);TH.s.add(d);const d2=new THREE.DirectionalLight(0x9fc3ff,0.5);d2.position.set(-6,2,-4);TH.s.add(d2);if(GL.env)TH.s.environment=GL.env}
+  const key=(DBOAT?'b':DPLANE?'p':'r')+DESIGN.join(',')+JSON.stringify(DSIDE||[]);if(TH.key!==key){TH.key=key;if(TH.m)TH.s.remove(TH.m);TH.m=new THREE.Group();const m=buildRocket3D(DESIGN,DSIDE);if(DPLANE||DBOAT){const w=new THREE.Group();w.add(m);m.rotation.z=-Math.PI/2;TH.m.add(w)}else TH.m.add(m);
+    TH.m.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(TH.m),c=box.getCenter(new THREE.Vector3());TH.m.children[0].position.sub(c);{const sz=box.getSize(new THREE.Vector3());TH.size=Math.max(sz.x,sz.y,sz.z)}TH.s.add(TH.m)}
+  const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*TH.r.getPixelRatio()))TH.r.setSize(w,h,false);TH.c.aspect=w/h;TH.c.updateProjectionMatrix();
+  const t=performance.now()/1000,D=TH.size*1.9+1.5;TH.m.rotation.y=t*0.5;TH.c.position.set(0,D*0.35,D);TH.c.lookAt(0,0,0);TH.r.render(TH.s,TH.c)}catch(e){}}
+(()=>{const f=()=>{try{thumbTick()}catch(e){}requestAnimationFrame(f)};requestAnimationFrame(f)})();
+setInterval(()=>{try{noBlueprint()}catch(e){}},500);
+// fuller trees: pines in three tiers, leafy trees as lumpy clusters, round bushes (shading baked in so the inside of the crown is darker)
+function treeGeo(kind){const parts=[];let sd=kind.length*977;const RN=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const add=(g,shade)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const y=p.getY(i);const v=shade(p.getX(i),y,p.getZ(i));c.push(v,v,v)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));parts.push(g)};
+  const lump=(g,a)=>{const p=g.attributes.position,m=new Map();for(let i=0;i<p.count;i++){const k=p.getX(i).toFixed(3)+','+p.getY(i).toFixed(3)+','+p.getZ(i).toFixed(3);if(!m.has(k))m.set(k,1+(RN()-0.5)*a);const f=m.get(k);p.setXYZ(i,p.getX(i)*f,p.getY(i)*f,p.getZ(i)*f)}return g};
+  if(kind==='pine'){[[3.9,6,4.2],[3.0,5,7.4],[1.9,4.4,10.4]].forEach(([r,h,y],i)=>{const g=new THREE.ConeGeometry(r,h,11,1);g.translate(0,y+h/2-1,0);add(g,(x,yy,z)=>{const rr=Math.hypot(x,z)/r;return 0.55+0.45*Math.min(1,rr)+i*0.05})})}
+  else if(kind==='leaf'){const B=[[0,7.4,0,3.6],[2,6.4,0.8,2.6],[-1.8,6.6,-0.6,2.7],[0.4,6.2,-2,2.5],[-0.5,9.2,0.4,2.6],[1,8.6,1.6,2.2]];for(const [x,y,z,r] of B){const g=lump(new THREE.IcosahedronGeometry(r,1),0.25);g.translate(x,y,z);add(g,(px,py,pz)=>clamp(0.5+(py-5)/8+0.15*Math.hypot(px,pz)/4,0.45,1.1))}}
+  else{for(const [x,y,z,r] of [[0,1.1,0,1.6],[1,0.9,0.4,1.2],[-0.9,0.9,-0.3,1.2]]){const g=lump(new THREE.IcosahedronGeometry(r,1),0.3);g.translate(x,y,z);add(g,(px,py)=>clamp(0.55+py/3,0.5,1.05))}}
+  // merge
+  let n=0;for(const g of parts)n+=g.attributes.position.count;const P=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;for(const g of parts){P.set(g.attributes.position.array,o*3);C.set(g.attributes.color.array,o*3);o+=g.attributes.position.count}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));G.computeVertexNormals();return G}
+// hangar lighting: filmic tone mapping and a soft studio reflection so metal and paint shine
+(()=>{const o=hallBuildScene;hallBuildScene=(...a)=>{const res=o(...a);try{const r=HALL.r,sc=HALL.scene;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=0.82;r.physicallyCorrectLights=false;
+  const es=new THREE.Scene();es.background=new THREE.Color(0x161a22);const lm=new THREE.MeshBasicMaterial({color:0x9aa3b0});for(const [x,y,z,w,h] of [[0,9,0,14,1.2],[-9,5,0,1,6],[9,5,0,1,6],[0,5,-9,8,4],[0,5,9,8,4]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),lm);p.position.set(x,y,z);p.lookAt(0,0,0);es.add(p)}
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0x50545c}));fl.rotation.x=-Math.PI/2;fl.position.y=-3;es.add(fl);
+  const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(es,0.04).texture;pm.dispose()}catch(e){console.warn(e)}return res}})();
+// real 3D pictures of every part in the hangar list (rendered once each, then cached)
+const PPIC={q:[],busy:false,cache:{}};
+function partPicRender(id){if(PPIC.cache[id])return PPIC.cache[id];if(!PPIC.r){const cv=document.createElement('canvas');cv.width=cv.height=160;PPIC.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});PPIC.r.outputEncoding=THREE.sRGBEncoding;PPIC.r.toneMapping=THREE.ACESFilmicToneMapping;PPIC.r.toneMappingExposure=0.9;
+    PPIC.s=new THREE.Scene();PPIC.s.add(new THREE.HemisphereLight(0xe6eeff,0x403828,1.0));const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(4,7,6);PPIC.s.add(d);const d2=new THREE.DirectionalLight(0x9cc0ff,0.6);d2.position.set(-6,1,-3);PPIC.s.add(d2);PPIC.c=new THREE.PerspectiveCamera(26,1,0.05,500);
+    try{const es=new THREE.Scene();es.background=new THREE.Color(0x202634);const lm=new THREE.MeshBasicMaterial({color:0xc0c8d4});for(const [x,y,z] of [[0,8,2],[-8,3,0],[8,3,4]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(8,3),lm);p.position.set(x,y,z);p.lookAt(0,0,0);es.add(p)}const pm=new THREE.PMREMGenerator(PPIC.r);PPIC.s.environment=pm.fromScene(es,0.04).texture;pm.dispose()}catch(e){}}
+  const P=PT[id];let m;try{if(P.side){const host=['wing','tail'].includes(P.k)||/wing|tail|gear|wjet|fan|prop/i.test(id)?(PT.fuse?'fuse':'tankS'):'tankS';m=buildRocket3D([host],[{id,host:0,f:0.35,sym:P.sym||2}])}else m=buildRocket3D([id],[])}catch(e){return null}
+  const g=new THREE.Group();g.add(m);if(P.boat){m.rotation.z=-Math.PI/2}g.rotation.set(0.42,-0.7,0);PPIC.s.add(g);g.updateMatrixWorld(true);const box=visBox(g),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),R=Math.max(sz.x,sz.y,sz.z)*0.62+0.05;
+  PPIC.c.position.set(c.x,c.y,c.z+R/Math.tan(13*Math.PI/180));PPIC.c.lookAt(c);PPIC.r.render(PPIC.s,PPIC.c);PPIC.s.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});
+  return PPIC.cache[id]=PPIC.r.domElement.toDataURL()}
+function partPicPump(){if(PPIC.busy)return;PPIC.busy=true;const step=()=>{const t0=performance.now();while(PPIC.q.length&&performance.now()-t0<12){const [id,cv]=PPIC.q.shift();if(!cv.isConnected&&!PPIC.cache[id])continue;const url=partPicRender(id);if(url){const im=new Image();im.onload=()=>{const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height)};im.src=url}}if(PPIC.q.length)requestAnimationFrame(step);else PPIC.busy=false};requestAnimationFrame(step)}
+(()=>{const o=hallIcon;hallIcon=id=>{const c=o(id);try{if(typeof THREE!=='undefined'&&PT[id]){c.style.background='radial-gradient(circle at 50% 60%,#3b4660,#161b26 75%)';c.style.borderRadius='8px';PPIC.q.push([id,c]);partPicPump()}}catch(e){}return c}})();
+
+function visBox(root){const box=new THREE.Box3(),b=new THREE.Box3();root.traverse(o=>{if(!o.isMesh||o.isSprite||o.isPoints)return;let v=o;while(v){if(!v.visible)return;v=v.parent}const m=o.material;if(m&&(m.transparent&&m.opacity<0.6||m.blending===THREE.AdditiveBlending))return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);box.union(b)});if(box.isEmpty())box.setFromObject(root);return box}
+// ---- a much bigger parts catalogue, made by six (made-up) companies ----
+const MAKERS={hal:'Halcyon Propulsion',cor:'Corvid Aerospace',brt:'Brightwater Tankworks',mer:'Meridian Dynamics',ost:'Ostrava Structural',lum:'Lumen Probe Co.'};
+const NEWP={
+ // engines
+ ember:[{nm:'Ember micro engine (tiny landers and probes)',k:'eng',m:0.05,thr:8,isp:[240,300],h:0.5,w:0.8},'hal','t5','Engines'],
+ needle:[{nm:'Needle vacuum engine (small, very efficient)',k:'eng',m:0.45,thr:40,isp:[120,370],h:1.6,w:1.3},'lum','t5','Engines'],
+ kestrel:[{nm:'Kestrel upper stage engine',k:'eng',m:0.5,thr:85,isp:[260,345],h:1.4,w:1.8},'hal','t1','Engines'],
+ drake:[{nm:'Drake sea-level engine',k:'eng',m:1.8,thr:300,isp:[295,315],h:2.4,w:2.4},'cor','t1','Engines'],
+ osprey:[{nm:'Osprey vacuum engine (wide bell)',k:'eng',m:1.4,thr:200,isp:[110,365],h:2.8,w:2.4},'hal','t5','Engines'],
+ trident:[{nm:'Trident three-nozzle engine',k:'eng',m:3.4,thr:700,isp:[285,315],h:2.6,w:3.6},'cor','t4','Engines'],
+ goliath:[{nm:'Goliath heavy engine',k:'eng',m:6.5,thr:1800,isp:[295,315],h:3.6,w:3.6},'cor','t6','Engines'],
+ // solid boosters
+ srbT:[{nm:'Sparkler tiny solid booster',k:'srb',m:0.12,fuel:0.6,thr:35,isp:[195,215],h:1.6,w:0.8},'mer','t0','Solid boosters'],
+ srbM:[{nm:'Hammer solid booster',k:'srb',m:1.2,fuel:7,thr:320,isp:[205,225],h:7,w:2.4},'mer','t1','Solid boosters'],
+ srbXL:[{nm:'Pillar giant solid booster',k:'srb',m:6,fuel:40,thr:1500,isp:[215,235],h:18,w:3.6},'mer','t6','Solid boosters'],
+ // tanks
+ tankS13:[{nm:'Slim short tank (1.3 m)',k:'tank',m:0.2,fuel:1.6,h:2,w:1.3},'brt','t0','Fuel tanks'],
+ tankL13:[{nm:'Slim long tank (1.3 m)',k:'tank',m:0.4,fuel:3.2,h:4,w:1.3},'brt','t1','Fuel tanks'],
+ tankP:[{nm:'Pancake tank (wide and flat)',k:'tank',m:0.2,fuel:1.4,h:0.9,w:3.6},'brt','t3','Fuel tanks'],
+ tankM36:[{nm:'Wide medium tank (3.6 m)',k:'tank',m:1.1,fuel:9,h:4.5,w:3.6},'brt','t4','Fuel tanks'],
+ tankX5:[{nm:'Colossus tank (5 m)',k:'tank',m:5,fuel:48,h:12,w:5},'brt','t6','Fuel tanks'],
+ tankST:[{nm:'Stretch tank (2.4 m, extra long)',k:'tank',m:1.4,fuel:12,h:11,w:2.4},'brt','t4','Fuel tanks'],
+ // stages and structure
+ dec13:[{nm:'Small decoupler (1.3 m)',k:'dec',m:0.03,h:0.3,w:1.3},'ost','t0','Stages and extras'],
+ dec5:[{nm:'Huge decoupler (5 m)',k:'dec',m:0.3,h:0.6,w:5},'ost','t6','Stages and extras'],
+ finsL:[{nm:'Big fins (more grip in the air)',k:'fins',m:0.25,h:0,w:0},'ost','t1','Stages and extras'],
+ // capsules, probes and tops
+ probeT:[{nm:'Speck probe core (tiny)',k:'pod',m:0.05,h:0.5,w:0.8,crew:0,trq:3},'lum','t5','Capsules and top'],
+ probe5:[{nm:'Sentinel probe core (big, strong steering)',k:'pod',m:0.6,h:1.2,w:3.6,crew:0,trq:60},'lum','t6','Capsules and top'],
+ pod4:[{nm:'Capsule, 4 seats',k:'pod',m:3.2,h:3.4,w:3.6,crew:4,trq:34},'cor','t4','Capsules and top'],
+ podL:[{nm:'Lander can, 1 seat (light)',k:'pod',m:0.6,h:1.4,w:1.3,crew:1,trq:10},'cor','t3','Capsules and top'],
+ cone13:[{nm:'Small nose cone (1.3 m)',k:'cone',m:0.03,h:1,w:1.3},'ost','t0','Capsules and top'],
+ cone5:[{nm:'Huge nose cone (5 m)',k:'cone',m:0.5,h:4,w:5},'ost','t6','Capsules and top'],
+ chuteD:[{nm:'Drogue parachute (opens fast and high)',k:'chute',m:0.08,h:0.5,w:1.3},'ost','t2','Capsules and top'],
+ chute3:[{nm:'Huge parachute (heavy capsules)',k:'chute',m:0.45,h:1,w:3.6},'ost','t4','Capsules and top'],
+ shield13:[{nm:'Small heat shield (1.3 m)',k:'shield',m:0.12,h:0.3,w:1.3},'ost','t2','Capsules and top'],
+ shield5:[{nm:'Huge heat shield (5 m)',k:'shield',m:1.5,h:0.6,w:5},'ost','t6','Capsules and top']};
+for(const [id,[P,mk,tech,grp]] of Object.entries(NEWP)){if(PT[id])continue;P.mk=mk;PT[id]=P;const T=TECH.find(t=>t.id===tech)||TECH[0];if(!T.parts.includes(id))T.parts.push(id);const g=HALLGROUPS.find(x=>x[0]===grp);if(g&&!g[1].includes(id))g[1].push(id)}
+// who makes the older parts
+(()=>{const by={hal:['spark','vector','puff','ion','atom','spike'],cor:['lifter','swift','twin','thunder','mammoth','pod1','pod2','pod3','pod5'],brt:['tankT','tankS','tankM','tankLong','tankL','tankXL','tankXXL'],mer:['srbS','srb','srbL','sboosterS','sbooster','sboosterL'],ost:['dec','dec2','fins','legs','gridfin','adapter','adapter2','cone','cone2','cone3','chute','chute2','shield','shield2'],lum:['probe','probe2','sci']};for(const [mk,ids] of Object.entries(by))for(const id of ids)if(PT[id]&&!PT[id].mk)PT[id].mk=mk})();
+// show the maker under each part in the hangar list, and a filter by maker
+(()=>{const o=hallFillList;hallFillList=(...a)=>{const r=o(...a);try{const L=$('hallList');L.querySelectorAll('.hpart').forEach(b=>{const P=PT[b.dataset.hp];if(P&&P.mk&&!b.querySelector('.mkr')){const sm=b.querySelector('small');if(sm)sm.insertAdjacentHTML('afterend',`<small class="mkr" style="display:block;color:#8fb6e8;opacity:.85">${MAKERS[P.mk]}</small>`);b.dataset.mk=P.mk}});
+  if(!HALL.boat&&HALL.mode!=='plane'){const f=document.createElement('div');f.id='mkFilt';f.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px';f.innerHTML=['',...Object.keys(MAKERS)].map(k=>`<button type="button" data-mkf="${k}" style="font:600 11px system-ui;padding:4px 7px;border-radius:7px;border:1px solid #3a4560;background:${(HALL.mkf||'')===k?'#1f6fd1':'#161d2c'};color:#dfe6f2;cursor:pointer">${k?MAKERS[k].split(' ')[0]:'All makers'}</button>`).join('');L.prepend(f);f.onclick=e=>{const b=e.target.closest('[data-mkf]');if(!b)return;HALL.mkf=b.dataset.mkf;hallFillList()};
+    if(HALL.mkf){L.querySelectorAll('.hpart').forEach(b=>{if(b.dataset.mk!==HALL.mkf)b.style.display='none'});L.querySelectorAll('h4').forEach(h=>{let n=h.nextElementSibling,any=false;while(n&&n.tagName!=='H4'){if(n.classList.contains('hpart')&&n.style.display!=='none')any=true;n=n.nextElementSibling}h.style.display=any?'':'none'})}}}catch(e){console.warn(e)}return r}})();
+// ---- easier flight plans: tap where you want to go, and let it find a rocket that can make it ----
+function fpTrip(b,land){const S=[{k:'orbit'}];if(b>0){S.push({k:'go',b});if(land)S.push({k:'land'})}S.push({k:'home'});FP.steps=S;ev('fpadd');ev('fptrip');fpRender();const nm=b>0?BODIES[b].nm:'Terra';toast(`Plan ready: ${b>0?(land?'land on ':'orbit ')+nm+' and come home':'orbit Terra and come home'}. Check the fuel line, then Fly the plan.`,4500)}
+function fpPickRocket(){const est=fpEstimate(),need=est.reduce((s,e)=>s+e.dv,0)*1.1;if(!need)return toast('Make a plan first');if(R&&!R.dead&&MODE==='flight')return toast('Pick a rocket before launch (Revert first)');
+  const cands=Object.entries(PRESETS).filter(([k,P])=>!P.plane&&!P.boat&&P.parts&&P.parts.some(p=>PT[p]&&PT[p].k==='pod')&&(CAR.mode!=='career'||P.parts.concat((P.side||[]).map(s=>s.id)).every(p=>partOK(p)))).map(([k,P])=>{let dv=0,m=0;try{dv=stats(P.parts,null,P.side||[]).reduce((s,x)=>s+x.dv,0);m=P.parts.reduce((s,p)=>s+(PT[p].m||0)+(PT[p].fuel||0),0)}catch(e){}return{k,P,dv,m}}).filter(c=>c.dv>=need).sort((a,b)=>a.m-b.m);
+  if(!cands.length)return toast(`No ready-made rocket has ${fmtN(need)} m/s. Build a bigger one in the hangar: more tanks, or another stage.`,6000);
+  const c=cands[0];const ps=$('preset');if(ps&&ps.querySelector(`option[value="${c.k}"]`)){ps.value=c.k;ps.dispatchEvent(new Event('change'))}else{DESIGN=c.P.parts.slice();DSIDE=(c.P.side||[]).map(s=>Object.assign({},s));LASTSYNC='';syncPanel()}ev('fppick');fpRender();toast(`Picked "${c.P.nm||c.k}": ${fmtN(c.dv)} m/s, enough for this plan.`,5000)}
+(()=>{const o=fpRender;fpRender=(...a)=>{const r=o(...a);try{const box=$('fpBox');if(!box||$('fpQuick'))return r;const w=document.createElement('div');w.id='fpQuick';
+  const worlds=BODIES.map((B,i)=>i).filter(i=>i>0&&BODIES[i].kind!=='star');
+  w.innerHTML=`<span class="k">Quick trips: tap one to make the whole plan</span><div class="evs" style="flex-wrap:wrap"><button class="btn" data-ftr="0">Orbit Terra and back</button>${worlds.map(i=>`<button class="btn" data-ftr="${i}">Orbit ${BODIES[i].nm}</button>${BODIES[i].kind!=='gas'?`<button class="btn" data-ftr="${i}" data-land="1">Land on ${BODIES[i].nm}</button>`:''}`).join('')}</div>
+  <div class="evs"><button class="btn primary" id="fpPick">Find a rocket that can do this</button></div><span class="k" style="margin-top:6px">Or build your own plan step by step</span>`;
+  box.prepend(w);w.onclick=e=>{const b=e.target.closest('[data-ftr]');if(b)fpTrip(+b.dataset.ftr,!!b.dataset.land)};$('fpPick').onclick=fpPickRocket;
+  // a fuel bar: how much of your rocket's Δv the plan uses
+  const est=fpEstimate(),tot=est.reduce((s,e)=>s+e.dv,0),have=fpRocketDv();if(tot>0){const f=Math.min(1.2,tot/Math.max(1,have)),bar=document.createElement('div');bar.style.cssText='height:12px;border-radius:6px;background:#1a2030;border:1px solid #33405a;overflow:hidden;margin:6px 0';bar.innerHTML=`<div style="height:100%;width:${Math.min(100,f*100)}%;background:${f<=0.91?'linear-gradient(90deg,#3cba6f,#8fe39a)':f<=1?'linear-gradient(90deg,#d9a43a,#ffd27a)':'linear-gradient(90deg,#d9533a,#ff8a7a)'}"></div>`;bar.title=`The plan uses ${Math.round(tot/Math.max(1,have)*100)}% of your rocket's fuel`;const go=$('fpGo');if(go)go.closest('.evs').before(bar)}}catch(e){console.warn(e)}return r}})();
+/* ===== 3D waves near you, and boats that can sink ===== */
+// the far sea keeps the long swell; close up, sharper wind waves (tens of metres long) roll across it in 3D
+let WAVE_SWELL_ONLY=false;
+(()=>{const o=waveH;waveH=(x,y,z,tt)=>{const s=o(x,y,z,tt);if(WAVE_SWELL_ONLY)return s;const R0=BODIES[0].R,X=x*R0,Y=y*R0,Z=z*R0;let c=0;
+  // a few crossing wave trains, peaked a little like real wind waves
+  for(const [kx,kz,a,w,ph] of WAVES3){const p=kx*X+kz*Z+kx*0.3*Y+w*tt+ph,v=Math.sin(p);c+=a*(v+0.25*v*v-0.12)}return s*0.6+c+1.3}})();
+const WAVES3=[[0.072,0.031,0.55,0.84,0],[-0.041,0.083,0.38,0.9,1.3],[0.13,-0.06,0.18,1.15,2.1],[0.024,0.19,0.12,1.37,4.2],[-0.21,-0.09,0.07,1.45,0.7]];
+(()=>{const o=seaTick;seaTick=(...a)=>{WAVE_SWELL_ONLY=true;let r;try{r=o(...a)}finally{WAVE_SWELL_ONLY=false}try{nearWaves()}catch(e){}return r}})();
+const NW={};
+function nearWaves(){const G=GL.sea;if(!G||!G.mesh.visible||!GL.patch||GL.patch.b!==0||GL.camAlt>1500){if(NW.mesh)NW.mesh.visible=false;return}
+  const T=BODIES[0],t=S.t,th=rotAng(0,t),cs=Math.cos(th),sn=Math.sin(th),bp=bodyPos(0,t),fx=GL.focus[0]-bp[0],fy=GL.focus[1]-bp[1],fz=GL.fz||0,l=Math.hypot(fx,fy,fz)||1;
+  const c0=GL.patch.c,cl=Math.hypot(c0[0],c0[1],c0[2])||1,c=[c0[0]/cl,c0[1]/cl,c0[2]/cl];if(!seaAtUnit(c[0],c[1],c[2])&&!(R&&R.boat)){if(NW.mesh)NW.mesh.visible=false;return}
+  const HS=260,N=130;
+  if(!NW.mesh||Math.acos(clamp(NW.c[0]*c[0]+NW.c[1]*c[1]+NW.c[2]*c[2],-1,1))*T.R>60){const up=Math.abs(c[1])<0.9?[0,1,0]:[1,0,0];let e1=[c[1]*up[2]-c[2]*up[1],c[2]*up[0]-c[0]*up[2],c[0]*up[1]-c[1]*up[0]],ll=Math.hypot(...e1);e1=e1.map(v=>v/ll);const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]];
+    const D=new Float32Array((N+1)*(N+1)*3),F=new Float32Array((N+1)*(N+1)),W=new Uint8Array((N+1)*(N+1)),uv=new Float32Array((N+1)*(N+1)*2),I=[];let k=0;
+    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=(i/N*2-1)*HS,v=(j/N*2-1)*HS;let d=[c[0]+(e1[0]*u+e2[0]*v)/T.R,c[1]+(e1[1]*u+e2[1]*v)/T.R,c[2]+(e1[2]*u+e2[2]*v)/T.R];const L=Math.hypot(...d);d=d.map(x=>x/L);D.set(d,k*3);const m=Math.max(Math.abs(i/N*2-1),Math.abs(j/N*2-1));F[k]=m<0.7?1:Math.max(0,1-(m-0.7)/0.3);W[k]=seaAtUnit(d[0],d[1],d[2])||heightAt(0,d[0],d[1],d[2])<1?1:0;uv[k*2]=u/28;uv[k*2+1]=v/28;k++}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c2=a+N+1,d2=c2+1;if(W[a]&&W[b]&&W[c2]&&W[d2])I.push(a,b,c2,b,d2,c2)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(D.length),3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(I);
+    if(NW.mesh){NW.mesh.geometry.dispose();NW.mesh.geometry=g}else{NW.mesh=new THREE.Mesh(g,G.mesh.material);NW.mesh.receiveShadow=true;NW.mesh.frustumCulled=false;GL.B[0].grp.add(NW.mesh)}Object.assign(NW,{c:c.slice(),D,F,N})}
+  {const PM=GL.patch.mesh,key=PM.uuid+NW.c.join();if(NW.tk!==key){NW.tk=key;const p=PM.geometry.attributes.position,R0=T.R,cr=Math.cos(HS*1.05/R0);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),L=Math.hypot(x,y,z);if((x*NW.c[0]+y*NW.c[1]+z*NW.c[2])/L>cr&&L-R0<1.2&&L-R0>-8){const k=(R0-9)/L;p.setXYZ(i,x*k,y*k,z*k)}}p.needsUpdate=true}}
+  if(!NW.mat||NW.src!==G.mesh.material){NW.src=G.mesh.material;NW.mat=G.mesh.material.clone();NW.mat.envMapIntensity=0.22;NW.mat.clearcoat=0;NW.mat.roughness=0.24;NW.mat.color=new THREE.Color(0x07304a);NW.mat.normalScale=new THREE.Vector2(0.35,0.35)}NW.mesh.material=NW.mat;if(NW.mat.normalMap&&G.mesh.material.normalMap)NW.mat.normalMap.offset.copy(G.mesh.material.normalMap.offset);NW.mesh.visible=true;NW.o=[NW.c[0]*BODIES[0].R,NW.c[1]*BODIES[0].R,NW.c[2]*BODIES[0].R];NW.mesh.position.set(NW.o[0],NW.o[1],NW.o[2]);
+  // lower the far sea under the patch so the troughs show, then move every vertex of the patch
+  const P=NW.mesh.geometry.attributes.position.array,tt=performance.now()/1000,R0=T.R;
+  for(let q=0;q<NW.F.length;q++){const x=NW.D[q*3],y=NW.D[q*3+1],z=NW.D[q*3+2],f=NW.F[q];WAVE_SWELL_ONLY=false;const full=waveH(x,y,z,tt);WAVE_SWELL_ONLY=true;const sw=waveH(x,y,z,tt);WAVE_SWELL_ONLY=false;const r=R0+0.15+(sw*0.6*(1-f)+full*f)+(f-1)*0.05;P[q*3]=x*r-NW.o[0];P[q*3+1]=y*r-NW.o[1];P[q*3+2]=z*r-NW.o[2]}
+  NW.mesh.geometry.attributes.position.needsUpdate=true;NW.mesh.geometry.computeVertexNormals();
+  const SP=G.mesh.geometry.attributes.position.array,cr=Math.cos(HS*0.8/R0);for(let q=0;q<G.W.length;q++){const x=G.D[q*3],y=G.D[q*3+1],z=G.D[q*3+2];if(x*NW.c[0]+y*NW.c[1]+z*NW.c[2]>cr){const r=R0-6;SP[q*3]=x*r;SP[q*3+1]=y*r;SP[q*3+2]=z*r}}G.mesh.geometry.attributes.position.needsUpdate=true}
+// ---- sinking: ram the shore too fast, or overload a boat, and it takes on water ----
+function boatFloat(r){let cap=0;for(const p of r.parts.concat((r.side||[]).map(s=>s.id))){const P=PT[p];if(P&&P.boat&&P.k!=='jet'&&!P.sail)cap+=(P.h||1)*(P.w||2)*(P.w||2)*0.15}return cap}
+function boatMassT(r){try{return rMass(r)}catch(e){return 5}}
+(()=>{const o=boatStep;boatStep=(r,dt)=>{const vf0=r.boatV||0;let wasSea=true;try{const q=rel(r,S.t),B=boatBasis(r,S.t),L=rocketLen(r.parts),dir=vf0>=0?1:-1,look=L/2+3+Math.abs(vf0)*Math.min(dt,2)*2;wasSea=isSea(q.b,q.dx+B.hd[0]*look*dir,q.dy+B.hd[1]*look*dir,(q.dz||0)+B.hd[2]*look*dir,S.t+dt)}catch(e){}
+  o(r,dt);if(r.dead)return;r.flood=r.flood||0;r.leak=r.leak||0;
+  if(!wasSea&&Math.abs(vf0)>5&&S.t-(r.holeT||-99)>3){r.holeT=S.t;const hit=Math.min(0.6,(Math.abs(vf0)-5)*0.04+0.1);r.leak+=hit*0.06;r.flood=Math.min(1,r.flood+hit*0.5);if(r===R){toast(`Crunch! You hit the shore at ${Math.round(Math.abs(vf0)*KN)} knots and holed the hull. You are taking on water: get to open water and head for the harbour.`,7000);ev('holed')}}
+  const cap=boatFloat(r),m=boatMassT(r);if(cap>0&&m>cap&&!r.overT){r.overT=1;if(r===R)toast(`Too heavy: this boat weighs ${m.toFixed(1)} t but its hull floats only ${cap.toFixed(1)} t. It is slowly sinking. Add hull sections or use lighter parts.`,8000);ev('overload')}
+  const over=cap>0&&m>cap?Math.min(0.05,(m/cap-1)*0.02):0;r.flood=Math.min(1.2,r.flood+(r.leak+over)*dt);
+  if(r.flood>0){const depth=r.flood<1?r.flood*Math.max(1,rocketW(r.parts)*0.45):Math.max(1,rocketW(r.parts)*0.45)+(r.flood-1)*150,q=rel(r,S.t),rr=Math.hypot(q.dx,q.dy,q.dz||0),u=[q.dx/rr,q.dy/rr,(q.dz||0)/rr];r.x-=u[0]*depth;r.y-=u[1]*depth;r.z=(r.z||0)-u[2]*depth;
+    const slow=Math.exp(-r.flood*0.8*Math.min(dt,1));r.vx=r.vx*slow+(1-slow)*(bodyVel(q.b,S.t)[0]+airVel(q.b,q.dx,q.dy)[0]);r.vy=r.vy*slow+(1-slow)*(bodyVel(q.b,S.t)[1]+airVel(q.b,q.dx,q.dy)[1]);r.thr=Math.min(r.thr,Math.max(0,1-r.flood));
+    if(r.flood>=1&&!r.sinkT){r.sinkT=S.t;if(r===R)toast('She is going down! The boat is full of water and sinking.',5000)}
+    if(r.flood>=1.15){r.dead='sank to the bottom of the sea';r.lit=false;r.thr=0;r.pin=null;try{wreckPin(r,S.t)}catch(e){}if(r===R){toast('The boat sank. Press Revert to try again.',7000);ev('sank');try{chEv('sank',{})}catch(e){}}}}}})();
+// hull status on the boat panel
+setInterval(()=>{try{if(R&&R.boat&&!R.dead&&(R.flood||0)>0.01){const t=$('bhTxt');if(t&&!/water/.test(t.textContent))t.textContent+=` · taking on water ${Math.round(Math.min(1,R.flood)*100)}%`;t.style.color=R.flood>0.6?'#ff8a7a':'#ffd27a'}else if($('bhTxt'))$('bhTxt').style.color=''}catch(e){}},150);
+// the ground mesh lies flat at sea level over open water; drop it to a sea floor so the real 3D waves show on top
+(()=>{const o=buildPatch;buildPatch=(cb,c,s)=>{const g=o(cb,c,s);try{if(BODIES[cb].kind==='terra'){const R0=BODIES[cb].R,p=g.attributes.position;let ok=0;for(let i=0;i<p.count;i+=53){const L=Math.hypot(p.getX(i),p.getY(i),p.getZ(i));if(Math.abs(L-R0)<9000)ok++}
+  if(ok>p.count/53*0.8)for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),L=Math.hypot(x,y,z),h=L-R0;if(h<0.6&&seaAtUnit(x/L,y/L,z/L)){const k=(R0-9)/L;p.setXYZ(i,x*k,y*k,z*k)}}p.needsUpdate=true}}catch(e){}return g}})();
+
+// ---- more camera views: V or the View button cycles them ----
+const VIEWS=[['chase','Chase'],['cockpit','Cockpit'],['rcam','Rocket cam'],['side','Side'],['top','Top down'],['tower','Tower'],['cine','Cinematic']],VW={i:0,t:0};
+function viewSet(i){VW.i=(i+VIEWS.length)%VIEWS.length;const v=VIEWS[VW.i][0];VW.tower=null;if(v==='rcam')GL.mode='rcam';else{if(GL.mode==='rcam'||GL.mode!=='map')GL.mode='chase';if(v==='chase')try{glReset()}catch(e){}}
+  if(v==='top'){GL.pitch=1.45}if(v==='side'||v==='cine'){GL.pitch=0.12}ev('view');ev('view_'+v);try{chEv('view',{v})}catch(e){}const b=$('viewBtn');if(b)b.textContent='View: '+VIEWS[VW.i][1];toast('View: '+VIEWS[VW.i][1]+' (press V for the next one)',1800)}
+function viewNext(){viewSet(VW.i+1)}
+function viewFrame(){const v=VIEWS[VW.i][0];if(!R||R.dead||GL.mode==='map'||v==='chase'||v==='rcam'||!GL.cam)return;const m=GL.meshes.get(R);if(!m)return;const cam=GL.cam,now=performance.now()/1000,dt=clamp(now-(VW.t||now),0,0.1);VW.t=now;
+  const q=rel(R,S.t),rr=Math.hypot(q.dx,q.dy,q.dz||0),U=new THREE.Vector3(q.dx/rr,(q.dz||0)/rr,q.dy/rr),L=Math.max(2,rocketLen(R.parts));
+  if(v==='cockpit'){const nose=new THREE.Vector3(0,1,0).applyQuaternion(m.quaternion).normalize(),pos=m.position.clone().addScaledVector(nose,L*0.5+0.4);const flat=R.boat||isPlane(R);if(flat)pos.addScaledVector(U,1.6);else pos.addScaledVector(U.clone().projectOnPlane(nose).normalize(),0.0);
+    cam.position.copy(pos);cam.up.copy(flat?U:U.clone().projectOnPlane(nose).lengthSq()>1e-4?U:new THREE.Vector3(1,0,0));cam.lookAt(pos.clone().addScaledVector(nose,100));cam.near=0.05;cam.fov=70;cam.updateProjectionMatrix()}
+  else if(v==='tower'){const t=S.t,th=rotAng(q.b,t),bp=bodyPos(q.b,t);if(!VW.tower||VW.tower.b!==q.b){const c=Math.cos(-th),sn=Math.sin(-th),side=[-q.dy/rr,q.dx/rr],off=Math.max(60,L*6),up=Math.max(8,L*0.6),px=q.dx+side[0]*off+q.dx/rr*up,py=q.dy+side[1]*off+q.dy/rr*up;VW.tower={b:q.b,x:px*c-py*sn,y:px*sn+py*c,z:(q.dz||0)}}
+    const T=VW.tower,c=Math.cos(th),sn=Math.sin(th),wx=bp[0]+T.x*c-T.y*sn,wy=bp[1]+T.x*sn+T.y*c,tp=new THREE.Vector3(wx-GL.focus[0],T.z-(GL.fz||0),wy-GL.focus[1]),d=tp.distanceTo(m.position);if(d>8000){VW.tower=null;return}
+    cam.position.copy(tp);cam.up.copy(U);cam.lookAt(m.position);cam.fov=clamp(2*Math.atan(L*1.5/d)*180/Math.PI,6,60);cam.near=0.5;cam.updateProjectionMatrix()}
+  else if(v==='cine'){GL.yaw+=dt*0.25;GL.pitch=0.12+0.1*Math.sin(now*0.2)}
+  else if(v==='side'){try{const nose=new THREE.Vector3(0,1,0).applyQuaternion(m.quaternion);const E=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),U).normalize(),N=new THREE.Vector3().crossVectors(U,E).normalize();const want=Math.atan2(nose.dot(E),nose.dot(N))+Math.PI/2;let d=want-GL.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));GL.yaw+=d*(1-Math.exp(-dt*3))}catch(e){}}
+  if(v!=='cockpit'&&v!=='tower'&&cam.fov!==50){cam.fov=50;cam.updateProjectionMatrix()}}
+(()=>{const o=boatPreRender;boatPreRender=(...a)=>{try{o(...a)}catch(e){}try{viewFrame()}catch(e){}}})();
+setInterval(()=>{try{let b=$('viewBtn');if(!b){const z=$('zFit');if(!z)return;b=document.createElement('button');b.id='viewBtn';b.type='button';b.className=z.className;b.style.cssText='width:auto;padding:0 8px;font:600 11px system-ui;white-space:nowrap';b.textContent='View: '+VIEWS[VW.i][1];b.title='Change the camera view (V)';b.onclick=viewNext;z.parentElement.insertBefore(b,z.parentElement.firstChild)}
+  if(GL.mode==='rcam'&&VIEWS[VW.i][0]!=='rcam'){VW.i=2;b.textContent='View: Rocket cam'}else if(GL.mode==='chase'&&VIEWS[VW.i][0]==='rcam'){VW.i=0;b.textContent='View: Chase'}}catch(e){}},500);
 /* ================= Apogee: plan your whole flight, check the fuel, then let the autopilot fly it ================= */
 // A flight plan is a list of steps. Each step knows roughly how much Δv (speed change) it needs, so you can see
 // before launch whether your rocket can do the whole trip. "Fly the plan" then runs the steps one after another.
@@ -3030,6 +3198,13 @@ TSTEPS.push(['Regatta and sea rescue','On the boat panel, Regatta lays out 6 buo
 TSTEPS.push(['Harbour, wake and lights','Boats start next to a floating pier with mooring buoys, and a red and white lighthouse flashes on the nearest shore. Boats leave a white wake, carry red and green side lights and a white stern light that glow at night, and the camera swings round behind the boat by itself (drag to look around).']);
 CC(4.99,{t:'Rocket boat',g:'Hit 60 knots on the water in a boat pushed by a rocket engine.',hint:'Pick the Rocket boat preset (or put a rocket engine at the back of any boat in the Boat Yard), launch into the sea and press Z for full power. Keep it pointed at open water.',scen:'sandbox',check:()=>{const k=MISSION.rbkn||0;return[mv('rb60')>0,Math.min(1,k/60),Math.round(k)+' of 60 knots']},fail:()=>'',stars:byTime(120,400)});
 TSTEPS.push(['Rocket boats and real water','Any rocket engine can go at the back of a boat: try the Rocket boat preset or add one in the Boat Yard under Rocket engines. The hull holds its fuel. Boats now have glossy painted hulls and teak decks, rock with the swell and leave a foam wake, and the camera eases in behind you. If you crash anything, the camera now stays with the wreck.']);
+CC(5.0,{t:'Shipbuilder',g:'Open the hangar with the Edit in the hangar button and roll a craft out.',hint:'On the Rocket tab press the blue Edit in the hangar button. Your current craft loads in 3D: change a part, then Roll out.',scen:'sandbox',check:()=>{const e=!!window.HEDIT,f=e&&MODE==='flight'&&R&&!R.dead;return[f,(e?0.5:0)+(f?0.5:0),f?'Done':e?'Now roll it out':'Press Edit in the hangar']},fail:()=>'',stars:byTime(120,400)});
+CC(5.01,{t:'Pick a trip',g:'Use a Quick trip in the flight plan, then let it find a rocket that can do it.',hint:'Flight tab, flight plan box: tap Land on Luna (or any trip), then Find a rocket that can do this.',scen:'sandbox',check:()=>{const ok=mv('fptrip')>0&&mv('fppick')>0;return[ok,(mv('fptrip')?0.5:0)+(mv('fppick')?0.5:0),ok?'Rocket picked':'Tap a Quick trip, then Find a rocket']},fail:()=>'',stars:byTime(60,200)});
+CC(5.02,{t:'Camera crew',g:'Watch a flight from 5 different camera views.',hint:'Press V (or the View button by the zoom buttons) to cycle Chase, Cockpit, Rocket cam, Side, Top down, Tower and Cinematic.',scen:'sandbox',check:()=>{const n=['chase','cockpit','rcam','side','top','tower','cine'].filter(v=>mv('view_'+v)>0).length;return[n>=5,n/5,n+' of 5 views']},fail:()=>'',stars:byTime(60,200)});
+CC(5.03,{t:'Abandon ship',g:'Sink a boat (ram the shore fast, or overload it).',hint:'Hit the beach at more than 10 knots, or pile heavy engines on a small hull. Watch the water level on the boat panel.',scen:'sandbox',check:()=>{const ok=mv('sank')>0;return[ok,ok?1:Math.min(0.9,(R&&R.flood)||0),ok?'Glug glug':'Taking on water: '+Math.round(((R&&R.flood)||0)*100)+'%']},fail:()=>'',stars:byTime(120,400)});
+TSTEPS.push(['Build in the 3D hangar','The 2D blueprint is gone. Press Edit in the hangar to open your current craft in 3D, or the orange New button to start fresh. Every part has a picture and a maker: Halcyon and Corvid build engines, Brightwater tanks, Meridian solid boosters, Ostrava structure and Lumen probes. Tap a maker at the top of the list to see only their parts.']);
+TSTEPS.push(['Easy flight plans and camera views','In the flight plan box, tap a Quick trip (for example Land on Luna) to make the whole plan at once. The coloured bar shows how much of your fuel it needs, and Find a rocket picks a ready-made rocket that can do it. Press V to cycle camera views: Chase, Cockpit, Rocket cam, Side, Top down, Tower and Cinematic.']);
+TSTEPS.push(['Waves and sinking','Close to your boat the sea has real 3D waves, and boats ride them. Hit the shore faster than about 10 knots and you hole the hull. A boat that is too heavy for its hull also takes on water. The boat panel shows how full it is, and at 100% it sinks.']);
 /* ===== flat icons: every emoji in labels, buttons and messages is drawn as a flat one-colour silhouette instead of a colourful emoji ===== */
 (function(){
   if(window.__noEmoji)return;window.__noEmoji=true;
