@@ -320,8 +320,8 @@ if(at.id==='hSims')at.after(b);else at.appendChild(b)};if(document.readyState!==
     </button>
     <div class="speed">
       <label class="k" for="speed">Time rate</label>
-      <div class="spds"><button class="spd" data-v="0.00274" title="1 day per second">1 d</button><button class="spd" data-v="0.0833" title="1 month per second">1 mo</button><button class="spd" data-v="1" title="1 year per second">1 yr</button><button class="spd" data-v="10" title="10 years per second">10 yr</button><button class="spd" data-v="100" title="100 years per second">100 yr</button></div>
-      <div class="speed-row"><input type="range" id="speed" min="0" max="100" step="0.5" value="49"><output id="speedOut" class="v">0.50 yr/s</output></div>
+      <div class="spds"><button class="spd" data-v="0.00274" title="1 day per second">1 d</button><button class="spd" data-v="0.0833" title="1 month per second">1 mo</button><button class="spd" data-v="1" title="1 year per second">1 yr</button><button class="spd" data-v="10" title="10 years per second">10 yr</button><button class="spd" data-v="100" title="100 years per second">100 yr</button><button class="spd" data-v="1000" title="1,000 years per second (fast warp)">1k yr</button><button class="spd" data-v="10000" title="10,000 years per second (fastest warp)">10k yr</button></div>
+      <div class="speed-row"><input type="range" id="speed" min="0" max="100" step="0.5" value="36.75"><output id="speedOut" class="v">0.50 yr/s</output></div>
     </div>
     <div class="elapsed"><span class="k">Elapsed</span><span id="elapsed" class="v">0 days</span></div><button id="spdHelp" class="btn" hidden title="Merge tiny bodies and thin out dust so time can run at the speed you picked">Speed up</button>
   </div>
@@ -867,10 +867,10 @@ function sharedDt(sats){const isSat=new Set(sats.map(o=>o.s));let strict=0.05,re
   for(const b of S.bodies){if(isSat.has(b))continue;const p=parentOf(b);if(!p)continue;
     const rx=b.x-p.x,ry=b.y-p.y,rz=b.z-p.z,vx=b.vx-p.vx,vy=b.vy-p.vy,vz=b.vz-p.vz,r=Math.hypot(rx,ry,rz),mu=G*(p.m+b.m),E=(vx*vx+vy*vy+vz*vz)/2-mu/r;let q;
     if(E<0){const a=-mu/(2*E),hh=Math.hypot(ry*vz-rz*vy,rz*vx-rx*vz,rx*vy-ry*vx),e=Math.sqrt(Math.max(0,1+2*E*hh*hh/(mu*mu)));q=2*Math.PI*Math.sqrt(a*a*a/mu)*Math.pow(1-Math.min(0.97,e),1.5)/70}
-    else q=0.05*r/Math.max(1e-9,Math.sqrt(vx*vx+vy*vy+vz*vz));strict=Math.min(strict,q);relaxed=Math.min(relaxed,q)}
+    else q=0.05*r/Math.max(1e-9,Math.sqrt(vx*vx+vy*vy+vz*vz));strict=Math.min(strict,q);relaxed=Math.min(relaxed,E<0&&S.speed>20?q*(S.speed>300?4:2.5):q)}
   const enc=encounterDt();strict=Math.max(1e-7,Math.min(Math.max(strict,S.dtMax),enc));relaxed=Math.max(strict,Math.min(relaxed,enc));return{strict,relaxed}}
-let msPerStep=0.2;const PHYS_MS=11;
-function advance(simDt){
+let msPerStep=0.2;let PHYS_MS=11;
+function advance(simDt){PHYS_MS=S.speed>300?22:S.speed>20?16:11;
   const t0=performance.now();let left=simDt,sats=[],dt=1e-3,i=0,lim=null;
   while(left>1e-12){if(i%16===0){sats=satList();lim=sharedDt(sats);
       // take the accurate step if the computer can afford it this frame; otherwise grow it toward the relaxed limit
@@ -1136,7 +1136,7 @@ function stabOrbit(b,s){const dx=b.x-s.x,dy=b.y-s.y,dz=b.z-s.z,r=Math.hypot(dx,d
 const STARLIKE=['star','dwarf','blackhole','neutron'];function stabPlanets(s){const C=S.bodies.filter(b=>!STARLIKE.includes(b.type)&&!b.comet&&!b.dust&&b.type!=='asteroid');return C.filter(b=>!C.some(o=>{if(o===b||o.m<=b.m*3)return false;const ao=Math.hypot(o.x-s.x,o.y-s.y,o.z-s.z),rh=ao*Math.cbrt(o.m/(3*s.m));return Math.hypot(o.x-b.x,o.y-b.y,o.z-b.z)<rh}))}
 function stabStart(){if(STAB.on){stabEnd(true);return}const s=stabStar();if(!s)return toast('Add a star first, then some planets around it');const P=stabPlanets(s).map(b=>({b,a0:stabOrbit(b,s).a,nm:b.name||'Planet'})).filter(p=>isFinite(p.a0)&&p.a0<100);if(!P.length)return toast('Add at least one planet in orbit around your star');STAB.on=true;STAB.s=s;STAB.P=P;STAB.t0=S.t;STAB.r0=performance.now();STAB.res='';STAB.sp=S.speed;setSpeed(100);setPaused(false);stabUI();toast(`Stability test: ${P.length} planet${P.length>1?'s':''} for ${STAB.yrs.toLocaleString()} years`);try{chEv('stabstart',{})}catch(e){}}
 function stabCheck(){const s=STAB.s;let lost=0,drift=0,hz=0;const {hot,cold}=S.bodies.includes(s)?zoneRadii(s):{hot:0,cold:0};for(const p of STAB.P){if(!S.bodies.includes(p.b)||!S.bodies.includes(s)){p.st='lost (collided)';lost++;continue}const o=stabOrbit(p.b,s);if(!isFinite(o.a)||o.r>Math.max(200,p.a0*40)){p.st='ejected';lost++;continue}const ch=Math.abs(o.a-p.a0)/p.a0;p.st=ch>0.3?'orbit changed':'stable';if(ch>0.3)drift++;if(o.a>=hot&&o.a<=cold&&ch<=0.3){hz++;p.st+=' · habitable zone'}}return{lost,drift,hz,n:STAB.P.length}}
-function stabUI(){let el=$('stabBox');if(!el){el=document.createElement('div');el.id='stabBox';el.style.cssText='position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:50;width:min(420px,92vw);background:rgba(10,14,26,.94);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;color:#e9eefb;font:13px system-ui';document.body.appendChild(el)}el.hidden=false;if(!STAB.P)return;const k=stabCheck(),el2=Math.min(STAB.yrs,S.t-STAB.t0);el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Stability test</b><button class="btn" id="stabX">${STAB.on?'Stop':'Close'}</button></div><div style="height:6px;background:#1d2740;border-radius:4px;margin:8px 0"><div style="height:100%;width:${el2/STAB.yrs*100}%;background:#ffd166;border-radius:4px"></div></div><div>${Math.round(el2).toLocaleString()} of ${STAB.yrs.toLocaleString()} years${STAB.on&&el2>20?` (about ${Math.max(1,Math.round((STAB.yrs-el2)/(el2/Math.max(1,(performance.now()-STAB.r0)/1000))/60))} min left)`:''} · ${k.n-k.lost} of ${k.n} planets still there · ${k.hz} in the habitable zone</div>${STAB.res?`<div style="font:800 18px system-ui;color:#ffd166;margin-top:6px">${STAB.res}</div>`:''}<div style="max-height:120px;overflow:auto;margin-top:6px;font-size:12px;color:#b9c6dc">${STAB.P.map(p=>`${p.nm}: ${p.st||'stable'}`).join('<br>')}</div>`;$('stabX').onclick=()=>STAB.on?stabEnd(true):(el.hidden=true)}
+function stabUI(){let el=$('stabBox');if(!el){el=document.createElement('div');el.id='stabBox';el.style.cssText='position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:50;width:min(420px,92vw);background:rgba(10,14,26,.94);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;color:#e9eefb;font:13px system-ui;max-height:calc(100vh - 140px);overflow:auto;overscroll-behavior:contain';['wheel','touchmove','pointerdown'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}));document.body.appendChild(el)}el.hidden=false;if(!STAB.P)return;const sL=el.querySelector('#stabList'),sT=sL?sL.scrollTop:0,bT=el.scrollTop;const k=stabCheck(),el2=Math.min(STAB.yrs,S.t-STAB.t0);el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Stability test</b><button class="btn" id="stabX">${STAB.on?'Stop':'Close'}</button></div><div style="height:6px;background:#1d2740;border-radius:4px;margin:8px 0"><div style="height:100%;width:${el2/STAB.yrs*100}%;background:#ffd166;border-radius:4px"></div></div><div>${Math.round(el2).toLocaleString()} of ${STAB.yrs.toLocaleString()} years${STAB.on&&el2>20?` (about ${Math.max(1,Math.round((STAB.yrs-el2)/(el2/Math.max(1,(performance.now()-STAB.r0)/1000))/60))} min left)`:''} · ${k.n-k.lost} of ${k.n} planets still there · ${k.hz} in the habitable zone</div>${STAB.res?`<div style="font:800 18px system-ui;color:#ffd166;margin-top:6px">${STAB.res}</div>`:''}<div id="stabList" style="max-height:min(220px,40vh);overflow:auto;overscroll-behavior:contain;margin-top:6px;font-size:12px;color:#b9c6dc">${STAB.P.map(p=>`${p.nm}: ${p.st||'stable'}`).join('<br>')}</div>`;$('stabX').onclick=()=>STAB.on?stabEnd(true):(el.hidden=true);const nL=el.querySelector('#stabList');if(nL)nL.scrollTop=sT;el.scrollTop=bT}
 function stabEnd(stop){STAB.on=false;setSpeed(STAB.sp||1);const k=stabCheck();if(stop){STAB.res='Stopped early';stabUI();return}let sc=100*(k.n-k.lost)/k.n-8*k.drift+Math.min(20,k.hz*10);sc=Math.round(Math.max(0,Math.min(100,sc)));const gr=sc>=90?'A':sc>=80?'B':sc>=65?'C':sc>=50?'D':'F';STAB.res=`Score ${sc}/100 (grade ${gr})`;stabUI();toast(`Your system after ${STAB.yrs.toLocaleString()} years: ${k.n-k.lost} of ${k.n} planets survived, ${k.hz} in the habitable zone. Score ${sc}.`);try{chEv('stability',{score:sc,n:k.n,hz:k.hz,lost:k.lost})}catch(e){}}
 setInterval(()=>{try{if(!$('stabBtn')){const sb=$('scenBtn');if(sb){const b=document.createElement('button');b.className='btn';b.id='stabBtn';b.textContent='Stability test';b.title='Run your system for 10,000 years and score how stable it is';b.onclick=stabStart;sb.before(b)}}if(STAB.on){if(S.t-STAB.t0>=STAB.yrs)stabEnd(false);else stabUI()}}catch(e){}},300);
 // planet formation: gas drag pulls dust onto calm circular orbits, so neighbours meet gently and stick
@@ -2129,7 +2129,7 @@ function fmtTime(t){if(t<2/365.25)return (t*8766).toFixed(1)+' hours';if(t<1)ret
 function fmtSpeed(s){if(s*365.25<1)return (s*8766).toFixed(s*8766<10?1:0)+' hr/s';return s<0.1?(s*365.25).toFixed(s<0.03?2:1)+' days/s':s.toFixed(s<1?2:s<10?1:0)+' yr/s'}
 
 /* ---------- UI ---------- */
-const toSpeed=v=>Math.pow(10,-4+6*v/100), fromSpeed=s=>(Math.log10(s)+4)/6*100;
+const toSpeed=v=>Math.pow(10,-4+8*v/100), fromSpeed=s=>(Math.log10(s)+4)/8*100;
 const speedEl=$('speed');
 speedEl.addEventListener('input',()=>{S.speed=toSpeed(+speedEl.value);updateHud()});
 function setSpeed(s){S.speed=s;speedEl.value=fromSpeed(s)}
@@ -2270,6 +2270,60 @@ function setOrbitAround(b,p){
   toast(p.m<b.m?`${b.name||classify(b)} and ${p.name||classify(p)} now orbit each other (${p.name||'it'} is lighter), ${fmtDist(d)} apart`:`${b.name||classify(b)} now orbits ${p.name||classify(p)} at ${fmtDist(d)}`);
   fillEdit(b);updateInspector()}
 $('eParent').addEventListener('change',()=>{const b=S.sel,id=+$('eParent').value;if(!b||!id)return;setOrbitAround(b,S.bodies.find(q=>q.id===id))});
+// ---- Orbit tool: choose how far out to orbit, with guide rings ----
+const OP={on:false,b:null,p:null,d:0,lo:0,hi:Infinity,sug:0,cur:0,max:0};
+function opLimits(b,p){const gp=parentOf(p),cur=Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z),lo=(hitR(p)+hitR(b))*2.5;let hi=Infinity;
+  if(gp){const ap=Math.hypot(p.x-gp.x,p.y-gp.y,p.z-gp.z),hill=ap*Math.cbrt((p.m+b.m)/(3*gp.m));if(isFinite(hill)&&hill>0)hi=hill*0.45}
+  let sug=Math.min(Math.max(cur,lo*3),hi);if(sug<lo)sug=lo;
+  const mx=isFinite(hi)?Math.max(hi*1.3,lo*4):Math.max(lo*400,cur*3,...moonsOf(p).map(q=>Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)*2));return{cur,lo,hi,sug,max:mx}}
+function opPlane(p){return p.type==='rock'&&p.axis?p.axis:[0,0,1]}
+function opPeriod(d){const M=OP.p.m+OP.b.m;return Math.sqrt(d*d*d/M)}
+function fmtYr(y){return y<1/365.25?(y*8766).toFixed(1)+' hours':y<0.25?(y*365.25).toFixed(1)+' days':y<100?y.toFixed(y<10?2:1)+' years':Math.round(y).toLocaleString()+' years'}
+const opBox=document.createElement('div');opBox.className='panel';opBox.hidden=true;
+opBox.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;padding:10px 14px;width:min(460px,calc(100vw - 32px));box-sizing:border-box;font-size:13px';
+opBox.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b id="opT">Choose orbit distance</b><span class="k">move the mouse or the slider</span></div>'+
+ '<div id="opV" style="margin:6px 0;font-family:var(--f-mono)"></div><input id="opS" type="range" min="0" max="1000" step="1" style="width:100%">'+
+ '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn" data-op="close">Close</button><button class="btn" data-op="sug">Suggested</button><button class="btn" data-op="cur">Where it is now</button><button class="btn" data-op="far">Far</button><span style="flex:1"></span><button class="btn" id="opNo">Cancel</button><button class="btn primary" id="opOk">Set orbit</button></div>'+
+ '<div class="k" style="margin-top:6px;line-height:1.5"><span style="color:#ff6b6b">red</span> too close &middot; <span style="color:#5be38a">green</span> suggested &middot; <span style="color:#aab">grey</span> moons &middot; <span style="color:#ffae42">orange</span> edge of stable &middot; <span style="color:#4fd8ff">blue</span> your choice</div>';
+document.body.appendChild(opBox);
+const opS=opBox.querySelector('#opS'),lg=Math.log;
+function opToS(d){return Math.round(1000*(lg(d)-lg(OP.lo))/(lg(OP.max)-lg(OP.lo)))}
+function opFromS(v){return Math.exp(lg(OP.lo)+(lg(OP.max)-lg(OP.lo))*v/1000)}
+function opSet(d,fromSlider){OP.d=Math.min(OP.max,Math.max(OP.lo,d));if(!fromSlider)opS.value=opToS(OP.d);
+  const zone=OP.d>OP.hi?'<span style="color:#ffae42">beyond the stable edge: it will probably escape</span>':OP.d<OP.lo*1.5?'<span style="color:#ff6b6b">very close: tides may pull it apart</span>':'<span style="color:#5be38a">stable</span>';
+  opBox.querySelector('#opV').innerHTML=`${fmtDist(OP.d)} &middot; one orbit takes ${fmtYr(opPeriod(OP.d))} &middot; ${zone}`}
+function orbChoose(b,p){if(!b||!p||b===p)return;if(descendants(b).has(p)){toast(`${b.name||'It'} can’t orbit one of its own moons.`);return}
+  Object.assign(OP,opLimits(b,p),{on:true,b,p});opBox.querySelector('#opT').textContent=`How far should ${b.name||classify(b)} orbit ${p.name||classify(p)}?`;opSet(OP.sug);opBox.hidden=false;
+  if(typeof chEvB==='function')chEvB('orbpick')}
+function orbClose(){OP.on=false;opBox.hidden=true}
+function orbApply(){if(!OP.on)return;const {b,p,d}=OP;orbClose();if(!S.bodies.includes(b)||!S.bodies.includes(p))return;ORBSET++;
+  const st=orbitState(p,d,{m:b.m,plane:opPlane(p),ang:rnd(0,Math.PI*2)});moveWithMoons(b,()=>{b.x=st.x;b.y=st.y;b.z=st.z;b.vx=st.vx;b.vy=st.vy;b.vz=st.vz});
+  if(b.forceLock)lock(b,p);S.dirty=true;ensureTimestep(b);
+  if(d>OP.hi)toast(`${p.name||classify(p)}’s gravity is barely strong enough to hold ${b.name||'it'} here, so it may escape`);
+  toast(`${b.name||classify(b)} now orbits ${p.name||classify(p)} at ${fmtDist(d)} (one orbit: ${fmtYr(opPeriod(d))})`);fillEdit(b);updateInspector();S.orbPicked=(S.orbPicked||0)+1}
+opS.addEventListener('input',()=>opSet(opFromS(+opS.value),true));
+opBox.querySelector('#opOk').onclick=orbApply;opBox.querySelector('#opNo').onclick=()=>{orbClose();toast('Cancelled')};
+opBox.querySelectorAll('[data-op]').forEach(x=>x.onclick=()=>{const k=x.dataset.op;opSet(k==='close'?OP.lo*1.6:k==='sug'?OP.sug:k==='cur'?OP.cur:isFinite(OP.hi)?OP.hi*0.9:OP.sug*6)});
+// distance from p of the point under the mouse, measured in p's orbit plane
+function opMouseDist(X,Y){const p=OP.p,n=opPlane(p),a=(X-W/2-VIEW_OX)/C.F,bb=(H/2-Y)/C.F,dx=C.fx+C.rx*a+C.ux*bb,dy=C.fy+C.ry*a+C.uy*bb,dz=C.fz+C.rz*a+C.uz*bb;
+  const dn=dx*n[0]+dy*n[1]+dz*n[2];if(Math.abs(dn)<1e-6)return null;const t=((p.x-C.ex)*n[0]+(p.y-C.ey)*n[1]+(p.z-C.ez)*n[2])/dn;if(!(t>0))return null;
+  return Math.hypot(C.ex+dx*t-p.x,C.ey+dy*t-p.y,C.ez+dz*t-p.z)}
+cv.addEventListener('pointermove',e=>{if(!OP.on||e.buttons)return;const d=opMouseDist(e.clientX,e.clientY);if(d)opSet(d)},true);
+cv.addEventListener('pointerdown',e=>{if(!OP.on||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();const d=opMouseDist(e.clientX,e.clientY);if(d)opSet(d);orbApply()},true);
+window.addEventListener('keydown',e=>{if(!OP.on)return;if(e.key==='Escape'){orbClose();toast('Cancelled');e.stopImmediatePropagation()}else if(e.key==='Enter'){orbApply();e.stopImmediatePropagation()}},true);
+function opRing(d,col,dash,label,w){const p=OP.p,n=opPlane(p);let e1=Math.abs(n[2])<0.9?[0,0,1]:[1,0,0];const c=[n[1]*e1[2]-n[2]*e1[1],n[2]*e1[0]-n[0]*e1[2],n[0]*e1[1]-n[1]*e1[0]],cl=Math.hypot(...c);e1=c.map(v=>v/cl);
+  const e2=[n[1]*e1[2]-n[2]*e1[1],n[2]*e1[0]-n[0]*e1[2],n[0]*e1[1]-n[1]*e1[0]];ctx.save();ctx.strokeStyle=col;ctx.lineWidth=(w||1.3);ctx.setLineDash(dash?[6,5]:[]);ctx.beginPath();let pen=false,best=null,x0=1e9,x1=-1e9;
+  for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,ca=Math.cos(a)*d,sa=Math.sin(a)*d,q=proj(p.x+e1[0]*ca+e2[0]*sa,p.y+e1[1]*ca+e2[1]*sa,p.z+e1[2]*ca+e2[2]*sa);
+    if(!q){pen=false;continue}if(pen)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);pen=true;x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);if(!best||q[1]<best[1])best=[q[0],q[1]]}
+  ctx.stroke();if(label&&best&&(x1-x0>90||w>2)){ctx.setLineDash([]);ctx.font="11px system-ui,sans-serif";ctx.fillStyle=col;ctx.textAlign='center';ctx.fillText(label,best[0],best[1]-5)}ctx.restore()}
+(()=>{const o=drawMeasure;drawMeasure=function(){o.apply(this,arguments);if(!OP.on)return;if(!S.bodies.includes(OP.p)||!S.bodies.includes(OP.b)){orbClose();return}
+  opRing(OP.lo,'#ff6b6b',true,'too close');
+  for(const q of moonsOf(OP.p)){if(q===OP.b)continue;const dq=Math.hypot(q.x-OP.p.x,q.y-OP.p.y,q.z-OP.p.z);opRing(dq,'rgba(170,170,190,.7)',true,q.name||classify(q),1)}
+  if(isFinite(OP.hi))opRing(OP.hi,'#ffae42',true,'edge of stable');
+  opRing(OP.sug,'#5be38a',true,'suggested',1);
+  opRing(OP.d,'#4fd8ff',false,fmtDistShort(OP.d)+' · '+fmtYr(opPeriod(OP.d)),2.2)}})();
+window.__orb={OP,orbChoose,orbApply,S,proj,setSpeed};
+
 $('ePick').addEventListener('click',()=>{if(!S.sel)return;S.pickParent=S.sel.id;$('hint').textContent='Click the body it should orbit · Esc to cancel';toast('Now click the body it should orbit')});
 /* ---------- replace an object with a famous one ---------- */
 function replaceWith(b,c){
@@ -3132,7 +3186,7 @@ cv.addEventListener('pointerdown',e=>{
     if(!hit){if(S.orbA){S.orbA=0;toast('Cancelled')}return}
     const A=S.orbA?S.bodies.find(q=>q.id===S.orbA):null;
     if(!A){S.orbA=hit.id;select(hit);toast(`Now click what ${hit.name||classify(hit)} should orbit`);return}
-    if(hit===A)return;S.orbA=0;setOrbitAround(A,hit);return}
+    if(hit===A)return;S.orbA=0;orbChoose(A,hit);return}
   if(S.pickParent&&e.button===0){const hit=pickAt(e.clientX,e.clientY),b=S.bodies.find(q=>q.id===S.pickParent);S.pickParent=0;setTool(S.tool);
     if(hit&&b&&hit!==b)setOrbitAround(b,hit);else toast('Cancelled: no other body there');drag={mode:'none'};return}
   if(S.tool==='nebula'&&e.button===0&&!e.shiftKey){const w=rayPlane(e.clientX,e.clientY,cam.tz);addNebula(NEBKIND,{at:[w.x,w.y,w.z]});drag={mode:'none'};return}
@@ -3344,6 +3398,8 @@ CCN(1.45,{t:'Edge of no return',g:'Find Sagittarius A*, the black hole at the ce
 CCN(2.2,{t:'Star factory',g:'Add a star-forming nebula and watch 3 new stars ignite inside it.',hint:'Search for Orion Nebula, Eagle Nebula or a molecular cloud and press Add, then speed up time.',setup:scen('empty'),check:()=>{const n=evHas?CH.events.filter(e=>e.k==='newstar').length:0;return[n>=3,n/3,`${Math.min(n,3)} of 3 new stars`]},stars:byTime(40,100)});
 CCN(1.6,{t:'Interstellar',g:'Travel more than one light-year away from the Sun.',hint:'Press Travel in the top bar, type 1.5 and choose light-years, then press Go.',setup:scen('solar'),check:()=>{const o=sunPos(),d=Math.hypot(cam.tx-o[0],cam.ty-o[1],cam.tz-o[2])/63241.1;return[d>1,Math.min(1,d),`${d<0.01?'Still near the Sun':d.toFixed(2)+' light-years out'}`]},stars:byTime(25,60)});
 CCN(1.5,{t:'Bullseye',g:'Use Collide with to crash Mars into Jupiter.',hint:'Click Mars, open the Edit tab, choose Jupiter under Collide with, press Collide, then press play.',setup:scen('solar'),check:()=>{const ok=merged('Mars','Jupiter');const aim=evHas(e=>e.k==='aim'&&e.a==='Mars');return[ok,ok?1:aim?0.5:0,ok?'Direct hit!':aim?'Mars is on its way…':'Mars is still in orbit']},stars:byTime(25,60)});
+CCN(1.3,{t:'Pick your distance',g:'With the Orbit tool, make the Moon orbit Mars, choosing the distance yourself between the guide rings.',hint:'Press 0 for the Orbit tool, click the Moon, then click Mars. Move the mouse to put the blue ring between red and orange, then click.',setup:scen('solar'),check:()=>{const m=BN('Moon'),r=BN('Mars'),ok=!!(m&&r&&parentOf(m)===r&&(S.orbPicked||0)>0);return[ok,ok?1:0,ok?'The Moon now orbits Mars':'The Moon still orbits Earth']},stars:byTime(25,60)});
+CCN(1.1,{t:'Deep time',g:'Run the Solar System at 1,000 years per second or faster.',hint:'Press play, then the “1k yr” button next to the speed slider.',setup:scen('solar'),check:()=>{const ok=!S.paused&&S.speed>=999;return[ok,Math.min(1,Math.log10(Math.max(1e-4,S.speed))/3),ok?'Ages fly by':'Speed it up']},stars:byTime(10,30)});
 CCN(1.2,{t:'Blue Sun',g:'Turn the Sun blue-white by raising its surface temperature above 10,000 K.',hint:'Click the Sun, open the Edit tab and type 12000 under Average temperature, then press Set.',setup:scen('solar'),check:()=>{const b=BN('Sun'),T=b?starTemp(b):0;return[T>10000,Math.min(1,Math.max(0,(T-5772)/(10000-5772))),`Surface ${Math.round(T)} K`]},stars:byTime(20,50)});
 CHALS.sort((a,b)=>a.diff-b.diff);
 loadProg();
@@ -3409,6 +3465,8 @@ const TSTEPS=[
  ['Move the camera','Hold W, A, S or D (or use the camera pad at the bottom right) to move around.',r=>Math.hypot(cam.tx-r.x,cam.ty-r.y)>cam.dist*0.3,r=>{r.x=cam.tx;r.y=cam.ty}],
  ['Pause time','Press Space or the ⏸ button to pause the simulation.',()=>S.paused],
  ['Speed up','Resume, then press the “10 yr” button to run 10 years every second.',()=>!S.paused&&S.speed>=9.9],
+ ['Fast warp','Press “10k yr” to run 10,000 years every second (tiny moons can slow it down).',()=>!S.paused&&S.speed>=9999],
+ ['Choose an orbit distance','Pick the Orbit tool (0), click a body, then click what it should orbit. Move the mouse between the guide rings to pick how far out, then click.',()=>(S.orbPicked||0)>0],
  ['Fly to a planet','Type Saturn in the search bar and press Enter (or double-click Saturn).',()=>S.sel&&S.sel.name==='Saturn'&&S.follow],
  ['Read about it','The panel shows its orbit, temperature, magnetic field and life likelihood. Open the Edit tab.',()=>S.sel&&!$('editPane').hidden],
  ['Back to everything','Close the panel (×) or press Esc: the camera pulls back to show the whole system.',()=>!S.sel],

@@ -96,6 +96,14 @@
   "color": "#9fa8ff"
  },
  {
+  "id": "aileron",
+  "icon": "✈︎",
+  "name": "Aileron",
+  "tag": "Fly real-physics planes between 20 airports, with autopilot, weather and night flying",
+  "url": "https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/",
+  "color": "#7fc8ff"
+ },
+ {
   "id": "quasar",
   "icon": "✨",
   "name": "Quasar AI",

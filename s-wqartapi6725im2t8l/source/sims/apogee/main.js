@@ -346,7 +346,7 @@ function hallBuildScene(){const W=innerWidth,H=innerHeight,cv=$('hallCv');const 
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(400,400),M(0xffffff,{map:floorT,roughness:0.35,metalness:0.15}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
   // the hall: tall walls with steel ribs, girders and a huge door
   const HW=200,HD=200,HH=170;const wallT=tex(512,512,(x,w,h)=>{x.fillStyle='#4a5260';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=32){x.fillStyle=i%64?'#465060':'#505a6a';x.fillRect(i,0,30,h)}x.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<h;y+=128)x.fillRect(0,y,w,3)},[8,6]);
-  const hall=new THREE.Mesh(new THREE.BoxGeometry(HW,HH,HD),M(0xffffff,{map:wallT,side:THREE.BackSide,roughness:0.9}));hall.position.y=HH/2;sc.add(hall);
+  const hall=new THREE.Mesh(new THREE.BoxGeometry(HW,HH,HD),M(0xffffff,{map:wallT,side:THREE.BackSide,roughness:0.9}));hall.position.y=HH/2-0.6;sc.add(hall);
   const steel=M(0x8a95a5,{metalness:0.6,roughness:0.45}),orange=M(0x6b7482,{roughness:0.32,metalness:0.8}),dark=M(0x2b3038,{metalness:0.4,roughness:0.6}),yellow=M(0xf1c232,{roughness:0.5});
   const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;sc.add(o);return o};
   for(let i=-2;i<=2;i++){for(const s of [-1,1]){box(2.2,HH,2.2,steel,i*HW/5,HH/2,s*(HD/2-1.2));box(2.2,HH,2.2,steel,s*(HW/2-1.2),HH/2,i*HD/5)}}
@@ -407,7 +407,7 @@ function hallClose(){HALL.on=false;cancelAnimationFrame(HALL.raf);$('hall').hidd
 function hallRollOut(){const top3=HALL.parts.slice().reverse();if(!top3.length)return;if(!top3.some(p=>PT[p].k==='pod')&&!confirm(HALL.mode==='plane'?'This plane has no cockpit or drone brain, so nobody can fly it. Roll it out anyway?':'This rocket has no capsule or probe core on top, so it cannot be steered. Roll it out anyway?'))return;if(HALL.mode==='plane'&&!HALL.side.some(q=>PT[q.id].k==='wing')&&!confirm('This plane has no wings, so it cannot fly. Roll it out anyway?'))return;
   DESIGN=top3;DSIDE=hallSideConv();DPLANE=HALL.mode==='plane'||top3.some(p=>PT[p].plane&&PT[p].k==='pod');SELI=-1;window.SCRATCH=true;ev('hallroll');try{chEv('hallroll',{n:top3.length})}catch(e){}hallClose();try{camPad()}catch(e){}syncPanel();toast(DPLANE?'A tug tows your plane out to the runway. Press LAUNCH, then full throttle (Z) to take off!':'The crawler rolls your rocket out to the pad. Press LAUNCH when ready!',5000);if(DPLANE)ev('hangarroll')}
 function hallUI(){const el=document.createElement('div');el.id='hall';el.hidden=true;el.innerHTML=`<canvas id="hallCv"></canvas>
-  <aside id="hallParts"><div class="hph"><b>Parts</b><small>Drag onto the platform, or tap to add on top</small></div><div id="hallList"></div></aside>
+  <aside id="hallParts"><div class="hph"><b>Parts</b><small>Drag onto your craft to choose where it goes (green ring), or tap to add on top</small></div><div id="hallList"></div></aside>
   <header id="hallTop"><div class="hht"><b>Assembly Hall 1</b><small>New rocket</small></div><div id="hallStats"></div><div class="hhb"><button id="hallMode" class="mode">Fly planes</button><button id="hallSbs" title="Place parts beside each other instead of on top">Side by side: off</button><button id="hallOpenB">My rockets</button><button id="hallSave">Save</button><button id="hallUndo">Undo</button><button id="hallClear">Clear</button><button id="hallBack">Back</button><button id="hallOut" class="go">Roll out to pad</button></div></header>
   <section id="hallSide"><b>Your stack</b><div id="hallStack"></div></section><div id="hallTip"></div><div id="hallZoom"><button data-z="0.8" aria-label="Zoom in">+</button><button data-z="1.25" aria-label="Zoom out">−</button></div><div id="hallGhost" hidden></div><div id="hallMy" hidden></div>`;document.body.appendChild(el);
   const st=document.createElement('style');st.textContent=`#hall{position:fixed;inset:0;z-index:95;background:#111;color:#eef2f8;font:14px system-ui,sans-serif}#hall[hidden]{display:none}#hallSbs.on{background:#2d6a4f!important;border-color:#52b788!important;color:#fff!important}body.inHall #aqBtn,body.inHall #aqEx,body.inHall #bigLaunch,body.inHall #wxBox{display:none!important}
@@ -701,11 +701,11 @@ function boatBasis(r,t){const q=rel(r,t),rr=Math.hypot(q.dx,q.dy,q.dz||0),u=[q.d
   const c=Math.cos(r.psi),s=Math.sin(r.psi);return{q,rr,u,hd:[0,1,2].map(i=>c*e1[i]+s*e2[i]),lt:[0,1,2].map(i=>-s*e1[i]+c*e2[i])}}
 function boatOrient(r,t){const {u,hd}=boatBasis(r,t);r.a=Math.atan2(hd[1],hd[0]);r.el=Math.asin(clamp(hd[2],-1,1));const bx=-Math.sin(r.a),by=Math.cos(r.a);r.inv=bx*u[0]+by*u[1]>0;r.om=0;r.oe=0}
 function boatStep(r,dt){const t=S.t+dt,B=boatBasis(r,t),{q,u,hd,lt}=B,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sv=airVel(q.b,q.dx,q.dy),rv=[q.vx-sv[0],q.vy-sv[1],q.vz||0];
-  let vf=dot(rv,hd),vl=dot(rv,lt);const k=Math.min(dt,0.5);vf*=Math.exp(-(0.03+0.012*Math.abs(vf))*k*(dt>0.5?dt/0.5:1));vl*=Math.exp(-2.5*dt);
+  let vf=dot(rv,hd),vl=dot(rv,lt);const k=Math.min(dt,0.5);const bq=boatDragQ(r),bc=v=>0.03+bq*Math.abs(v);vf=dt>0.5?vf/(1+bc(r.boatV!=null?r.boatV:vf)*dt):vf*Math.exp(-bc(vf)*k);vl*=Math.exp(-2.5*dt);
   // steering: A/D turn the boat (quicker when moving, a little even when stopped)
   if(r===R){const inp=clamp(DRAG.rot||0,-1,1);if(inp)r.psi+=inp*(0.12+0.05*Math.min(Math.abs(vf),8))*Math.sign(vf<-0.3?-1:1)*Math.min(dt,1)}
   // the beach: you cannot sail onto land
-  const L=rocketLen(r.parts),dir=vf>=0?1:-1,look=L/2+3+Math.abs(vf)*Math.min(dt,2)*2,px=q.dx+hd[0]*look*dir,py=q.dy+hd[1]*look*dir,pz=(q.dz||0)+hd[2]*look*dir;
+  const L=rocketLen(r.parts),dir=vf>=0?1:-1,look=L/2+3+Math.abs(vf)*Math.max(Math.min(dt,2)*2,dt*1.15),px=q.dx+hd[0]*look*dir,py=q.dy+hd[1]*look*dir,pz=(q.dz||0)+hd[2]*look*dir;
   if(!isSea(q.b,px,py,pz,t)){if(Math.abs(vf)>0.3&&S.t-(r.agT||-99)>6){r.agT=S.t;toast('Ran aground! Turn the boat (A/D) toward open water.',5000);ev('aground')}vf=-dir*0.6}
   const W=rocketW(r.parts),rq=Math.hypot(q.dx,q.dy,q.dz||0),th=rotAng(q.b,t),cs=Math.cos(th),sn=Math.sin(th);let wv=0;try{wv=0.15+waveH((cs*q.dx+sn*q.dy)/rq,(q.dz||0)/rq,(-sn*q.dx+cs*q.dy)/rq,performance.now()/1000)}catch(e){}const Rt=BODIES[q.b].R+0.15*W+wv,bp=bodyPos(q.b,t),bv=bodyVel(q.b,t);
   r.x=bp[0]+u[0]*Rt;r.y=bp[1]+u[1]*Rt;r.z=u[2]*Rt;const nv=[0,1,2].map(i=>hd[i]*vf+lt[i]*vl);r.vx=bv[0]+sv[0]+nv[0];r.vy=bv[1]+sv[1]+nv[1];r.vz=nv[2];
@@ -770,7 +770,7 @@ function boatWind(r,t){const q=rel(r,t),B=boatBasis(r,t);let wd=[0,0,0];try{wd=w
   boatAfter(r)}})();
 // ---- the harbour: a floating pier, mooring buoys and a lighthouse on the nearest shore ----
 const HB={g:null,lh:null};function harbourMesh(){if(HB.g||typeof THREE==='undefined'||!GL.ok)return;const H=harbour(),g=gAt(H.d);if(!g)return;HB.g=g;const wood=new THREE.MeshStandardMaterial({color:0x8a6240,roughness:0.9}),post=new THREE.MeshStandardMaterial({color:0x4d3a2a,roughness:0.9});
-  const deck=new THREE.Mesh(new THREE.BoxGeometry(70,0.5,5),wood);deck.position.set(-H.dir*10,1.1,-14);deck.receiveShadow=true;deck.castShadow=true;g.add(deck);for(let x=-44;x<=26;x+=7)for(const z of [-16.3,-11.7]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,4,8),post);p.position.set(x*H.dir,-0.5,z);g.add(p)}
+  const toShore=H.shore!=null?Math.min(1200,Math.abs(H.d-H.shore)+12):45,DL=toShore+25,dc=-(toShore-25)/2;const deck=new THREE.Mesh(new THREE.BoxGeometry(DL,0.5,5),wood);deck.position.set(H.dir*dc,3.2,-14);deck.receiveShadow=true;deck.castShadow=true;g.add(deck);for(let x=-toShore;x<=25;x+=7)for(const z of [-16.3,-11.7]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,7,8),post);p.position.set(x*H.dir,0,z);g.add(p)}
   for(const [x,z,c] of [[30,20,0xd62828],[60,-30,0x2a9d8f],[-40,30,0xf4a261]]){const b=new THREE.Mesh(new THREE.SphereGeometry(0.9,14,10),new THREE.MeshStandardMaterial({color:c,roughness:0.5}));b.position.set(x*H.dir,0.3,z);b.name='bob';g.add(b)}
   if(H.shore!=null){const lg=gAt(H.shore);if(lg){let gh=0;try{gh=Math.max(0,groundH(0,PAD_A0+OMEGA*S.t+H.shore/BODIES[0].R,S.t))}catch(e){}const tw=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.2,22,16),new THREE.MeshStandardMaterial({map:(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');for(let i=0;i<8;i++){x.fillStyle=i%2?'#c1121f':'#f8f9fa';x.fillRect(0,i*32,64,32)}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})(),roughness:0.6}));tw.position.set(0,gh+11,0);tw.castShadow=true;lg.add(tw);
     const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,2.4,12),new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffd36b,emissiveIntensity:0.8}));lamp.position.set(0,gh+23.2,0);lg.add(lamp);const roof=new THREE.Mesh(new THREE.ConeGeometry(2.2,2.2,12),new THREE.MeshStandardMaterial({color:0x22313f}));roof.position.set(0,gh+25.5,0);lg.add(roof);const gl=glowPts([0,gh+23.2,0],0xfff0b0,90);gl.name='lhGlow';lg.add(gl);HB.lh=lg;HB.lhG=gl}}}
@@ -872,9 +872,13 @@ function boatPreRender(){if(!R||!R.boat||R.dead||!GL.ok)return;const m=GL.meshes
   let p=0,rl=0;try{const q=rel(R,S.t),b=q.b,th=rotAng(b,S.t),cs=Math.cos(th),sn=Math.sin(th),rq=Math.hypot(q.dx,q.dy,q.dz||0),B=boatBasis(R,S.t),L=Math.max(4,rocketLen(R.parts)*0.5),Wd=Math.max(2,rocketW(R.parts));
     const hAt=(ox,oy,oz)=>{const x=q.dx+ox,y=q.dy+oy,z=(q.dz||0)+oz,l=Math.hypot(x,y,z);return waveH((cs*x+sn*y)/l,z/l,(-sn*x+cs*y)/l,now)};
     const f=B.hd,s=B.lt;p=Math.atan2(hAt(f[0]*L,f[1]*L,f[2]*L)-hAt(-f[0]*L,-f[1]*L,-f[2]*L),2*L);rl=Math.atan2(hAt(s[0]*Wd,s[1]*Wd,s[2]*Wd)-hAt(-s[0]*Wd,-s[1]*Wd,-s[2]*Wd),2*Wd)*0.6;
+    {const hc=hAt(0,0,0);BRK.hc=BRK.hc==null?hc:BRK.hc+(hc-BRK.hc)*(1-Math.exp(-dt*5))}
     const sp=R.boatV||0;p+=clamp(sp/40,0,0.06);rl+=clamp((DRAG.rot||0)*Math.min(Math.abs(sp),15)/15*0.08,-0.08,0.08)}catch(e){}
   const k=1-Math.exp(-dt*4);BRK.p+=(clamp(p,-0.2,0.2)-BRK.p)*k;BRK.r+=(clamp(rl,-0.2,0.2)-BRK.r)*k;
-  const inv=R.inv?-1:1;m.rotateZ(BRK.p*inv);m.rotateY(BRK.r);try{const q=rel(R,S.t),rr=Math.hypot(q.dx,q.dy,q.dz||0),dr=rocketW(R.parts)*0.22;m.position.add(new THREE.Vector3(-q.dx/rr*dr,-(q.dz||0)/rr*dr,-q.dy/rr*dr))}catch(e){}
+  const inv=R.inv?-1:1;m.rotateZ(BRK.p*inv);m.rotateY(BRK.r);try{const q=rel(R,S.t),rr=Math.hypot(q.dx,q.dy,q.dz||0),dr=rocketW(R.parts)*0.22;m.position.add(new THREE.Vector3(-q.dx/rr*dr,-(q.dz||0)/rr*dr,-q.dy/rr*dr));
+    // tell the near waves where the hull is, so no water shows inside it
+    if(NW.mesh){NW.mesh.updateMatrixWorld();m.updateMatrixWorld();const wp=m.getWorldPosition(new THREE.Vector3()),lp=NW.mesh.worldToLocal(wp.clone()),wq=m.getWorldQuaternion(new THREE.Quaternion()),nq=NW.mesh.getWorldQuaternion(new THREE.Quaternion()).invert(),ax=new THREE.Vector3(0,1,0).applyQuaternion(wq).applyQuaternion(nq).normalize(),o=NW.o,up=new THREE.Vector3(lp.x+o[0],lp.y+o[1],lp.z+o[2]).normalize();
+      NW.bt={p:lp,ax,up,hl:rocketLen(R.parts)/2,hw:rocketW(R.parts)/2,h:BRK.hc||0,t:performance.now()}}}catch(e){}
   // follow camera: aim behind the boat, eased every frame (drag the view to look around; it comes back after 4 s)
   if(GL.mode==='chase'&&!GL.drag&&performance.now()-BCAM.held>4000){try{const B=boatBasis(R,S.t),q=rel(R,S.t),bp=bodyPos(q.b,S.t),u=B.u,U=new THREE.Vector3(u[0],u[2],u[1]),N0=new THREE.Vector3(0,1,0),E=new THREE.Vector3().crossVectors(N0,U).normalize(),Nn=new THREE.Vector3().crossVectors(U,E).normalize(),H=new THREE.Vector3(B.hd[0],B.hd[2],B.hd[1]);
     const dir=(R.boatV||0)<-0.5?1:-1,want=Math.atan2(dir*H.dot(E),dir*H.dot(Nn));let d=want-GL.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));GL.yaw+=d*(1-Math.exp(-dt*1.6))}catch(e){}}}
@@ -1014,8 +1018,8 @@ function nearWaves(){const G=GL.sea;if(!G||!G.mesh.visible||!GL.patch||GL.patch.
   {const PM=GL.patch.mesh,key=PM.uuid+NW.c.join();if(NW.tk!==key){NW.tk=key;const p=PM.geometry.attributes.position,R0=T.R,cr=Math.cos(HS*1.05/R0);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),L=Math.hypot(x,y,z);if((x*NW.c[0]+y*NW.c[1]+z*NW.c[2])/L>cr&&L-R0<1.2&&L-R0>-8){const k=(R0-9)/L;p.setXYZ(i,x*k,y*k,z*k)}}p.needsUpdate=true}}
   if(!NW.mat||NW.src!==G.mesh.material){NW.src=G.mesh.material;NW.mat=G.mesh.material.clone();NW.mat.envMapIntensity=0.22;NW.mat.clearcoat=0;NW.mat.roughness=0.24;NW.mat.color=new THREE.Color(0x07304a);NW.mat.normalScale=new THREE.Vector2(0.35,0.35)}NW.mesh.material=NW.mat;if(NW.mat.normalMap&&G.mesh.material.normalMap)NW.mat.normalMap.offset.copy(G.mesh.material.normalMap.offset);NW.mesh.visible=true;NW.o=[NW.c[0]*BODIES[0].R,NW.c[1]*BODIES[0].R,NW.c[2]*BODIES[0].R];NW.mesh.position.set(NW.o[0],NW.o[1],NW.o[2]);
   // lower the far sea under the patch so the troughs show, then move every vertex of the patch
-  const P=NW.mesh.geometry.attributes.position.array,tt=performance.now()/1000,R0=T.R;
-  for(let q=0;q<NW.F.length;q++){const x=NW.D[q*3],y=NW.D[q*3+1],z=NW.D[q*3+2],f=NW.F[q];WAVE_SWELL_ONLY=false;const full=waveH(x,y,z,tt);WAVE_SWELL_ONLY=true;const sw=waveH(x,y,z,tt);WAVE_SWELL_ONLY=false;const r=R0+0.15+(sw*0.6*(1-f)+full*f)+(f-1)*0.05;P[q*3]=x*r-NW.o[0];P[q*3+1]=y*r-NW.o[1];P[q*3+2]=z*r-NW.o[2]}
+  const P=NW.mesh.geometry.attributes.position.array,tt=performance.now()/1000,R0=T.R;const BT=R&&R.boat&&!R.dead&&NW.bt&&performance.now()-NW.bt.t<500?NW.bt:null;
+  for(let q=0;q<NW.F.length;q++){const x=NW.D[q*3],y=NW.D[q*3+1],z=NW.D[q*3+2],f=NW.F[q];WAVE_SWELL_ONLY=false;const full=waveH(x,y,z,tt);WAVE_SWELL_ONLY=true;const sw=waveH(x,y,z,tt);WAVE_SWELL_ONLY=false;let r=R0+0.15+(sw*0.6*(1-f)+full*f)+(f-1)*0.05;if(BT){const vx=x*R0-NW.o[0]-BT.p.x,vy=y*R0-NW.o[1]-BT.p.y,vz=z*R0-NW.o[2]-BT.p.z,al=vx*BT.ax.x+vy*BT.ax.y+vz*BT.ax.z,uu=vx*BT.up.x+vy*BT.up.y+vz*BT.up.z,sd2=Math.max(0,vx*vx+vy*vy+vz*vz-al*al-uu*uu),e=al*al/((BT.hl+1)*(BT.hl+1))+sd2/((BT.hw+0.8)*(BT.hw+0.8));if(e<1.4){const cap=R0+BT.h-0.12,w=Math.min(1,(1.4-e)/0.4);if(r>cap)r-=(r-cap)*w}}P[q*3]=x*r-NW.o[0];P[q*3+1]=y*r-NW.o[1];P[q*3+2]=z*r-NW.o[2]}
   NW.mesh.geometry.attributes.position.needsUpdate=true;NW.mesh.geometry.computeVertexNormals();
   const SP=G.mesh.geometry.attributes.position.array,cr=Math.cos(HS*0.8/R0);for(let q=0;q<G.W.length;q++){const x=G.D[q*3],y=G.D[q*3+1],z=G.D[q*3+2];if(x*NW.c[0]+y*NW.c[1]+z*NW.c[2]>cr){const r=R0-6;SP[q*3]=x*r;SP[q*3+1]=y*r;SP[q*3+2]=z*r}}G.mesh.geometry.attributes.position.needsUpdate=true}
 // ---- sinking: ram the shore too fast, or overload a boat, and it takes on water ----
@@ -1054,3 +1058,96 @@ function viewFrame(){const v=VIEWS[VW.i][0];if(!R||R.dead||GL.mode==='map'||v===
 (()=>{const o=boatPreRender;boatPreRender=(...a)=>{try{o(...a)}catch(e){}try{viewFrame()}catch(e){}}})();
 setInterval(()=>{try{let b=$('viewBtn');if(!b){const z=$('zFit');if(!z)return;b=document.createElement('button');b.id='viewBtn';b.type='button';b.className=z.className;b.style.cssText='width:auto;padding:0 8px;font:600 11px system-ui;white-space:nowrap';b.textContent='View: '+VIEWS[VW.i][1];b.title='Change the camera view (V)';b.onclick=viewNext;z.parentElement.insertBefore(b,z.parentElement.firstChild)}
   if(GL.mode==='rcam'&&VIEWS[VW.i][0]!=='rcam'){VW.i=2;b.textContent='View: Rocket cam'}else if(GL.mode==='chase'&&VIEWS[VW.i][0]==='rcam'){VW.i=0;b.textContent='View: Chase'}}catch(e){}},500);
+
+/* ===== Ideas set 9: choose where parts go in the hangar ===== */
+// where on the craft the pointer is: which part, and above or below its middle
+function hallAim(x,y){if(!HALL.rk||!HALL.cam)return null;const cv=$('hallCv'),r=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1),HALL.cam);
+  const hit=rc.intersectObject(HALL.rk,true).find(h=>h.object.visible&&h.object.name!=='hallMark');if(!hit)return null;const top3=HALL.parts.slice().reverse(),L=rocketLen(top3),plane=HALL.mode==='plane';
+  const d=plane?L/2-hit.point.x:3+L-hit.point.y;let acc=0;for(let k=0;k<top3.length;k++){const h=PT[top3[k]].h||0.3;if(d<=acc+h||k===top3.length-1){const f=clamp((d-acc)/h,0,1),above=f<0.5;return{h:top3.length-1-k,f,idx:above?top3.length-k:top3.length-1-k,dAt:above?acc:acc+h,L,plane,pt:hit.point}}acc+=h}return null}
+// put a stack part into the stack at a chosen place; side parts on the parts above move up with it
+function hallInsert(id,idx){if(CAR.mode==='career'&&!partOK(id))return toast('That part is locked: research it in the Agency tab');if(HALL.parts.length>=40)return toast('That is enough parts!');HALL.hist.push(hallSnap());
+  idx=clamp(idx,0,HALL.parts.length);HALL.parts.splice(idx,0,id);for(const q of HALL.side)if(q.h>=idx)q.h++;ev('halladd');ev('hallins');try{chEv('add',{id})}catch(e){}sndClick();hallStats();
+  toast(idx===HALL.parts.length-1?PT[id].nm+' added on top':PT[id].nm+' put in at the spot you chose',2200)}
+// a glowing ring that shows where the part will go
+function hallMarkAt(a){const sc=HALL.scene;if(!sc)return;if(!HALL.mark){const m=new THREE.Mesh(new THREE.TorusGeometry(1,0.06,8,40),new THREE.MeshBasicMaterial({color:0x52ffa0,transparent:true,opacity:0.85,depthTest:false}));m.name='hallMark';m.renderOrder=99;HALL.mark=m}
+  if(HALL.mark.parent!==sc)sc.add(HALL.mark);const m=HALL.mark;if(!a){m.visible=false;return}m.visible=true;const id=HALL.parts[a.h],w=Math.max(0.6,((PT[id]&&PT[id].w)||1.2)*0.62);m.scale.setScalar(w);
+  if(a.plane){m.position.set(a.L/2-a.dAt,a.pt.y,0);m.rotation.set(0,Math.PI/2,0)}else{m.position.set(0,3+a.L-a.dAt,0);m.rotation.set(Math.PI/2,0,0)}}
+// remember where a dragged stack part was dropped (runs before the hangar's own drop handler)
+addEventListener('pointermove',e=>{const d=HALL.drag;if(!d||!d.moved||!PT[d.id]||PT[d.id].side||HALL.sbs||!HALL.parts.length){if(HALL.mark&&!HALL.moving)HALL.mark.visible=false;return}hallMarkAt(HALL.dragOver?hallAim(e.clientX,e.clientY):null)});
+addEventListener('pointerup',e=>{const d=HALL.drag;if(HALL.mark)HALL.mark.visible=false;if(!d||e.pointerId!==d.pid||!d.moved||!HALL.dragOver||!PT[d.id]||PT[d.id].side||HALL.sbs)return;const a=hallAim(e.clientX,e.clientY);
+  if(a){e.stopImmediatePropagation();HALL.drag=null;$('hallGhost').hidden=true;$('hall').classList.remove('dragging');HALL.dragOver=false;HALL.moving=false;hallInsert(d.id,a.idx)}else if(d.fromMove){e.stopImmediatePropagation();HALL.drag=null;$('hallGhost').hidden=true;$('hall').classList.remove('dragging');HALL.dragOver=false;HALL.moving=false;hallInsert(d.id,d.fromIdx)}},true);
+// Move tool: pick up a part already on the craft and drop it somewhere else
+function hallMoveBtn(){if($('hallMoveB')||!$('hallSbs'))return;const b=document.createElement('button');b.id='hallMoveB';b.title='Pick up a part on your craft and drop it somewhere else';b.textContent='Move part: off';$('hallSbs').after(b);
+  b.onclick=()=>{HALL.moveOn=!HALL.moveOn;b.textContent='Move part: '+(HALL.moveOn?'on':'off');b.classList.toggle('on',HALL.moveOn);b.style.background=HALL.moveOn?'#2d6a4f':'';if(HALL.moveOn)toast('Press on a part of your craft, drag it, and let go where you want it',3500)};
+  $('hallCv').addEventListener('pointerdown',e=>{if(!HALL.moveOn||HALL.parts.length<2)return;const a=hallAim(e.clientX,e.clientY);if(!a)return;e.stopImmediatePropagation();e.preventDefault();const id=HALL.parts[a.h];
+    HALL.hist.push(hallSnap());HALL.parts.splice(a.h,1);HALL.side=HALL.side.filter(q=>q.h!==a.h);for(const q of HALL.side)if(q.h>a.h)q.h--;hallStats();HALL.hist.pop();
+    HALL.drag={id,x:e.clientX,y:e.clientY,moved:true,pid:e.pointerId,fromMove:true,fromIdx:a.h};HALL.moving=true;const g=$('hallGhost');g.innerHTML='';g.appendChild(hallIcon(id));g.append(PT[id].nm);g.hidden=false;g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';$('hall').classList.add('dragging');HALL.dragOver=true;ev('hallmove')},true)}
+setInterval(hallMoveBtn,700);
+
+/* ===== Ideas set 10: docks every 2 km, and trip plans for boats ===== */
+// docks: the home pier, then one every 2 km along the sea lane, wherever there is water
+let DOCKS=null;function docksList(){if(DOCKS)return DOCKS;const H=harbour(),R0=BODIES[0].R,sea=(x,z)=>{const a=PAD_A0+x/R0,c=Math.cos(a),n=Math.sin(a),zz=z/R0,l=Math.hypot(1,zz);try{return seaAtUnit(c/l,zz/l,n/l)}catch(e){return true}};DOCKS=[{x:H.d,z:-14,tx:H.d,tz:-14,nm:'Home harbour',home:1}];
+  // the coast, found every 2 km: look across the lane (coasts running east-west) and along it (coasts running north-south)
+  const add=(x,z,ax,sg)=>{if(DOCKS.some(d=>Math.hypot(d.x-x,d.z-z)<1300))return;const tx=ax==='x'?x-sg*20:x,tz=ax==='z'?z-sg*20:z;DOCKS.push({x,z,ax,sg,tx,tz,shore:true})};
+  for(let k=-12;k<=12;k++){const z=k*2000;let best=null;for(let x=H.d-16000;x<=H.d+16000;x+=50)for(const sg of [1,-1])if(sea(x,z)&&!sea(x+sg*50,z)&&!sea(x+sg*120,z)){const d=Math.abs(x-H.d);if(!best||d<best.d)best={x,sg,d}}if(best)add(best.x,z,'x',best.sg)}
+  for(let k=-12;k<=12;k++){const x=H.d+k*2000;let best=null;for(let z=-16000;z<=16000;z+=50)for(const sg of [1,-1])if(sea(x,z)&&!sea(x,z+sg*50)&&!sea(x,z+sg*120)){const d=Math.abs(z);if(!best||d<best.d)best={z,sg,d}}if(best)add(x,best.z,'z',best.sg)}
+  let n=0;for(const d of DOCKS)if(!d.home){n++;d.nm='Dock '+n}
+  DOCKS.sort((a,b)=>a.x-b.x);return DOCKS}
+const DK={made:new Set()};function dockMesh(D){if(typeof THREE==='undefined'||!GL.ok)return;const g=gAt(D.x);if(!g)return;D.g=g;const wood=new THREE.MeshStandardMaterial({color:0x8a6240,roughness:0.9}),post=new THREE.MeshStandardMaterial({color:0x4d3a2a,roughness:0.9}),grp=new THREE.Group();
+  // sit the dock on the curved planet at its side distance, then build the pier from the beach (sg side) out to sea
+  const R0=BODIES[0].R,th=D.z/R0;grp.position.set(0,R0*Math.cos(th)-R0,R0*Math.sin(th));grp.rotation.x=th;const P=new THREE.Group();grp.add(P);if(D.ax==='z')P.rotation.y=-Math.PI/2*D.sg;else P.rotation.y=D.sg>0?0:Math.PI;
+  // in P: +x points to the land, the pier runs from x=+55 (beach) to x=-5 (in the water)
+  const L=60;const deck=new THREE.Mesh(new THREE.BoxGeometry(L,0.5,5),wood);deck.position.set(25,3.2,0);deck.castShadow=deck.receiveShadow=true;P.add(deck);
+  for(let x=-3;x<=53;x+=6)for(const dz of [-2.3,2.3]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,8,8),post);p.position.set(x,0,dz);P.add(p)}
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,6,8),post);pole.position.set(-3,6,2);P.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.45,10,8),new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0x52ff9a,emissiveIntensity:1}));lamp.position.set(-3,9.2,2);P.add(lamp);
+  try{P.add(glowPts([-3,9.2,2],0x7dffb0,50))}catch(e){}
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(8,1.6),new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=256;c.height=52;const x=c.getContext('2d');x.fillStyle='#1d3557';x.fillRect(0,0,256,52);x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText(D.nm,128,35);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})(),side:THREE.DoubleSide}));sign.position.set(-3,5.4,-2.6);P.add(sign);
+  g.add(grp);D.mesh=grp}
+setInterval(()=>{try{if(!GL||!GL.ok||MODE!=='flight'||!R||!R.boat)return;const x=groundX(R);if(x==null)return;for(const D of docksList()){if(D.home)continue;const near=Math.hypot(D.x-x,D.z-(R.z||0))<7000;if(near&&!D.mesh)dockMesh(D);if(D.mesh)D.mesh.visible=near}}catch(e){}},700);
+// is the craft a boat (flying one, or the one on the drawing board)?
+function isBoatCraft(){return R&&!R.dead&&MODE==='flight'?!!R.boat:!!DBOAT}
+// boat trips: pick a dock, see the distance and time, and let the boat autopilot sail there
+const BT={on:false,D:null,sg:1,last:null};
+function boatHere(){if(R&&!R.dead&&R.boat){const x=groundX(R);return{x:x==null?harbour().d:x,z:R.z||0,v:Math.abs(R.boatV||0)}}return{x:harbour().d,z:-14,v:0}}
+function boatTopSpeed(){const r=R&&!R.dead&&R.boat?R:null;try{const parts=r?r.parts:DESIGN,side=r?(r.side||[]):(DSIDE||[]);let push=0;for(const p of parts.concat(side.map(s=>s.id))){const P=PT[p];if(P&&P.boat&&(P.k==='prop'||P.k==='jet'))push+=(P.th||P.thrust||20)}const m=r?rMass(r):1;return clamp(6+Math.sqrt(push/Math.max(1,m))*1.6,5,30)}catch(e){return 9}}
+function boatPlanRender(){const box=$('fpBox');if(!box)return;const h=boatHere(),sp=Math.max(h.v,boatTopSpeed()*0.8),D=docksList();const fmtD=m=>m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m',fmtT2=s=>s>=3600?(s/3600).toFixed(1)+' h':s>=60?Math.round(s/60)+' min':Math.round(s)+' s';
+  const rows=D.map((d,i)=>{const dist=Math.hypot((d.tx??d.x)-h.x,(d.tz??d.z)-h.z);return{d,i,dist}}).sort((a,b)=>a.dist-b.dist).slice(0,12);
+  box.innerHTML=`<span class="k">Boat trips: pick a dock and the boat autopilot sails you there</span>
+   ${BT.on&&BT.D?`<p class="note">Sailing to <b>${BT.D.nm}</b>: ${fmtD(Math.hypot(BT.D.x-h.x,BT.D.z-h.z))} to go${h.v>0.5?', about '+fmtT2(Math.hypot(BT.D.x-h.x,BT.D.z-h.z)/h.v):''}. Steer (A/D) to take over.</p><div class="evs"><button class="btn primary" id="btStop">Stop the trip</button></div>`:''}
+   <ol class="fplist">${rows.map(r=>`<li>${r.d.nm} <span class="k">${(()=>{const a=Math.atan2((r.d.tz??r.d.z)-h.z,(r.d.tx??r.d.x)-h.x)*180/Math.PI;return ['east','south-east','south','south-west','west','north-west','north','north-east'][((Math.round(a/45)%8)+8)%8]})()}</span> <span class="v">${fmtD(r.dist)} · ${fmtT2(r.dist/sp)}</span> <button class="btn" data-btgo="${r.i}">${R&&!R.dead&&R.boat?'Sail':'Plan'}</button></li>`).join('')}</ol>
+   <p class="note">Docks are about every 2 km along the coast, each a pier reaching out from the beach with a green light and a name board. Times are at about ${Math.round(sp*1.94)} knots.${R&&!R.dead&&R.boat?'':' Launch your boat, then press Sail.'}</p>`;
+  box.querySelectorAll('[data-btgo]').forEach(b=>b.onclick=()=>{const d=D[+b.dataset.btgo];if(!(R&&!R.dead&&R.boat)){toast('Plan saved: launch the boat, then the autopilot sails to '+d.nm,4000);BT.D=d;BT.pend=true;ev('btplan');return}btStart(d)});const st=$('btStop');if(st)st.onclick=()=>{btStop('Trip stopped. You have the helm.')}}
+function btStart(d){BT.on=true;BT.D=d;BT.pend=false;BT.last=null;if(R)R.thr=Math.max(R.thr||0,0.8);ev('btplan');ev('btsail');toast('Boat autopilot: sailing to '+d.nm,3500);try{boatPlanRender()}catch(e){}}
+function btStop(msg){if(!BT.on)return;BT.on=false;if(R&&R.boat)R.thr=0;if(msg)toast(msg,3500)}
+(()=>{const o=fpRender;fpRender=(...a)=>{if(isBoatCraft()){try{boatPlanRender()}catch(e){console.warn(e)}return}return o(...a)}})();
+(()=>{const o=keyTick;keyTick=(dt)=>{const r=o(dt);try{if(!BT.on)return r;if(!R||R.dead||!R.boat){BT.on=false;return r}if(DRAG.rot){btStop('You took the helm: trip stopped');return r}
+  const B=boatBasis(R,S.t),u=B.u,hd=B.hd,el=Math.hypot(u[0],u[1])||1,E=[-u[1]/el,u[0]/el,0],course=Math.atan2(hd[2],hd[0]*E[0]+hd[1]*E[1]),h=boatHere(),dx=BT.D.x-h.x,dz=BT.D.z-h.z,dist=Math.hypot(dx,dz),want=Math.atan2(dz,dx);
+  let err=Math.atan2(Math.sin(want-course),Math.cos(want-course));if((R.boatV||0)<-0.3)err=-err;
+  if(BT.last&&Math.abs(BT.last.rot)>0.3&&Math.abs(R.boatV||0)>1){const dc=Math.atan2(Math.sin(course-BT.last.c),Math.cos(course-BT.last.c));if(Math.abs(dc)>0.002)BT.sg=Math.sign(dc)*Math.sign(BT.last.rot)}
+  const rot=clamp(err*2.2*BT.sg,-1,1);DRAG.rot=Math.abs(rot)<0.04?0:rot;BT.last={c:course,rot:DRAG.rot};R.thr=dist<60?0:dist<250?0.35:Math.abs(err)>1.2?0.4:0.9;
+  if(dist<30&&Math.abs(R.boatV||0)<2){BT.on=false;R.thr=0;DRAG.rot=0;ev('btarrive');try{chEv('btarrive',{})}catch(e){}toast('Arrived at '+BT.D.nm+'!',5000)}}catch(e){}return r}})();
+setInterval(()=>{try{if(BT.pend&&BT.D&&R&&!R.dead&&R.boat&&MODE==='flight')btStart(BT.D);if(BT.on&&$('fpBox')&&!$('fpBox').closest('[hidden]'))boatPlanRender()}catch(e){}},2000);
+
+// plane panel: a Brakes button (hold it) next to Flaps and Airbrake
+setInterval(()=>{try{const el=$('pfd');if(!el||$('pfBrk'))return;const row=el.querySelector('.pfdB');if(!row)return;const b=document.createElement('button');b.id='pfBrk';b.title='Wheel brakes: hold to slow down on the runway (B)';b.textContent='Brakes (B)';row.appendChild(b);
+  const on=v=>e=>{e.preventDefault();e.stopPropagation();DRAG.padB=v;b.classList.toggle('on',v);if(v)ev('brakes')};b.addEventListener('pointerdown',on(true));b.addEventListener('pointerup',on(false));b.addEventListener('pointerleave',on(false));b.addEventListener('pointercancel',on(false))}catch(e){}},800);
+addEventListener('keydown',e=>{if((e.key||'').toLowerCase()==='b'&&R&&!R.dead&&isPlane(R))ev('brakes')});
+
+// planing: fast hulls lift onto the water, and rocket-pushed boats skim on top of it with far less drag
+function boatDragQ(r){const rk=r.parts.concat((r.side||[]).map(s=>s.id)).some(p=>PT[p]&&(PT[p].k==='eng'||PT[p].k==='srb'));const v=Math.abs(r.boatV||0);return rk?(v>12?0.0028:0.006):(v>9?0.008:0.012)}
+// time warp for boats: cut big steps into slices so the boat really covers the distance (up to 240 slices a frame)
+(()=>{const o=stepRocket;stepRocket=(r,dt)=>{if(!r||!r.boat||r.dead||dt<=0.5)return o(r,dt);const n=Math.min(120,Math.ceil(dt/2)),h=dt/n,t0=S.t;
+  for(let i=0;i<n;i++){S.t=t0+i*h;if(h>0.3)boatRails(r,h);else o(r,h);if(r.dead)break}S.t=t0}})();
+// on rails: under big time warp the boat glides along the surface at its speed (no falling, no splash checks)
+function boatRails(r,h){try{const t=S.t+h,B=boatBasis(r,S.t),q=B.q,sv=airVel(q.b,q.dx,q.dy),rv=[q.vx-sv[0],q.vy-sv[1],q.vz||0],d3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const vHold=r.thr>0.05?d3(rv,B.hd):null,vf=d3(rv,B.hd),bp=bodyPos(q.b,t);r.x=bp[0]+q.dx+(sv[0]+B.hd[0]*vf)*h;r.y=bp[1]+q.dy+(sv[1]+B.hd[1]*vf)*h;r.z=(q.dz||0)+B.hd[2]*vf*h;
+  const bv=bodyVel(q.b,t);r.vx=bv[0]+rv[0]+sv[0];r.vy=bv[1]+rv[1]+sv[1];r.vz=rv[2];
+  if(r===R){const inp=clamp(DRAG.rot||0,-1,1);if(inp)r.psi+=inp*(0.12+0.05*Math.min(Math.abs(vf),8))*Math.sign(vf<-0.3?-1:1)*Math.min(h,1)}
+  S.t=t;boatStep(r,0);r.boatD=(r.boatD||0)+Math.abs(vf)*h;
+  if(vHold!=null&&Math.abs(r.boatV-vHold)<Math.abs(vHold)*0.5+0.1){const B2=boatBasis(r,S.t),dv=vHold-r.boatV;r.vx+=B2.hd[0]*dv;r.vy+=B2.hd[1]*dv;r.vz=(r.vz||0)+B2.hd[2]*dv;r.boatV=vHold}
+  else if(vHold==null){const B2=boatBasis(r,S.t),k=1/(1+(0.03+boatDragQ(r)*Math.abs(r.boatV))*h)-1,dv=r.boatV*k;r.vx+=B2.hd[0]*dv;r.vy+=B2.hd[1]*dv;r.vz=(r.vz||0)+B2.hd[2]*dv;r.boatV+=dv}}catch(e){}}
+// boats on the water do not need tiny physics steps: big steps under time warp
+(()=>{const o=SIM._ss;SIM._ss=sp=>{if(R&&!R.dead&&R.boat&&MODE==='flight')return sp>5?Math.min(60,Math.max(0.5,sp*0.004)):0.05;return o(sp)}})();
+// boats start close to the beach, next to the pier
+(()=>{const o=boatSpot;let C=null;boatSpot=()=>{if(C)return C;const s=o();try{const R0=BODIES[0].R,a0=padAngle(0),sea=d=>{const a=a0+d/R0;return seaAtUnit(Math.cos(a),0,Math.sin(a))};let shore=null;for(let k=50;k<6000;k+=25){if(!sea(s.d-s.dir*k)){shore=s.d-s.dir*k;break}}
+  if(shore!=null){const d=shore+s.dir*110;let ok=true;for(let k=0;k<=400;k+=40)if(!sea(d+s.dir*k))ok=false;if(ok)return C={d,dir:s.dir}}}catch(e){}return C=s}})();

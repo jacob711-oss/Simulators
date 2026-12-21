@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="index,follow,max-image-preview:large">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Aileron is a free 3D flight simulator in your browser. Fly five aircraft over a big open world of islands, mountains, towns and 20 airports, with weather, day and night, autopilot, lessons and landing challenges.">
+<title>Aileron: free flight simulator</title>
+<meta property="og:title" content="Aileron: free flight simulator">
+<meta property="og:description" content="Fly five aircraft over islands, mountains and 20 airports, with weather, night flying, autopilot, lessons and landing challenges.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/simulations/og/aileron.jpg">
+<link rel="canonical" href="https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Aileron","description":"A free 3D flight simulator in the browser with five aircraft, 20 airports, weather, day and night, autopilot, lessons and challenges.","genre":["Flight simulator","Simulation"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://jacob711-oss.github.io/Simulators/s-wqartapi6725im2t8l/aileron/"}</script>
+<style>
+:root{--panel:rgba(9,13,20,.86);--line:rgba(170,200,240,.16);--line2:rgba(170,200,240,.34);--ink:#eef3fb;--dim:#8fa3bb;--acc:#ffc35a;--good:#5cff9d;--bad:#ff5b4b;
+ --fd:'Oxanium','Segoe UI',system-ui,sans-serif;--fb:'IBM Plex Sans',system-ui,sans-serif;--fm:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+ --gut:max(16px,env(safe-area-inset-left,0px));--gutR:max(16px,env(safe-area-inset-right,0px));--top:calc(env(safe-area-inset-top,0px) + 12px);--bot:calc(env(safe-area-inset-bottom,0px) + 12px);color-scheme:dark}
+html,body{height:100%;margin:0}body{background:#05070b;color:var(--ink);font-family:var(--fb);overflow:hidden;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{font-family:var(--fm);font-size:12px;padding:8px 12px;border:1px solid var(--line2);border-radius:8px;background:rgba(14,20,30,.78);white-space:nowrap}
+.btn:hover{background:rgba(170,200,240,.16)}.btn.on{background:rgba(255,195,90,.2);border-color:var(--acc);color:#ffe7bb}
+.btn.go{background:rgba(255,195,90,.18);border-color:rgba(255,195,90,.7);color:#ffe7bb;font-family:var(--fd);font-size:16px;padding:12px 26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.k{font-family:var(--fm);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+select,input[type=range]{width:100%}select{background:#0d141f;color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:7px;font:13px var(--fb)}
+input[type=range]{accent-color:var(--acc)}
+/* loading */
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 30%,#17283d,#05070b);z-index:30}
+#loading h1{font:700 44px var(--fd);letter-spacing:.06em;margin:0}#loadTxt{font:13px var(--fm);color:var(--dim)}
+/* menu */
+#menu{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(var(--top) + 8px) var(--gutR) var(--bot) var(--gut);background:linear-gradient(90deg,rgba(5,7,11,.82),rgba(5,7,11,.35) 70%,rgba(5,7,11,.1))}
+#menuIn{width:min(980px,100%)}#menu h1{font:700 40px var(--fd);margin:4px 0 0;letter-spacing:.05em}#menu .sub{color:var(--dim);margin:2px 0 14px;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{font:600 14px var(--fd);padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel)}.tab.on{border-color:var(--acc);color:#ffe7bb}
+.pane{padding:16px}#acList{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.acCard{text-align:left;padding:8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:3px}.acCard.sel{border-color:var(--acc);background:rgba(255,195,90,.1)}
+.acCard img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:linear-gradient(#22344a,#0b121c)}.acCard b{font:700 16px var(--fd)}.acCard i{font-style:normal;font:11px var(--fm);color:var(--acc)}.acCard span{font-size:12px;color:var(--dim)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 16px;align-items:end}.fld{display:flex;flex-direction:column;gap:5px}.row{display:flex;gap:8px;align-items:center}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.mis{text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:4px}
+.mis:hover,.acCard:hover{border-color:var(--line2)}.mis b{font:700 15px var(--fd)}.mis i{font-style:normal;font:11px var(--fm);color:var(--acc)}.mis span{font-size:12.5px;color:var(--dim)}.mis em{font-style:normal;color:var(--acc);letter-spacing:2px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 20px;font-size:13.5px}.keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}.keys kbd{font:12px var(--fm);color:var(--acc)}
+.set label{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#pfd{position:absolute;left:var(--gut);bottom:var(--bot);width:340px;height:250px}
+#mini{position:absolute;right:var(--gutR);top:var(--top);width:180px;height:180px}
+#stat{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bot);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:46vw}
+#stat span{font:11.5px var(--fm);background:rgba(9,13,20,.72);border:1px solid var(--line);padding:5px 8px;border-radius:6px;white-space:nowrap}#stat b{color:var(--dim);font-weight:500;margin-right:3px}
+#toast{position:absolute;left:50%;top:calc(var(--top) + 8px);transform:translateX(-50%);max-width:min(640px,80vw);text-align:center;font-size:15px;background:rgba(9,13,20,.8);border:1px solid var(--line);border-radius:9px;padding:9px 16px;opacity:0;transition:opacity .4s}
+#stallW,#warnW{position:absolute;left:50%;top:32%;transform:translateX(-50%);font:700 26px var(--fd);color:var(--bad);letter-spacing:.12em;text-shadow:0 0 12px rgba(0,0,0,.8)}#warnW{top:40%;color:#ffb020}
+#apP{position:absolute;right:var(--gutR);top:calc(var(--top) + 192px);pointer-events:auto;display:grid;grid-template-columns:auto auto auto auto;gap:4px;align-items:center;padding:8px;font:11px var(--fm)}
+#apP .btn{padding:5px 8px;font-size:11px}#apP output{min-width:42px;text-align:center;color:var(--acc);font-size:13px}
+#topBtns{position:absolute;left:var(--gut);top:var(--top);pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+#panel{position:fixed;inset:0;pointer-events:none;z-index:4}#frameC{position:absolute;inset:0;width:100%;height:100%}#panelC{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh}
+body:has(#panel:not(.hide)) #pfd{display:none}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(3,5,9,.55);padding:16px}
+.ov .card{padding:22px;max-width:520px;width:100%;text-align:center}.ov h2{font:700 26px var(--fd);margin:0 0 8px}.ov p{color:#cdd8e6;line-height:1.5}.ov .row{justify-content:center;flex-wrap:wrap;margin-top:14px}
+#resS{font-size:38px;color:var(--acc);letter-spacing:6px}
+#bigmap .card{max-width:min(92vh,94vw);padding:10px}#bigC{width:100%;aspect-ratio:1;border-radius:8px;cursor:crosshair;display:block}
+/* touch */
+#ctl{position:fixed;inset:0;pointer-events:none;z-index:6}.tOnly{display:none}body.touch .tOnly{display:block}
+#tStick{position:absolute;left:var(--gut);bottom:calc(var(--bot) + 8px);width:150px;height:150px;border-radius:50%;border:2px solid var(--line2);background:rgba(9,13,20,.35);pointer-events:auto;touch-action:none}
+#tKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,195,90,.5);pointer-events:none}
+#tThr{position:absolute;right:var(--gutR);bottom:calc(var(--bot) + 8px);width:56px;height:170px;border-radius:12px;border:2px solid var(--line2);background:rgba(9,13,20,.35);pointer-events:auto;touch-action:none}
+#tThrK{position:absolute;left:4px;right:4px;height:14px;border-radius:5px;background:var(--acc)}
+#tBtns{position:absolute;right:calc(var(--gutR) + 66px);bottom:calc(var(--bot) + 8px);display:grid;grid-template-columns:repeat(2,auto);gap:6px;pointer-events:auto}
+body.touch #pfd{left:auto;right:var(--gutR);bottom:auto;top:calc(var(--top) + 190px);width:250px;height:184px}body.touch #apP{display:none}
+body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
+@media (max-width:760px){#pfd{width:260px;height:192px}#mini{width:130px;height:130px}#apP{top:calc(var(--top) + 140px)}#stat{max-width:90vw;bottom:calc(var(--bot) + 196px)}body.touch #pfd{top:calc(var(--top) + 140px);width:200px;height:150px}#menu h1{font-size:30px}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="loading"><h1>AILERON</h1><div id="loadTxt">Loading</div></div>
+<div id="panel" class="hide"><canvas id="frameC"></canvas><canvas id="panelC" width="1400" height="420"></canvas></div>
+<div id="hud" class="hide">
+ <canvas id="pfd" width="680" height="500"></canvas><canvas id="mini" width="360" height="360"></canvas>
+ <div id="stat"></div><div id="toast"></div><div id="stallW" class="hide">STALL</div><div id="warnW" class="hide"></div>
+ <div id="apP" class="card"><button class="btn" data-a="ap">AP</button><button class="btn" data-a="apr">APR</button><span class="k">Z / auto</span><span></span>
+  <span class="k">HDG</span><button class="btn" data-a="hdg" data-d="-1">-</button><output id="apH">000</output><button class="btn" data-a="hdg" data-d="1">+</button>
+  <span class="k">ALT</span><button class="btn" data-a="alt" data-d="-1">-</button><output id="apA">0</output><button class="btn" data-a="alt" data-d="1">+</button>
+  <span class="k">SPD</span><button class="btn" data-a="spd" data-d="-1">-</button><output id="apS">0</output><button class="btn" data-a="spd" data-d="1">+</button></div>
+</div>
+<div id="ctl" class="hide">
+ <div id="topBtns2" style="position:absolute;left:var(--gut);top:var(--top);pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-k="Escape">Pause</button><button class="btn" data-k="v" id="bCam">Chase</button><button class="btn" data-k="m">Map</button><button class="btn" data-k="n">Next airport</button><button class="btn" data-k="t">Sim speed</button></div>
+ <div class="tOnly"><div id="tStick"><div id="tKnob"></div></div><div id="tThr"><div id="tThrK"></div></div>
+ <div id="tBtns"><button class="btn" data-k="g">Gear</button><button class="btn" data-k="z">Auto</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" id="tBrake">Brake</button><button class="btn" data-k="p">Park</button></div></div>
+</div>
+<div id="menu" class="hide"><div id="menuIn">
+ <h1>AILERON</h1><div class="sub">An open-world flight simulator. Five aircraft, 20 airports, real weather and day and night. <span id="starTot" class="k"></span></div>
+ <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
+ <div id="pFree" class="pane card"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
+  <div class="grid2">
+   <div class="fld"><span class="k">Airport</span><div class="row"><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
+   <div class="fld"><span class="k">Start</span><select id="fStart"><option value="rwy">On the runway</option><option value="appr">Lined up to land</option><option value="air">In the air</option></select></div>
+   <div class="fld"><span class="k">Fly to</span><select id="fDest"></select></div>
+   <div class="fld"><span class="k">Time of day <span id="fHourL"></span></span><input type="range" id="fHour" min="0" max="23.9" step="0.1"></div>
+   <div class="fld"><span class="k">Weather</span><select id="fWx"></select></div>
+   <div class="fld"><span class="k">Wind <span id="fWindL"></span></span><input type="range" id="fWind" min="0" max="30" step="1"><input type="range" id="fWdir" min="0" max="350" step="10"></div>
+  </div><div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn go" id="fGo">Fly</button></div></div>
+ <div id="pLes" class="pane card hide"><p class="k" style="margin-top:0">Learn to fly, one step at a time</p><div id="lesList" class="mlist"></div></div>
+ <div id="pCh" class="pane card hide"><p class="k" style="margin-top:0">Harder flights for up to 3 stars each</p><div id="chList" class="mlist"></div></div>
+ <div id="pHow" class="pane card hide"><div class="keys">
+  <div><span>Nose down / up</span><kbd>W S or Up Down</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>Q E</kbd></div>
+  <div><span>Throttle up / down</span><kbd>Shift Ctrl or R F</kbd></div><div><span>Flaps up / down</span><kbd>[ ]</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
+  <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
+  <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
+  <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>
+  <div><span>Cockpit view</span><kbd>C</kbd></div><div><span>Look around</span><kbd>drag the mouse</kbd></div><div><span>Zoom</span><kbd>mouse wheel</kbd></div>
+  <div><span>Sim speed (any time)</span><kbd>T</kbd></div><div><span>Engine on / off</span><kbd>K</kbd></div><div><span>Pause</span><kbd>Esc</kbd></div></div>
+  <p style="color:var(--dim);font-size:13.5px;line-height:1.6">On a phone or tablet, use the stick on the left and the throttle on the right. A game controller also works: left stick to fly, right trigger for power.<br>Taking off: full power, keep straight, then pull back gently at the rotate speed. Landing: aim at the white bars, keep the approach speed, and raise the nose a little just above the runway. The PAPI lights next to the runway show 2 white and 2 red when your slope is right.</p>
+  <p style="color:var(--dim);font-size:13.5px;line-height:1.6"><b style="color:var(--ink)">Real physics.</b> Every plane is flown by a full 6-axis model: lift, drag and stall from the angle of attack, flaps, gear and spoiler drag, ground effect near the runway, a standard atmosphere (thin air up high means less lift and engine power), wind, gusts, thermals and ridge lift. Single-prop planes pull left at full power, so add some right rudder (E) on takeoff. Stall a yawing plane and it spins. Jets get extra drag near the speed of sound. Wet runways in rain are slippery, so brake early. The wheels are real springs: land harder than about 800 fpm and the gear breaks.</p></div>
+ <div id="pSet" class="pane card hide set"><div class="grid2" style="align-items:start">
+  <div><label><input type="checkbox" id="sEasy"> Easy mode (wings level themselves, hard to stall)</label><label><input type="checkbox" id="sMetric"> Metric units</label><label><input type="checkbox" id="sInv"> Invert pitch (Up pulls the nose up)</label><label><input type="checkbox" id="sYoke"> Mouse flies the plane</label><label><input type="checkbox" id="sCall"> Spoken height callouts</label></div>
+  <div class="fld"><span class="k">Volume</span><input type="range" id="sVol" min="0" max="1" step="0.05"><span class="k">Graphics</span><select id="sQual"><option value="high">High (shadows)</option><option value="low">Fast</option></select><span class="k">Starting view</span><select id="sCam"><option value="chase">Chase</option><option value="cockpit">Cockpit</option></select></div></div></div>
+ <p class="k" style="margin-top:14px"><a href="../simulations/" style="color:var(--dim)">More simulators</a></p>
+</div></div>
+<div id="pause" class="ov hide"><div class="card"><h2>Paused</h2><div class="grid2" style="text-align:left;margin:10px 0"><div class="fld"><span class="k">Time of day</span><input type="range" id="pHour" min="0" max="23.9" step="0.1"></div><div class="fld"><span class="k">Weather</span><select id="pWx"></select></div></div>
+ <div class="row"><button class="btn go" id="pResume">Resume</button><button class="btn" id="pRestart">Restart</button><button class="btn" id="pMenu">Menu</button></div></div></div>
+<div id="crash" class="ov hide"><div class="card"><h2>Crashed</h2><p id="crashWhy"></p><div class="row"><button class="btn go" id="cRetry">Try again</button><button class="btn" id="cMenu">Menu</button></div></div></div>
+<div id="result" class="ov hide"><div class="card"><h2 id="resT"></h2><div id="resS"></div><p id="resB"></p><div class="row"><button class="btn go" id="rNext">Next</button><button class="btn" id="rRetry">Try again</button><button class="btn" id="rMenu">Menu</button></div></div></div>
+<div id="brief" class="ov hide"><div class="card"><h2 id="briefT"></h2><p id="briefB"></p><div class="row"><button class="btn go" id="briefGo">Fly</button></div></div></div>
+<div id="bigmap" class="ov hide"><div class="card"><div class="row" style="justify-content:space-between;margin:0 0 8px"><span class="k">Click an airport</span><button class="btn" id="mapX">Close</button></div><canvas id="bigC" width="900" height="900"></canvas></div></div>
+<script src="three.min.js"></script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
