@@ -11,5 +11,5 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
   const mine=u.origin===location.origin&&u.pathname.startsWith('/Simulators/'),fonts=/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname),libs=u.hostname==='cdnjs.cloudflare.com';
   if(!mine&&!fonts&&!libs)return;
   if(r.mode==='navigate'||r.destination==='document'){e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match(new URL('index.html',r.url).href,{ignoreSearch:true})).then(m=>m||caches.match(u.pathname.endsWith('/')?u.pathname:u.pathname+'/')).then(m=>m||caches.match('./'))));return}
-  if(r.destination==='image'&&mine){e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>caches.match(r,{ignoreSearch:true})));return}
+  if((r.destination==='image'||/\.json$/.test(u.pathname))&&mine){e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>caches.match(r,{ignoreSearch:true})));return}
   e.respondWith(caches.match(r,{ignoreSearch:!fonts}).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m);return m||net}))});
