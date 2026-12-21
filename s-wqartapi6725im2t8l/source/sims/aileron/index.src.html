@@ -93,9 +93,9 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
  <div id="tBtns"><button class="btn" data-k="g">Gear</button><button class="btn" data-k="z">Auto</button><button class="btn" data-k="[">Flaps -</button><button class="btn" data-k="]">Flaps +</button><button class="btn" id="tBrake">Brake</button><button class="btn" data-k="p">Park</button></div></div>
 </div>
 <div id="menu" class="hide"><div id="menuIn">
- <h1>AILERON</h1><div class="sub">An open-world flight simulator. Ten aircraft, 20 airports, real weather and day and night. <span id="starTot" class="k"></span></div>
- <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pWorld">Real Earth</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
- <div id="pFree" class="pane card"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
+ <h1>AILERON</h1><div class="sub">An open-world flight simulator. Ten aircraft, every airport on Earth on real satellite terrain, real weather and day and night. <span id="starTot" class="k"></span></div>
+ <div class="tabs"><button class="tab on" data-tab="pWorld">Fly anywhere on Earth</button><button class="tab" data-tab="pFree">Island world</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
+ <div id="pFree" class="pane card hide"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
   <div class="grid2">
    <div class="fld"><span class="k">Airport</span><div class="row"><button class="btn" type="button" id="fAnyApt" title="Search every airport on Earth">Any airport on Earth</button><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
    <div class="fld"><span class="k">Start</span><select id="fStart"><option value="rwy">On the runway</option><option value="appr">Lined up to land</option><option value="air">In the air</option></select></div>
@@ -106,7 +106,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
   </div><div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn go" id="fGo">Fly</button></div></div>
  <div id="pLes" class="pane card hide"><p class="k" style="margin-top:0">Learn to fly, one step at a time</p><div id="lesList" class="mlist"></div></div>
  <div id="pCh" class="pane card hide"><p class="k" style="margin-top:0">Harder flights for up to 3 stars each</p><div id="chList" class="mlist"></div></div>
- <div id="pWorld" class="pane card hide"><p class="k" style="margin-top:0">Fly anywhere on Earth: real satellite pictures, real mountains and every airport in the world</p>
+ <div id="pWorld" class="pane card"><p class="k" style="margin-top:0">Fly anywhere on Earth: real satellite pictures, real mountains and every airport in the world</p>
   <input id="wQ" type="search" placeholder="Search a city, airport or code (London, KJFK, SYD)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#0b1220;color:#e9eefb;font:15px inherit">
   <div id="wRes" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
   <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
