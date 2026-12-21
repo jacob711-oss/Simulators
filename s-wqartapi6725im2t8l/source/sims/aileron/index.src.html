@@ -94,7 +94,7 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
 </div>
 <div id="menu" class="hide"><div id="menuIn">
  <h1>AILERON</h1><div class="sub">An open-world flight simulator. Five aircraft, 20 airports, real weather and day and night. <span id="starTot" class="k"></span></div>
- <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
+ <div class="tabs"><button class="tab on" data-tab="pFree">Free flight</button><button class="tab" data-tab="pLes">Lessons</button><button class="tab" data-tab="pCh">Challenges</button><button class="tab" data-tab="pWorld">Real Earth</button><button class="tab" data-tab="pHow">How to fly</button><button class="tab" data-tab="pSet">Settings</button></div>
  <div id="pFree" class="pane card"><div class="k" style="margin-bottom:8px">Choose a plane</div><div id="acList"></div>
   <div class="grid2">
    <div class="fld"><span class="k">Airport</span><div class="row"><select id="fApt"></select><button class="btn" id="fMap">Map</button></div></div>
@@ -106,6 +106,10 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
   </div><div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn go" id="fGo">Fly</button></div></div>
  <div id="pLes" class="pane card hide"><p class="k" style="margin-top:0">Learn to fly, one step at a time</p><div id="lesList" class="mlist"></div></div>
  <div id="pCh" class="pane card hide"><p class="k" style="margin-top:0">Harder flights for up to 3 stars each</p><div id="chList" class="mlist"></div></div>
+ <div id="pWorld" class="pane card hide"><p class="k" style="margin-top:0">Fly anywhere on Earth: real satellite pictures, real mountains and every airport in the world</p>
+  <input id="wQ" type="search" placeholder="Search a city, airport or code (London, KJFK, SYD)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#0b1220;color:#e9eefb;font:15px inherit">
+  <div id="wRes" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
+  <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Sentinel-2 cloudless by EOX (s2maps.eu, contains modified Copernicus Sentinel data, CC BY-NC-SA 4.0). Elevation: AWS Terrain Tiles. Airports: OurAirports. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
  <div id="pHow" class="pane card hide"><div class="keys">
   <div><span>Nose down / up</span><kbd>W S or Up Down</kbd></div><div><span>Roll left / right</span><kbd>A D or Left Right</kbd></div><div><span>Rudder and steering</span><kbd>Q E</kbd></div>
   <div><span>Throttle up / down</span><kbd>Shift Ctrl or R F</kbd></div><div><span>Flaps up / down</span><kbd>[ ]</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
@@ -131,5 +135,6 @@ body.touch #stat{bottom:auto;top:calc(var(--top) + 46px);max-width:60vw}
 <script>
 /*APP*/
 </script>
+<div id="wAttr" class="hide" style="position:fixed;left:8px;bottom:4px;z-index:5;font:10px system-ui;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000">Sentinel-2 cloudless by EOX (s2maps.eu) · Copernicus Sentinel data · AWS Terrain Tiles · OurAirports</div>
 </body>
 </html>
