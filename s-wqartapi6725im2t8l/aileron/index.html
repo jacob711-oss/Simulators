@@ -122,7 +122,7 @@ document.addEventListener('pointerdown',e=>{if(D.open&&!D.contains(e.target))D.o
   <p class="k" style="margin-bottom:0;line-height:1.6">Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community); backup: Sentinel-2 cloudless by EOX (s2maps.eu, Copernicus Sentinel data). Elevation: AWS Terrain Tiles. Airports: OurAirports. Buildings: OpenStreetMap contributors. <a href="?" id="wHome" style="color:#9fd0ff">Back to the island world</a></p></div>
  <div id="pHow" class="pane card hide"><div class="keys">
   <div><span>Nose up / down</span><kbd>W S (or Down Up arrows)</kbd></div><div><span>Roll left / right</span><kbd>A D</kbd></div>
-  <div><span>Throttle up / down</span><kbd>E Q (or Shift Ctrl)</kbd></div><div><span>Flaps: up / 1 / full</span><kbd>F / FF / FFF</kbd></div><div><span>Steer left / right (rudder)</span><kbd>Arrow keys</kbd></div><div><span>Sim speed (up to x512)</span><kbd>T, Shift+T slower</kbd></div><div><span>Chat with other pilots</span><kbd>Enter</kbd></div><div><span>Tour of the screen</span><kbd>Tour button</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
+  <div><span>Throttle up / down</span><kbd>E Q (or Shift Ctrl)</kbd></div><div><span>Flaps: next setting (after full: up)</span><kbd>F</kbd></div><div><span>Steer left / right (rudder)</span><kbd>Arrow keys</kbd></div><div><span>Sim speed (up to x512)</span><kbd>T, Shift+T slower</kbd></div><div><span>Chat with other pilots</span><kbd>Enter</kbd></div><div><span>Tour of the screen</span><kbd>Tour button</kbd></div><div><span>Landing gear</span><kbd>G</kbd></div>
   <div><span>Brakes (hold)</span><kbd>B or Space</kbd></div><div><span>Parking brake</span><kbd>P</kbd></div><div><span>Spoilers</span><kbd>/ or O</kbd></div>
   <div><span>Trim nose down / up</span><kbd>, .</kbd></div><div><span>Autopilot</span><kbd>Z</kbd></div><div><span>Autopilot to current heading</span><kbd>H</kbd></div>
   <div><span>Next airport to fly to</span><kbd>N</kbd></div><div><span>Map</span><kbd>M</kbd></div><div><span>Change view</span><kbd>V or 1 to 6</kbd></div>
@@ -621,7 +621,7 @@ function stepPlane(P,dt){if(P.dead)return;const A=P.A;P.t+=dt;// standard atmosp
     if(P.tipSkid&&Math.abs(h.x)>1&&sp<35){const N=A.m*G0*0.3*Math.min(1,(gh-wp.y)*4);const F=V(0,N,0).addScaledVector(P.vel,-A.m*0.15);_f.add(F);tq.add(V(0,0,0).crossVectors(rp,F));continue}
     if(sp>14||P.vel.y<-3){crash(P,h.y>0.5?'flew upside down into the ground':Math.abs(h.x)>1?'caught a wingtip on the ground':P.gearA<0.95?'landed with the wheels up':'hit the ground');return}
     const N=A.m*G0*Math.min(2,(gh-wp.y)*6);const F=V(0,N,0).addScaledVector(P.vel,-A.m*0.6);_f.add(F);tq.add(V(0,0,0).crossVectors(rp,F));P.onGround=true}
-  if(gearHit!=null){crash(P,'landed too hard and broke the landing gear');return}
+  if(gearHit!=null&&gearHit<-500){crash(P,'hit the ground at over 500 m per second and broke the landing gear');return}if(gearHit!=null){try{toast('Hard landing!',1.5)}catch(e){}}
   if(tq.lengthSq()>0){tq.applyQuaternion(_qi);qd+=tq.x/I.x;rd+=-tq.y/I.y;pd+=-tq.z/I.z}
   if(P.onGround){qd*=1;const damp=Math.exp(-dt*3);if(P.ias<20){p*=damp;r*=Math.exp(-dt*1.5)}}
   p+=pd*dt;q+=qd*dt;r+=rd*dt;P.w.set(q,-r,-p);
@@ -1467,7 +1467,7 @@ function chatUI(){if($('chatBox'))return;const d=document.createElement('div');d
 })();
 /* --- F lowers flaps one step, Shift+F raises them; Shift+T slows the sim --- */
 addEventListener('keydown',e=>{if(GAME.mode!=='fly'||!GAME.P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const P=GAME.P,A=P.A;
-  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const now=performance.now();FTAP.n=now-FTAP.t<450?Math.min(3,FTAP.n+1):1;FTAP.t=now;const top=A.flaps.length-1;P.flapI=FTAP.n===1?0:FTAP.n===2?Math.min(1,top):top;toast((FTAP.n===1?'Flaps up':FTAP.n===2?'Flaps 1':'Flaps full')+' ('+A.flaps[P.flapI]+(A.glider?'':' deg')+')',1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
+  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;P.flapI=(P.flapI+1)%A.flaps.length;toast(P.flapI===0?'Flaps up':'Flaps '+A.flaps[P.flapI]+(A.glider?'':' deg'),1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
   if(e.code==='KeyT'&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const i=Math.max(0,SPEEDS.indexOf(GAME.speed)-1);GAME.speed=SPEEDS[i];toast('Sim speed x'+GAME.speed,1.5)}},true);
 /* --- sim speed above x16: the plane coasts along its path between physics steps --- */
 function warpRails(P,dt){if(P.onGround||P.agl<120){GAME.speed=16;toast('Sim speed x16: too close to the ground for faster',2.5);return}
@@ -1483,7 +1483,7 @@ const TOUR=[['#mini','Minimap','Shows you from above: airports, other traffic (d
   ['#apS','Speed','The speed the autothrottle holds. Moving the throttle yourself turns this to MAN (manual).'],
   ['#apP [data-a="nav"]','NAV','Follows the waypoints you add on the big map (Map, then Add waypoints).'],
   ['#stat','Status','Throttle, flaps, gear, trim and brakes at a glance.'],
-  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. F once: flaps up, F twice: flaps 1, F three times: full flaps.'],
+  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. each F press steps the flaps down one setting; after full they go back up.'],
   ['#chatBox','Chat','Other pilots chat here. Press Enter, type, and press Enter again to send.']];
 function tourRun(){const steps=TOUR.filter(s=>{const e=document.querySelector(s[0]);return e&&e.offsetParent!==null});if(!steps.length)return;let i=0;const wasP=GAME.paused;GAME.paused=true;
   const hl=document.createElement('div'),bx=document.createElement('div');hl.style.cssText='position:fixed;z-index:90;border:2px solid #7fc8ff;border-radius:10px;box-shadow:0 0 0 9999px rgba(3,7,13,.55);pointer-events:none;transition:all .25s';
@@ -1644,7 +1644,7 @@ function aiAnswer(msg,who){const m=msg.toLowerCase(),me=myName(),a=(APTS[0]||{})
   if(/your name|who are (you|u)|ur name/.test(m))return pick(['im '+who+' lol','its '+who,who+', been flying here for ages']);
   if(/what.*(plane|aircraft|flying)|which plane/.test(m))return pick(['flying the '+pick(['A320','737','A350','777','747','Wren','Condor']),'a '+pick(['A380 its huge','A320, comfy','Wren, tiny but fun','747 queen of the skies']),'same as always, the 737']);
   if(/where|which airport|location/.test(m))return pick(['near '+b+', heading out soon','just left '+a,'over the ocean somewhere lol','about '+Math.round(20+Math.random()*200)+' km from '+b]);
-  if(/flap/.test(m))return 'tap F once for flaps up, twice for flaps 1, three times for full';
+  if(/flap/.test(m))return 'each F press is the next flap setting: 10, 20, 30, then up again';
   if(/gear/.test(m))return pick(['G for gear, dont forget it lol','press G, happened to me too']);
   if(/brake/.test(m))return 'space is the brake';
   if(/(speed|faster|time ?warp|512)/.test(m))return 'use the speed buttons up top, goes all the way to 512x';

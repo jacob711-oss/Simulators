@@ -137,7 +137,7 @@ function chatUI(){if($('chatBox'))return;const d=document.createElement('div');d
 })();
 /* --- F lowers flaps one step, Shift+F raises them; Shift+T slows the sim --- */
 addEventListener('keydown',e=>{if(GAME.mode!=='fly'||!GAME.P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const P=GAME.P,A=P.A;
-  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const now=performance.now();FTAP.n=now-FTAP.t<450?Math.min(3,FTAP.n+1):1;FTAP.t=now;const top=A.flaps.length-1;P.flapI=FTAP.n===1?0:FTAP.n===2?Math.min(1,top):top;toast((FTAP.n===1?'Flaps up':FTAP.n===2?'Flaps 1':'Flaps full')+' ('+A.flaps[P.flapI]+(A.glider?'':' deg')+')',1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
+  if(e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;P.flapI=(P.flapI+1)%A.flaps.length;toast(P.flapI===0?'Flaps up':'Flaps '+A.flaps[P.flapI]+(A.glider?'':' deg'),1.5);try{GAME.mission&&GAME.mission.ev&&GAME.mission.ev.add('flaps')}catch(err){}}
   if(e.code==='KeyT'&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const i=Math.max(0,SPEEDS.indexOf(GAME.speed)-1);GAME.speed=SPEEDS[i];toast('Sim speed x'+GAME.speed,1.5)}},true);
 /* --- sim speed above x16: the plane coasts along its path between physics steps --- */
 function warpRails(P,dt){if(P.onGround||P.agl<120){GAME.speed=16;toast('Sim speed x16: too close to the ground for faster',2.5);return}
@@ -153,7 +153,7 @@ const TOUR=[['#mini','Minimap','Shows you from above: airports, other traffic (d
   ['#apS','Speed','The speed the autothrottle holds. Moving the throttle yourself turns this to MAN (manual).'],
   ['#apP [data-a="nav"]','NAV','Follows the waypoints you add on the big map (Map, then Add waypoints).'],
   ['#stat','Status','Throttle, flaps, gear, trim and brakes at a glance.'],
-  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. F once: flaps up, F twice: flaps 1, F three times: full flaps.'],
+  ['#topBtns2','Buttons','Pause, camera, map, sim speed (up to x512), flaps, gear, time lapse, radio and throttle. each F press steps the flaps down one setting; after full they go back up.'],
   ['#chatBox','Chat','Other pilots chat here. Press Enter, type, and press Enter again to send.']];
 function tourRun(){const steps=TOUR.filter(s=>{const e=document.querySelector(s[0]);return e&&e.offsetParent!==null});if(!steps.length)return;let i=0;const wasP=GAME.paused;GAME.paused=true;
   const hl=document.createElement('div'),bx=document.createElement('div');hl.style.cssText='position:fixed;z-index:90;border:2px solid #7fc8ff;border-radius:10px;box-shadow:0 0 0 9999px rgba(3,7,13,.55);pointer-events:none;transition:all .25s';

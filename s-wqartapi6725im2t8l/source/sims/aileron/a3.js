@@ -226,7 +226,7 @@ function stepPlane(P,dt){if(P.dead)return;const A=P.A;P.t+=dt;// standard atmosp
     if(P.tipSkid&&Math.abs(h.x)>1&&sp<35){const N=A.m*G0*0.3*Math.min(1,(gh-wp.y)*4);const F=V(0,N,0).addScaledVector(P.vel,-A.m*0.15);_f.add(F);tq.add(V(0,0,0).crossVectors(rp,F));continue}
     if(sp>14||P.vel.y<-3){crash(P,h.y>0.5?'flew upside down into the ground':Math.abs(h.x)>1?'caught a wingtip on the ground':P.gearA<0.95?'landed with the wheels up':'hit the ground');return}
     const N=A.m*G0*Math.min(2,(gh-wp.y)*6);const F=V(0,N,0).addScaledVector(P.vel,-A.m*0.6);_f.add(F);tq.add(V(0,0,0).crossVectors(rp,F));P.onGround=true}
-  if(gearHit!=null){crash(P,'landed too hard and broke the landing gear');return}
+  if(gearHit!=null&&gearHit<-500){crash(P,'hit the ground at over 500 m per second and broke the landing gear');return}if(gearHit!=null){try{toast('Hard landing!',1.5)}catch(e){}}
   if(tq.lengthSq()>0){tq.applyQuaternion(_qi);qd+=tq.x/I.x;rd+=-tq.y/I.y;pd+=-tq.z/I.z}
   if(P.onGround){qd*=1;const damp=Math.exp(-dt*3);if(P.ias<20){p*=damp;r*=Math.exp(-dt*1.5)}}
   p+=pd*dt;q+=qd*dt;r+=rd*dt;P.w.set(q,-r,-p);
