@@ -1890,34 +1890,20 @@ function buildFighter(id,A,F){mats();const G=new THREE.Group(),U={ctl:[],props:[
 // afterburner glow follows the throttle
 (function abLoop(){try{const P=GAME.P,M=GAME.mesh;if(P&&M&&M.userData&&M.userData.flames){const t=P.thr||0;for(const f of M.userData.flames){f.visible=t>0.8&&GAME.mode==='fly';if(f.visible){const k=(t-0.8)/0.2;f.scale.set(0.7+0.3*k,0.6+0.6*k+Math.random()*0.08,0.7+0.3*k);f.material.opacity=0.45+0.4*k}}}}catch(e){}requestAnimationFrame(abLoop)})();
 
-// --- personalities ---
-const PERS={
-  wren:['Patient teacher','Gentle and forgiving. If you let go of the stick it settles down by itself.'],
-  robin:['Show-off','Loves loops and rolls and gets bored flying straight. Twitchy if you grab the stick hard.'],
-  dragonfly:['Daydreamer','Floats along slowly, happiest low over fields on a calm morning.'],
-  mallard:['Tough outdoorsy type','Not pretty, not fast, but lands anywhere and never complains.'],
-  swallow:['Quiet thinker','Rides rising air for hours without an engine. Rewards smooth, calm hands.'],
-  kestrel:['Busy executive','Always in a hurry: climbs high, cruises fast and hates being slowed down.'],
-  heron:['Reliable workhorse','Carries everyone home on short runways, in any weather, without fuss.'],
-  albatross:['Calm professional','Steady and predictable. Plans ahead and wants you to plan ahead too.'],
-  condor:['Gentle giant','Slow to turn and slow to stop, but rock steady once settled.'],
-  kite:['Speed demon','Built for one thing: going very fast. Needs a long runway to calm down.'],
-  a320:['Everyday hero','Flies thousands of short trips a day. Smooth, sensible and a little bit bossy (fly-by-wire).'],
-  b738:['Old pro','Has seen every airport. Honest, firm controls and a bit heavier on the stick.'],
-  a350:['Modern globetrotter','Quiet, efficient and very smooth. Floats a little before touchdown.'],
-  b77w:['Powerhouse','Two enormous engines. Pushes you back in your seat even when full.'],
-  b744:['Queen of the skies','Grand and stately. Takes her time, but everyone turns to look.'],
-  a380:['Gentle whale','The biggest of them all. Needs space, patience and a very long runway.'],
-  f16:['Hot-headed fighter','Rolls instantly and pulls hard. Reacts to the smallest touch, so be gentle.'],
-  fa18:['Steady brawler','Strong and forgiving at slow speed. Happy to land slowly with its nose up.'],
-  typhoon:['Rocket with wings','Climbs straight up with full power. Very fast, and the canards keep it twitchy.']};
-for(const id in PERS)if(ACS[id])ACS[id].pers=PERS[id];
-function traits(A){const c=(v,a,b)=>Math.max(0.08,Math.min(1,(v-a)/(b-a)));return[['Speed',c(Math.log(A.Vne||200),Math.log(120),Math.log(820))],['Agility',c((A.roll?A.roll[0]:1),0.25,8)],['Power',c(A.P?A.P/A.m*0.04:A.T/(A.m*9.81),0.05,1)],['Forgiving',c(1/(A.Vref||60),1/155,1/45)]]}
-function persHTML(id){const A=ACS[id];if(!A||!A.pers)return'';return`<div class="persBox" style="margin-top:6px;font-size:11.5px;line-height:1.35"><b style="color:#ffd23f;font-size:12px">${A.pers[0]}</b><div style="opacity:.85">${A.pers[1]}</div>`+
-  traits(A).map(([n,v])=>`<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><span style="width:62px;opacity:.75">${n}</span><span style="flex:1;height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(v*100)}%;background:#5cf08a"></span></span></div>`).join('')+'</div>'}
+// --- plane stats: real numbers for each plane (seats, range and ceiling from the type; speeds, weight and engines from the flight model) ---
+const SPEC={wren:[4,1200,14000],robin:[2,900,16000],dragonfly:[2,450,10000],mallard:[8,1300,20000],swallow:[2,1700,40000],kestrel:[8,3700,45000],heron:[19,1400,25000],
+  albatross:[180,6000,39000],condor:[400,13000,43000],kite:[1,0,18000],a320:[180,6300,39800],b738:[189,5400,41000],a350:[325,15000,43100],b77w:[396,13650,43100],b744:[416,13450,45100],a380:[555,15000,43000],
+  f16:[1,4200,50000],fa18:[1,3300,50000],typhoon:[1,3800,55000]};
+function statRows(id){const A=ACS[id],sp=SPEC[id]||[],km=v=>v.toLocaleString(),n=A.n||1;
+  const eng=A.eng==='glider'||id==='kite'?'None (glider)':A.eng==='jet'?n+' jet'+(n>1?'s':'')+', '+Math.round(A.T/1000/n)+' kN each':(n+' '+(A.eng==='tprop'?'turboprop':'propeller')+(n>1?'s':'')+', '+Math.round((A.P||0)/745.7/n)+' hp'+(n>1?' each':''));
+  const MX={f16:2.05,fa18:1.8,typhoon:2.0},top=MX[id]?'Mach '+MX[id]+' high up, '+Math.round(A.Vne)+' kt low down':Math.round(A.Vne)+' kt';
+  return[['Top speed',top],['Cruise',Math.round(A.Vc)+' kt'],['Takeoff speed',Math.round(A.Vr)+' kt'],['Landing speed',Math.round(A.Vref)+' kt'],['Weight',km(Math.round(A.m))+' kg'],['Wingspan',A.b+' m'],['Engines',eng],
+    ['Seats',sp[0]!=null?String(sp[0]):'?'],['Range',sp[1]?km(sp[1])+' km':id==='kite'?'As far as the rising air takes you':'?'],['Ceiling',sp[2]?km(sp[2])+' ft':'?'],['Flaps',A.flaps.slice(1).join(' / ')+(A.glider?'':' deg')]]}
+function persHTML(id,short){const A=ACS[id];if(!A)return'';let r=statRows(id);if(short)r=r.filter(x=>['Top speed','Seats','Range','Engines'].includes(x[0]));
+  return`<div class="persBox" style="margin-top:6px;font-size:11.5px;line-height:1.35;display:grid;grid-template-columns:auto 1fr;gap:2px 8px">`+r.map(([k,v])=>`<span style="opacity:.65">${k}</span><span style="font-family:'IBM Plex Mono',monospace;color:#e6edf6">${v}</span>`).join('')+'</div>'}
 (()=>{const o=menuFill;menuFill=function(){const r=o.apply(this,arguments);try{document.querySelectorAll('#acList .acCard').forEach(b=>{if(!b.querySelector('.persBox'))b.insertAdjacentHTML('beforeend',persHTML(b.dataset.ac))})}catch(e){}return r}})();
-new MutationObserver(()=>{document.querySelectorAll('#wAcGrid .acCard').forEach(b=>{if(!b.querySelector('.persBox'))b.insertAdjacentHTML('beforeend',persHTML(b.dataset.ac).replace(/<div style="display:flex[\s\S]*$/,'</div>'))})}).observe(document.body,{childList:true,subtree:true});
-(()=>{const o=startFlight;startFlight=function(cfg){const r=o.apply(this,arguments);try{const A=ACS[cfg&&cfg.ac||GAME.P.id];if(A&&A.pers)setTimeout(()=>{toast(A.name+': '+A.pers[0]+'. '+A.pers[1],5);try{chatAdd&&chatAdd('Tower',A.pers[0]+' '+A.name+' on the ramp, welcome aboard.',false,'ai')}catch(e){}},1500)}catch(e){}return r}})();
+new MutationObserver(()=>{document.querySelectorAll('#wAcGrid .acCard').forEach(b=>{if(!b.querySelector('.persBox'))b.insertAdjacentHTML('beforeend',persHTML(b.dataset.ac,true))})}).observe(document.body,{childList:true,subtree:true});
+(()=>{const o=startFlight;startFlight=function(cfg){const r=o.apply(this,arguments);try{const id=cfg&&cfg.ac||GAME.P.id,A=ACS[id];if(A)setTimeout(()=>toast(A.name+': takeoff '+Math.round(A.Vr)+' kt, landing '+Math.round(A.Vref)+' kt, top speed '+Math.round(A.Vne)+' kt',5),1500)}catch(e){}return r}})();
 
 // --- minimap: other players and AI planes ---
 (()=>{const o=drawMini;drawMini=function(){o.apply(this,arguments);try{const c=$('mini'),g=c.getContext('2d'),P=GAME.P;if(!P)return;const W=c.width,S=W/2,rng=SAVE.set.miniR||12000,at=attitude(P);
