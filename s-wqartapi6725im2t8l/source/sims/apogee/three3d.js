@@ -12,8 +12,8 @@ function fBump(x,y,z){let s=0;for(const f of FIELDS){if(!f.ba)continue;const q=(
 function fFlat(x,y,z){let m=1;for(const f of FIELDS){const d=Math.sqrt((x-f.dir[0])**2+y*y+(z-f.dir[2])**2);m*=clamp((d-f.f0)/f.f1,0,1)}return m}
 /* ===== Real Earth: the home world is the real Earth at one tenth of its size. Heights from a world elevation map,
    colours from NASA's Blue Marble picture, and real satellite photos laid on the ground near you. The launch site sits
-   where Europe's spaceport is, at Kourou in French Guiana, five degrees north of the equator. ===== */
-var EARTH={ok:false,dem:null,W:2048,H:1024,img:null,iw:0,ih:0,CA:Math.cos(5.236*Math.PI/180),SA:Math.sin(5.236*Math.PI/180),OFF:37.225*Math.PI/180,VS:0.5,KR:6371000/640000,tiles:new Map(),busy:0};
+   at Houston, Texas (Johnson Space Center), 29.6 degrees north. ===== */
+var EARTH={ok:false,dem:null,W:2048,H:1024,img:null,iw:0,ih:0,CA:Math.cos(29.5597*Math.PI/180),SA:Math.sin(29.5597*Math.PI/180),OFF:-5.0903*Math.PI/180,VS:0.5,KR:6371000/640000,tiles:new Map(),busy:0};
 // planet direction (spinning frame) -> latitude, longitude in degrees. North is -y because the world spins toward +angle.
 function eLL(x,y,z){const n=-y,ny=n*EARTH.CA-z*EARTH.SA,zz=n*EARTH.SA+z*EARTH.CA;let lon=(Math.atan2(zz,x)+EARTH.OFF)*180/Math.PI;if(lon>180)lon-=360;if(lon<-180)lon+=360;return[Math.asin(Math.max(-1,Math.min(1,ny)))*180/Math.PI,lon]}
 function eDir(lat,lon){const la=lat*Math.PI/180,lo=lon*Math.PI/180-EARTH.OFF,ny=Math.sin(la),c=Math.cos(la),x=c*Math.cos(lo),zz=c*Math.sin(lo),n=ny*EARTH.CA+zz*EARTH.SA,z=-ny*EARTH.SA+zz*EARTH.CA;return[x,-n,z]}
@@ -29,7 +29,7 @@ function eColor(x,y,z){const [la,lo]=eLL(x,y,z);if(EARTH.img){const W=EARTH.iw,H
 function eLoad(){const base=(document.currentScript&&document.currentScript.src)||location.href;
   const dem=new Image(),bm=new Image();let n=0;const done=()=>{if(++n<2)return;EARTH.ok=true;try{eReady()}catch(e){console.warn(e)}};
   dem.onload=()=>{const c=document.createElement('canvas');c.width=dem.width;c.height=dem.height;const g=c.getContext('2d');g.drawImage(dem,0,0);const d=g.getImageData(0,0,c.width,c.height).data,A=new Float32Array(c.width*c.height);for(let i=0;i<A.length;i++)A[i]=d[i*4]*256+d[i*4+1]-1;EARTH.dem=A;EARTH.W=c.width;EARTH.H=c.height;done()};
-  bm.onload=()=>{const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);EARTH.img=g.getImageData(0,0,c.width,c.height).data;EARTH.iw=c.width;EARTH.ih=c.height;done()};
+  bm.onload=()=>{const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);EARTH.img=g.getImageData(0,0,c.width,c.height).data;EARTH.bmImg=bm;EARTH.iw=c.width;EARTH.ih=c.height;done()};
   dem.onerror=()=>console.warn('earth elevation failed');bm.onerror=()=>{EARTH.img=null;done()};
   const root=(location.pathname.match(/^(.*\/s-[a-z0-9]+\/)/)||[])[1]||'../';dem.src=root+'apogee/earth_dem.png';bm.src=root+'apogee/earth_bm.jpg'}
 eLoad();
