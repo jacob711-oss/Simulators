@@ -1556,6 +1556,11 @@ function jetEngine(J,A,M,Re,flat,lipMat){const G=new THREE.Group(),Le=Re*3.3,cow
   const ex=new THREE.Mesh(new THREE.ConeGeometry(Re*0.42,Re*1.1,18),new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:0.35,metalness:0.9}));ex.rotation.x=Math.PI/2;ex.position.z=Le/2+Re*0.45;G.add(ex);
   const noz=new THREE.Mesh(new THREE.CylinderGeometry(Re*0.6,Re*0.64,Re*0.5,24,1,true),new THREE.MeshStandardMaterial({color:0x5c6168,roughness:0.4,metalness:0.85,side:THREE.DoubleSide}));noz.rotation.x=Math.PI/2;noz.position.z=Le/2;G.add(noz);
   G.traverse(o=>{if(o.isMesh)o.castShadow=true});G.userData.Le=Le;return G}
+// a rudder that fills the back of the fin exactly: hinge line at (1-f) of the chord, from height y0 to y1 (fractions)
+function rudderFit(h,cr,ct,sw,y0,y1,f,mat){const zLE=y=>-lerp(cr,ct,y/h)*0.25+Math.tan(sw*DEG)*y,zTE=y=>zLE(y)+lerp(cr,ct,y/h),zH=y=>zTE(y)-f*lerp(cr,ct,y/h);
+  const a=y0*h,b=y1*h,ym=(a+b)/2,zm=zH(ym),sh=new THREE.Shape();sh.moveTo(zH(a)-zm,a-ym);sh.lineTo(zTE(a)-zm,a-ym);sh.lineTo(zTE(b)-zm,b-ym);sh.lineTo(zH(b)-zm,b-ym);sh.closePath();
+  const th=Math.max(0.04,lerp(cr,ct,0.5)*0.035),g=new THREE.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(th/2,0,0);
+  const rp=new THREE.Group();rp.position.set(0,ym,zm);const m=new THREE.Mesh(g,mat);m.castShadow=true;rp.add(m);rp.userData={key:'rud'};return rp}
 function buildJet(id,A,J,M){const G=new THREE.Group(),U={ctl:[],props:[],gear:[],flaps:[],spoil:[]};G.userData=U;const R=J.R,sy=J.sy,L=J.L,z0=-0.52*L,half=J.b/2;
   const skin=new THREE.MeshPhysicalMaterial({map:jetLivery(id,A,J),roughness:0.3,metalness:0.06,clearcoat:0.8,clearcoatRoughness:0.18});
   const body=new THREE.Mesh(jetFuseGeo(J,z0),skin);body.castShadow=true;body.receiveShadow=true;G.add(body);
@@ -1584,7 +1589,7 @@ function buildJet(id,A,J,M){const G=new THREE.Group(),U={ctl:[],props:[],gear:[]
       const py=new THREE.Mesh(new THREE.BoxGeometry(Re*0.28,(yW-ey)-Re*0.4,Le*0.95),wingMat);py.position.set(s*ex,(yW+ey+Re*0.6)/2,ez+Le*0.12);G.add(py)}}
   // tail: fin with rudder, stabiliser with elevators
   const [fh,fcr,fct]=J.fin,finZ=z0+L-fcr*1.05-R*0.4,finY=R*sy*0.85;const fin=new THREE.Mesh(finGeo(fh,fcr,fct,40,0.1),livery);fin.position.set(0,finY,finZ);fin.castShadow=true;G.add(fin);
-  const rc=lerp(fcr,fct,0.45),rp=new THREE.Group();rp.position.set(0,finY+fh*0.45,finZ-rc*0.25+Math.tan(40*DEG)*fh*0.45+rc*0.7);const rb=new THREE.Mesh(new THREE.BoxGeometry(0.14,fh*0.8,rc*0.3),livery);rb.position.z=rc*0.15;rb.rotation.x=-0.62;rp.add(rb);rp.userData={key:'rud'};G.add(rp);U.ctl.push(rp);
+  const rp=rudderFit(fh,fcr,fct,40,0.06,0.9,0.28,livery);rp.position.x=0;rp.position.y+=finY;rp.position.z+=finZ;G.add(rp);U.ctl.push(rp);
   const logo=ctex(cnv(128,128,(g)=>{g.fillStyle='#ffffff';g.beginPath();g.arc(64,64,52,0,7);g.fill();g.fillStyle=A.col2||'#1d4fa8';g.beginPath();g.moveTo(30,80);g.quadraticCurveTo(64,20,100,44);g.quadraticCurveTo(70,50,52,88);g.closePath();g.fill()}));
   for(const s of [1,-1]){const lg=new THREE.Mesh(new THREE.CircleGeometry(fh*0.17,24),new THREE.MeshStandardMaterial({map:logo,transparent:true,roughness:0.4}));lg.position.set(s*0.13,finY+fh*0.5,finZ+fcr*0.35+Math.tan(40*DEG)*fh*0.5*0.9);lg.rotation.y=s*Math.PI/2;G.add(lg)}
   const [hsS,hsC,hsT]=J.hs,hsZ=z0+L-hsC*1.25-R*0.35,HS=wing(hsS,hsC,hsT,0.1,J.sw+3,J.L>50?7:6,wingMat,[0.05,0.95,0.3,'elev']);HS.position.set(0,R*sy*0.05,hsZ);G.add(HS);if(HS.userData.ctl)U.ctl.push(...HS.userData.ctl);
@@ -1789,6 +1794,12 @@ function gaFuseGeo(prof,sx,sy,yoff){const zs=prof.map(p=>p[0]),zt=Math.max(...zs
     const bc=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0x550000,roughness:0.3}));bc.position.set(0,(main.yoff||0)+rA+0.03,zn+L*0.62);G.add(bc);
     G.traverse(o=>{if(o.isMesh)o.castShadow=!fp})}catch(e){console.warn(e)}return G}})();
 for(const id of ['albatross','condor'])if(ACS[id])ACS[id].col2=ACS[id].col;
+/* rudders of the light aircraft: refitted into the back of their fins so nothing juts out */
+(()=>{const bAC=buildAC;buildAC=function(id,fp){if(JET[id])return bAC(id,fp);const fins=[],of=finGeo;finGeo=function(h,cr,ct,sw,th){const g=of.apply(this,arguments);fins.push({g,h,cr,ct,sw});return g};let G;try{G=bAC(id,fp)}finally{finGeo=of}
+  try{const U=G.userData,M=[];G.traverse(o=>{if(o.isMesh){const f=fins.find(f=>f.g===o.geometry);if(f&&!(o.parent&&o.parent.userData&&o.parent.userData.key))M.push({o,f})}});
+    for(const rp of U.ctl.filter(c=>c.userData&&c.userData.key==='rud')){if(!M.length)break;const best=M.reduce((a,b)=>a.o.position.distanceTo(rp.position)<b.o.position.distanceTo(rp.position)?a:b),{o,f}=best;
+      const old=rp.children.find(c=>c.isMesh);if(!old)continue;const n=rudderFit(f.h,f.cr,f.ct,f.sw,0.08,0.92,0.3,old.material);
+      rp.remove(old);for(const c of n.children.slice())rp.add(c);rp.position.set(o.position.x,o.position.y+n.position.y,o.position.z+n.position.z);rp.rotation.set(0,0,0)}}catch(e){console.warn(e)}return G}})();
 boot().catch(e=>{$('loadTxt').textContent='Sorry, something went wrong: '+e.message;console.error(e)});
 })();
 

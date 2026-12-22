@@ -55,3 +55,9 @@ function gaFuseGeo(prof,sx,sy,yoff){const zs=prof.map(p=>p[0]),zt=Math.max(...zs
     const bc=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0x550000,roughness:0.3}));bc.position.set(0,(main.yoff||0)+rA+0.03,zn+L*0.62);G.add(bc);
     G.traverse(o=>{if(o.isMesh)o.castShadow=!fp})}catch(e){console.warn(e)}return G}})();
 for(const id of ['albatross','condor'])if(ACS[id])ACS[id].col2=ACS[id].col;
+/* rudders of the light aircraft: refitted into the back of their fins so nothing juts out */
+(()=>{const bAC=buildAC;buildAC=function(id,fp){if(JET[id])return bAC(id,fp);const fins=[],of=finGeo;finGeo=function(h,cr,ct,sw,th){const g=of.apply(this,arguments);fins.push({g,h,cr,ct,sw});return g};let G;try{G=bAC(id,fp)}finally{finGeo=of}
+  try{const U=G.userData,M=[];G.traverse(o=>{if(o.isMesh){const f=fins.find(f=>f.g===o.geometry);if(f&&!(o.parent&&o.parent.userData&&o.parent.userData.key))M.push({o,f})}});
+    for(const rp of U.ctl.filter(c=>c.userData&&c.userData.key==='rud')){if(!M.length)break;const best=M.reduce((a,b)=>a.o.position.distanceTo(rp.position)<b.o.position.distanceTo(rp.position)?a:b),{o,f}=best;
+      const old=rp.children.find(c=>c.isMesh);if(!old)continue;const n=rudderFit(f.h,f.cr,f.ct,f.sw,0.08,0.92,0.3,old.material);
+      rp.remove(old);for(const c of n.children.slice())rp.add(c);rp.position.set(o.position.x,o.position.y+n.position.y,o.position.z+n.position.z);rp.rotation.set(0,0,0)}}catch(e){console.warn(e)}return G}})();
