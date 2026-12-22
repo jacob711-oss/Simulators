@@ -1749,8 +1749,8 @@ function gaLivery(id,A,info){const key=id;if(GA.cache[key])return GA.cache[key];
     // panel seams and rivet rows
     g.fillStyle='rgba(60,66,74,.28)';for(const f of info.seams)g.fillRect(F(f),0,1.5,H);for(let x=F(info.cowl);x<W;x+=7){for(const y of [H*0.08,H*0.92]){g.fillRect(x,y,1.5,1.5)}}
     // windscreen: dark glass with a frame and reflection
-    const [w0,w1]=info.ws;g.fillStyle='#101a26';g.beginPath();g.moveTo(F(w0),H*0.36);g.lineTo(F(w1),H*0.3);g.lineTo(F(w1),H*0.7);g.lineTo(F(w0),H*0.64);g.fill();
-    g.fillStyle='#2a3646';g.fillRect(F((w0+w1)/2)-1.5,H*0.33,3,H*0.34);g.fillStyle='rgba(170,210,255,.18)';g.beginPath();g.moveTo(F(w0)+6,H*0.4);g.lineTo(F(w1)-10,H*0.36);g.lineTo(F(w1)-18,H*0.42);g.lineTo(F(w0)+4,H*0.46);g.fill();
+    const [w0,w1]=info.ws;if(info.noWs){}else{g.fillStyle='#101a26';g.beginPath();g.moveTo(F(w0),H*0.36);g.lineTo(F(w1),H*0.3);g.lineTo(F(w1),H*0.7);g.lineTo(F(w0),H*0.64);g.fill();
+    g.fillStyle='#2a3646';g.fillRect(F((w0+w1)/2)-1.5,H*0.33,3,H*0.34);g.fillStyle='rgba(170,210,255,.18)';g.beginPath();g.moveTo(F(w0)+6,H*0.4);g.lineTo(F(w1)-10,H*0.36);g.lineTo(F(w1)-18,H*0.42);g.lineTo(F(w0)+4,H*0.46);g.fill()}
     // side windows
     for(const sy of [0.25,0.75]){const y=H*sy;for(const [f0,f1,n,round] of info.win){const sp=(f1-f0)/n;for(let k=0;k<n;k++){const x0=F(f0+k*sp+sp*0.12),x1=F(f0+(k+1)*sp-sp*0.12),h=round?H*0.045:H*0.085,yy=y-(sy<0.5?-1:1)*H*0.045;
       g.fillStyle='#c9ced4';rrect(g,x0-2,yy-h/2-2,x1-x0+4,h+4,round?h/2+2:6);g.fill();g.fillStyle='#111b27';rrect(g,x0,yy-h/2,x1-x0,h,round?h/2:5);g.fill();g.fillStyle='rgba(170,210,255,.2)';g.fillRect(x0+3,yy-h/2+3,(x1-x0)*0.4,h*0.25)}}
@@ -1769,7 +1769,7 @@ function gaFuseGeo(prof,sx,sy,yoff){const zs=prof.map(p=>p[0]),zt=Math.max(...zs
     for(let j=0;j<=NR;j++){const th=Math.PI+j/NR*Math.PI*2,s=Math.sin(th),c=Math.cos(th),x=a*Math.sign(s)*Math.pow(Math.abs(s),2/n),y=yc+b*Math.sign(c)*Math.pow(Math.abs(c),2/n)*(c<0?1-0.12*(1-tail):1);pos.push(x,y,z);uv.push(f,1-j/NR)}}
   for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+NR+1;idx.push(a,b,a+1,b,b+1,a+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
-(()=>{const bAC=buildAC;buildAC=function(id,fp){const A=ACS[id];if(JET[id]||!['wren','robin','mallard','heron','kestrel','swallow'].includes(id))return bAC(id,fp);
+(()=>{const bAC=buildAC;buildAC=function(id,fp){const A=ACS[id];if(JET[id]||!['wren','robin','mallard','heron','kestrel','swallow','dragonfly','kite'].includes(id))return bAC(id,fp);
   const calls=[],of=fuse;fuse=function(prof,mat,sx,sy,yoff){const m=of.apply(this,arguments);calls.push({m,prof,sx,sy,yoff});return m};let G;try{G=bAC(id,fp)}finally{fuse=of}
   try{if(!calls.length)return G;const vol=c=>{const z=c.prof.map(p=>p[0]);return Math.pow(Math.max(...c.prof.map(p=>p[1])),2)*(c.sx||1)*(c.sy||1)*(Math.max(...z)-Math.min(...z))},main=calls.reduce((a,b)=>vol(b)>vol(a)?b:a);
     const M=mats(),zs=main.prof.map(p=>p[0]),zt=Math.max(...zs),zn=Math.min(...zs),L=zt-zn,rmax=Math.max(...main.prof.map(p=>p[1]));
@@ -1778,8 +1778,8 @@ function gaFuseGeo(prof,sx,sy,yoff){const zs=prof.map(p=>p[0]),zt=Math.max(...zs
     if(GA.cabin[id])for(const o of G.children.slice())if(o.isMesh&&o.material===M.glass&&Math.abs(o.position.x)<0.01)G.remove(o);
     // where the cabin is: the stretch where the body is nearly full width
     let fa=1,fb=0;for(let i=0;i<=100;i++){const f=i/100,r=gaR(main.prof,zn+L*f);if(r>rmax*0.9){fa=Math.min(fa,f);fb=Math.max(fb,f)}}
-    const jet=id==='kestrel'||id==='swallow',info={cowl:jet||id==='heron'?0.03:Math.max(0.06,fa*0.55),ws:[Math.max(0.03,fa-0.07),fa+0.02],seams:[fa-0.08,fa+0.02,(fa+fb)/2,fb+0.05,0.8],
-      win:GA.cabin[id]?(id==='heron'?[[fa+0.06,fb+0.12,Math.round(L*(fb+0.06-fa)/1.1),1]]:id==='kestrel'?[[fa+0.05,fb+0.05,5,1]]:[[fa+0.04,fb+0.04,Math.max(2,Math.round(L*(fb-fa)/0.95)),0]]):[],door:GA.cabin[id]?[fa+0.04,fa+0.04+1.0/L]:null};
+    const jet=id==='kestrel'||id==='swallow'||id==='kite',info={cowl:jet||id==='heron'?0.03:Math.max(0.06,fa*0.55),ws:[Math.max(0.03,fa-0.07),fa+0.02],seams:[fa-0.08,fa+0.02,(fa+fb)/2,fb+0.05,0.8],
+      win:GA.cabin[id]?(id==='heron'?[[fa+0.06,fb+0.12,Math.round(L*(fb+0.06-fa)/1.1),1]]:id==='kestrel'?[[fa+0.05,fb+0.05,5,1]]:[[fa+0.04,fb+0.04,Math.max(2,Math.round(L*(fb-fa)/0.95)),0]]):[],door:GA.cabin[id]?[fa+0.04,fa+0.04+1.0/L]:null,noWs:id==='dragonfly'||id==='kite'||id==='robin'||id==='swallow'};
     const skin=new THREE.MeshPhysicalMaterial({map:gaLivery(id,A,info),roughness:0.32,metalness:0.06,clearcoat:0.8,clearcoatRoughness:0.2,side:THREE.DoubleSide});
     const body=new THREE.Mesh(gaFuseGeo(main.prof,main.sx,main.sy,main.yoff),skin);body.castShadow=true;body.receiveShadow=true;G.add(body);
     // exhaust stubs, antennas, beacon and pitot
@@ -1788,6 +1788,7 @@ function gaFuseGeo(prof,sx,sy,yoff){const zs=prof.map(p=>p[0]),zt=Math.max(...zs
     const zA=zn+L*0.45,rA=gaR(main.prof,zA)*(main.sy||1);for(const [y,z,h] of [[rA,zA,0.28],[-rA*0.86,zA+0.6,0.2],[rA*0.98,zA+L*0.22,0.18]]){const an=new THREE.Mesh(new THREE.BoxGeometry(0.02,h,0.12),dk);an.position.set(0,(main.yoff||0)+y+Math.sign(y)*h/2,z);an.rotation.x=Math.sign(y)*0.35;G.add(an)}
     const bc=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0x550000,roughness:0.3}));bc.position.set(0,(main.yoff||0)+rA+0.03,zn+L*0.62);G.add(bc);
     G.traverse(o=>{if(o.isMesh)o.castShadow=!fp})}catch(e){console.warn(e)}return G}})();
+for(const id of ['albatross','condor'])if(ACS[id])ACS[id].col2=ACS[id].col;
 boot().catch(e=>{$('loadTxt').textContent='Sorry, something went wrong: '+e.message;console.error(e)});
 })();
 
