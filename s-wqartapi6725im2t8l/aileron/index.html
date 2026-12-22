@@ -1827,6 +1827,12 @@ function mapPeople(){const out=[],P=GAME.P;
 $('bigC').addEventListener('click',e=>{if(ROUTE.edit)return;const c=$('bigC'),r=c.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*c.width,Y=(e.clientY-r.top)/r.height*c.height;let best=null,bd=18;
   for(const h of MAPX.hits){const d=Math.hypot(h.X-X,h.Y-Y);if(d<bd){bd=d;best=h}}if(best){e.stopImmediatePropagation();MAPX.sel=best.p.id;drawBig()}else if(MAPX.sel){MAPX.sel=null}},true);
 setInterval(()=>{const m=$('bigmap');if(m&&!m.classList.contains('hide')&&GAME.mode==='fly')try{drawBig()}catch(e){}},1000);
+/* a clear MAP button under the minimap, and clicking the minimap opens the big map */
+(()=>{const mi=$('mini');if(!mi)return;mi.style.pointerEvents='auto';mi.style.cursor='pointer';mi.title='Open the map (M)';mi.addEventListener('click',()=>toggleMap(true));
+  const b=document.createElement('button');b.className='btn';b.id='mapBtn2';b.textContent='MAP (M)';b.title='See where everybody is and your waypoints';
+  b.style.cssText='position:absolute;pointer-events:auto;z-index:5;font-weight:700;letter-spacing:.06em;padding:6px 14px';mi.parentNode.insertBefore(b,mi.nextSibling);
+  const place=()=>{const r=mi.getBoundingClientRect(),pr=mi.offsetParent?mi.offsetParent.getBoundingClientRect():{left:0,top:0};b.style.left=(r.left-pr.left+r.width/2-b.offsetWidth/2)+'px';b.style.top=(r.bottom-pr.top-b.offsetHeight/2)+'px';b.style.display=r.width?'':'none'};
+  b.onclick=e=>{e.stopPropagation();toggleMap()};addEventListener('resize',place);setInterval(place,1000);setTimeout(place,300)})();
 boot().catch(e=>{$('loadTxt').textContent='Sorry, something went wrong: '+e.message;console.error(e)});
 })();
 
