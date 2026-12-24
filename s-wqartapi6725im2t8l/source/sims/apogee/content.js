@@ -208,3 +208,32 @@ setTimeout(()=>{const mb=document.querySelector('[data-fl="map"]');if(mb&&!docum
   const tb=document.createElement('button');tb.className='btn';tb.id='wmB2';tb.textContent='World map';tb.style.cssText='position:fixed;left:12px;bottom:12px;z-index:40';tb.onclick=()=>wmToggle();document.body.appendChild(tb)},800);
 addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='j'||e.key==='J'){wmToggle();e.preventDefault()}else if(e.key==='Escape'&&WMAP.on)wmToggle(false)});
 TSTEPS.push(['World map','Press World map (or J) to see the real Earth with you on it: your path, the launch site at Houston, the harbour and docks, and your flags. Click a marker to see its details, and Zoom in on you to look closer.',r=>true,r=>{}]);
+/* Real weather and real time at the launch site (Houston), live from Open-Meteo */
+const RWA={wx:true,time:true,c:null,off:-21600,last:0,waitR:null};
+try{const s=JSON.parse(localStorage.getItem('apogee_real')||'{}');if(s.wx===false)RWA.wx=false;if(s.time===false)RWA.time=false}catch(e){}
+const rwaSave=()=>{try{localStorage.setItem('apogee_real',JSON.stringify({wx:RWA.wx,time:RWA.time}))}catch(e){}};
+const RWA_LL=[29.5597,-95.0903],RWA_W={0:'clear sky',1:'mainly clear',2:'partly cloudy',3:'overcast',45:'fog',48:'fog',51:'drizzle',53:'drizzle',55:'drizzle',61:'light rain',63:'rain',65:'heavy rain',80:'showers',81:'showers',82:'heavy showers',95:'thunderstorm',96:'thunderstorm',99:'thunderstorm'};
+function rwaK(c){const ws=(c.wind_speed_10m||0)/3.6,g=(c.wind_gusts_10m||0)/3.6,code=c.weather_code,cc=c.cloud_cover??50,base=code>=95?WXK[4]:Math.max(ws,g*0.7)>12?WXK[3]:cc>85||(code>=51&&code<=82)?WXK[2]:cc<20?WXK[0]:WXK[1];
+  return Object.assign({},base,{n:base.n+' (real)',w:Math.max(0.2,ws/6),real:1})}
+async function rwaFetch(){RWA.last=Date.now();try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${RWA_LL[0]}&longitude=${RWA_LL[1]}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=auto`,{signal:ac.signal});clearTimeout(t);if(!r.ok)return;const j=await r.json();RWA.c=j.current;RWA.off=j.utc_offset_seconds;if(RWA.wx)WX.k=rwaK(RWA.c);rwaTxt()}catch(e){}}
+// the real weather replaces the random weather of the day
+(()=>{const o=wxRoll;wxRoll=function(){const k=o.apply(this,arguments);if(RWA.wx&&RWA.c){WX.k=rwaK(RWA.c);return WX.k}return k}})();
+rwaFetch();setInterval(()=>{if(Date.now()-RWA.last>600000)rwaFetch()},60000);
+function rwaHour(){const d=new Date();return((d.getUTCHours()+d.getUTCMinutes()/60+RWA.off/3600)%24+24)%24}
+function rwaFmt(h){const hh=Math.floor(h),mm=Math.floor((h-hh)*60);return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+// sun time at the launch pad in the game: noon when the sun is straight overhead
+function padSunA(t){const a=PAD_A0+OMEGA*t,ux=Math.cos(a),uy=Math.sin(a),T=bodyPos(0,t),S2=bodyPos(2,t),sx=S2[0]-T[0],sy=S2[1]-T[1];return Math.atan2(ux*sy-uy*sx,ux*sx+uy*sy)}
+function padHour(t){const s=Math.sign(padSunA(t+60)-padSunA(t)||1);return((12+s*padSunA(t)*24/(2*Math.PI))%24+24)%24}
+// a new rocket on the pad: wait on the pad (time warp) until the sun at Houston matches the real time there
+setInterval(()=>{try{if(!RWA.time||!R||typeof MODE!=='undefined'&&MODE==='build')return;if(RWA.waitR===R){const d=((rwaHour()-padHour(S.t))%24+24)%24;const want=d<1.2?3:4;if(S.speedI!==want&&!(d<0.15||d>23.9))setSpeed(want);if(d<0.15||d>23.9){setSpeed(0);RWA.waitR='done';toast('Real time at Houston: '+rwaFmt(rwaHour())+'. Ready to launch.',3500)}return}
+  if(RWA.waitR==='done'&&RWA.lastR===R)return;
+  if(R!==RWA.lastR){RWA.lastR=R;const h=eHere&&eHere();if(!h||h.alt>500||Math.abs(h.lat-RWA_LL[0])>0.03||Math.abs(h.lon-RWA_LL[1])>0.03)return;const d=((rwaHour()-padHour(S.t))%24+24)%24;if(d<0.2||d>23.8)return;
+    RWA.waitR=R;const i=SIM.speeds.findIndex(s=>s[1]>=2000);setSpeed(i>0?i:4);toast(`Waiting on the pad for the real time at Houston (${rwaFmt(rwaHour())})...`,4000)}}catch(e){}},100);
+// launch-site panel: real clock and weather
+function rwaTxt(){let b=document.getElementById('rwaBox');const w=document.getElementById('wxTxt');if(!b&&w){b=document.createElement('div');b.id='rwaBox';b.style.cssText='margin-top:6px;font-size:12.5px;line-height:1.5';w.parentNode.insertBefore(b,w.nextSibling);
+    const t=document.createElement('div');t.style.cssText='display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12.5px';t.innerHTML='<label><input type="checkbox" data-rwa="wx"> Real weather (live)</label><label><input type="checkbox" data-rwa="time"> Real time at Houston</label>';
+    t.querySelectorAll('input').forEach(i=>{i.checked=RWA[i.dataset.rwa];i.onchange=()=>{RWA[i.dataset.rwa]=i.checked;rwaSave();if(i.dataset.rwa==='wx'){if(i.checked&&RWA.c)WX.k=rwaK(RWA.c);else if(!i.checked)wxRoll()}rwaTxt()}});b.parentNode.insertBefore(t,b.nextSibling)}
+  if(!b)return;const c=RWA.c;b.innerHTML=`Houston now: <b>${rwaFmt(rwaHour())}</b> local`+(c?` · ${Math.round(c.temperature_2m)}°C, ${RWA_W[c.weather_code]||'clouds'}, wind ${Math.round((c.wind_speed_10m||0)/3.6)} m/s from ${Math.round(c.wind_direction_10m||0)}°`:' · real weather loading or offline')+(RWA.time?`<br><span style="opacity:.7">Sun at the pad in the game: ${rwaFmt(padHour(S.t))}</span>`:'');
+  if(RWA.wx&&c){const k=WX.k;w.innerHTML=`Real weather at Houston: ${k.n.replace(' (real)','')}, wind ${wxWind()} m/s · <b class="${k.nogo?'no':'go'}">${k.nogo?'NO-GO: '+k.nogo:'GO for launch'}</b>`}}
+setInterval(rwaTxt,1000);
+TSTEPS.push(['Real weather and time','The weather at the launch site is the real weather in Houston right now (clouds, wind, storms), and with Real time ticked, a new rocket waits on the pad until the sun matches the real time of day in Houston. Untick them under the weather report to go back to random weather. Terra turns once every 6 hours, so after launch the game clock runs 4 times faster than a real day.',r=>true,r=>{}]);
